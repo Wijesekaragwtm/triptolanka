@@ -1,0 +1,205 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { StatusChip } from "@/components/ui/StatusChip";
+import {
+  LogOut,
+  ChevronRight,
+  Menu,
+  X,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+  badge?: string | number;
+}
+
+interface DashboardShellProps {
+  role: "ADMIN" | "WEBSITE_MANAGER" | "CUSTOMER" | "HOTEL_OWNER" | "VEHICLE_OWNER" | "INFLUENCER";
+  userName?: string;
+  userEmail?: string;
+  navItems: NavItem[];
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export function DashboardShell({
+  role,
+  userName = "Operator",
+  userEmail,
+  navItems,
+  title,
+  subtitle,
+  actions,
+  children,
+}: DashboardShellProps) {
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const roleLabelMap: Record<string, string> = {
+    ADMIN: "Administrator",
+    WEBSITE_MANAGER: "Website Manager",
+    CUSTOMER: "Traveler Account",
+    HOTEL_OWNER: "Hotel Partner",
+    VEHICLE_OWNER: "Vehicle Chauffeur",
+    INFLUENCER: "Creator & Affiliate Partner",
+  };
+
+  return (
+    <div className="min-h-screen bg-pearl text-ink flex flex-col lg:flex-row transition-colors">
+      {/* Mobile Header */}
+      <div className="lg:hidden flex items-center justify-between p-4 bg-surface border-b border-muted/20 sticky top-0 z-40">
+        <Link href="/" className="flex items-center gap-2">
+          <div className="w-3.5 h-3.5 rounded-full bg-ocean border border-gold" />
+          <span className="font-serif font-bold text-lg text-ink">PEARLIANS</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="p-2 rounded-xl border border-muted/20 text-ink bg-pearl"
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Desktop Sidebar & Mobile Drawer */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 bottom-0 z-40 w-64 bg-surface border-r border-muted/20 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2.5">
+              <div className="w-4 h-4 rounded-full bg-ocean border-2 border-gold shadow-sm" />
+              <span className="font-serif text-xl font-bold tracking-tight text-ink">
+                PEARLIANS
+              </span>
+            </Link>
+            <div className="hidden lg:block">
+              <ThemeToggle />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-pearl border border-muted/15 space-y-1">
+            <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block">
+              Logged in as
+            </span>
+            <div className="font-bold text-sm text-ink truncate">{userName}</div>
+            {userEmail && <div className="text-[10px] text-muted truncate">{userEmail}</div>}
+            <StatusChip
+              label={roleLabelMap[role] || role}
+              variant="info"
+              size="sm"
+            />
+          </div>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+                    isActive
+                      ? "bg-ocean text-white shadow-sm font-semibold"
+                      : "text-muted hover:text-ink hover:bg-pearl"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={isActive ? "text-white" : "text-ocean"}>
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
+                  </div>
+                  {item.badge && (
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-gold/20 text-ink dark:text-gold"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-6 border-t border-muted/15 space-y-3">
+          <Link
+            href="/auth/sign-in"
+            className="flex items-center gap-2.5 text-xs text-muted hover:text-danger transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Switch Role / Sign Out</span>
+          </Link>
+          <div className="text-[10px] text-muted/60">
+            Pearlians DMC ERP v0.1.0 · Protected with Supabase RLS
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="p-6 sm:p-8 border-b border-muted/15 bg-surface/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span>Portals</span>
+              <ChevronRight className="w-3 h-3 text-muted/50" />
+              <span>{roleLabelMap[role] || role}</span>
+            </div>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+              {title}
+            </h1>
+            {subtitle && <p className="text-xs sm:text-sm text-muted">{subtitle}</p>}
+          </div>
+
+          {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+        </header>
+
+        <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8 pb-20 lg:pb-8">
+          {children}
+        </main>
+
+        {/* Mobile Bottom Tab Bar */}
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-muted/20 px-2 py-2 flex items-center justify-around shadow-lg"
+          aria-label="Mobile primary navigation"
+        >
+          {navItems.slice(0, 4).map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium transition-colors ${
+                  isActive ? "text-ocean font-bold" : "text-muted hover:text-ink"
+                }`}
+              >
+                <span className={isActive ? "text-ocean" : "text-muted"}>{item.icon}</span>
+                <span className="truncate max-w-[64px]">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}

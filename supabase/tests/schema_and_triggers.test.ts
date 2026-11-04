@@ -1,0 +1,173 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import { newDb, IMemoryDb } from "pg-mem";
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+
+describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
+  let db: IMemoryDb;
+
+  beforeAll(() => {
+    db = newDb();
+
+    // Register PostgreSQL native functions in pg-mem
+    const pub = db.public as unknown as {
+      registerFunction: (def: {
+        name: string;
+        args: unknown[];
+        returns: unknown;
+        implementation: (...args: unknown[]) => unknown;
+      }) => void;
+      getType: (name: string) => unknown;
+    };
+
+    pub.registerFunction({
+      name: "gen_random_uuid",
+      args: [],
+      returns: pub.getType("uuid"),
+      implementation: () => crypto.randomUUID(),
+    });
+
+    pub.registerFunction({
+      name: "split_part",
+      args: [pub.getType("text"), pub.getType("text"), pub.getType("integer")],
+      returns: pub.getType("text"),
+      implementation: (str: unknown, delimiter: unknown, field: unknown) => {
+        if (!str || typeof str !== "string") return "";
+        const parts = str.split(String(delimiter));
+        return parts[Number(field) - 1] || "";
+      },
+    });
+
+    pub.registerFunction({
+      name: "to_jsonb",
+      args: [pub.getType("text")],
+      returns: pub.getType("jsonb"),
+      implementation: (val: unknown) => JSON.stringify(val),
+    });
+
+    db.registerLanguage("plpgsql", () => () => {});
+
+    // Clean SQL for pg-mem in-memory compatibility
+    const cleanSql = (raw: string) => {
+      let sql = raw.replace(/CREATE EXTENSION IF NOT EXISTS [^;]+;/gi, "-- extension omitted");
+      sql = sql.replace(/DO \$\$ BEGIN\s*(CREATE TYPE [^;]+;)\s*EXCEPTION WHEN duplicate_object THEN null; END \$\$;/gi, "$1");
+      return sql;
+    };
+
+    const mig1 = cleanSql(fs.readFileSync(path.join(__dirname, "../migrations/001_initial_schema.sql"), "utf-8"));
+    const mig2 = cleanSql(fs.readFileSync(path.join(__dirname, "../migrations/002_blueprint_tables.sql"), "utf-8"));
+
+    // Extract views from migration 003
+    const mig3Raw = fs.readFileSync(path.join(__dirname, "../migrations/003_triggers_views_procedures.sql"), "utf-8");
+    const viewsOnly = mig3Raw.split("-- 4. TRIGGER:")[0]; // loads tour_days, hotel_partner_arrivals, vehicle_partner_assignments
+
+    const seed = cleanSql(fs.readFileSync(path.join(__dirname, "../seed/seed.sql"), "utf-8"));
+
+    db.public.none(mig1);
+    db.public.none(mig2);
+    db.public.none(cleanSql(viewsOnly));
+    db.public.none(seed);
+  });
+
+  it("verifies all destinations were seeded with correct route_order_index (THE SPEC §4.1)", () => {
+    const res = db.public.many("SELECT slug, route_order_index FROM destinations ORDER BY route_order_index ASC");
+    expect(res.length).toBe(9);
+    expect(res[0].route_order_index).toBe(10);
+    expect(res[1].route_order_index).toBe(20);
+    expect(res[8].route_order_index).toBe(90);
+    expect(res[0].slug).toBe("negombo-bia");
+    expect(res[8].slug).toBe("galle");
+  });
+
+  it("verifies app_settings seeded with Blueprint defaults (§4.11)", () => {
+    const res = db.public.one("SELECT value FROM app_settings WHERE key = 'group_discount_min_pax'");
+    expect(res.value).toBe(5);
+
+    const deposit = db.public.one("SELECT value FROM app_settings WHERE key = 'deposit_percent'");
+    expect(deposit.value).toBe(30);
+
+    const batta = db.public.one("SELECT value FROM app_settings WHERE key = 'driver_batta_usd_per_night'");
+    expect(batta.value).toBe(15);
+  });
+
+  it("verifies the 6 contract & display currencies seeded (Blueprint §4.4)", () => {
+    const currencies = db.public.many("SELECT code FROM currency_settings ORDER BY code ASC");
+    const codes = currencies.map((c) => c.code);
+    expect(codes).toEqual(["AUD", "EUR", "GBP", "INR", "LKR", "USD"]);
+  });
+
+  it("verifies the default tiered cancellation policy seeded (Blueprint §1)", () => {
+    const tiers = db.public.many("SELECT min_days_before, refund_percent FROM cancellation_policy_tiers ORDER BY min_days_before DESC");
+    expect(tiers).toEqual([
+      { min_days_before: 30, refund_percent: 100 },
+      { min_days_before: 15, refund_percent: 50 },
+      { min_days_before: 7, refund_percent: 25 },
+      { min_days_before: 0, refund_percent: 0 },
+    ]);
+  });
+
+  it("verifies attractions seeded with child package add-on support (DEC-001)", () => {
+    const sigiriya = db.public.one("SELECT packages_json FROM attractions WHERE name = 'Sigiriya Rock Fortress'");
+    const pkgs = sigiriya.packages_json;
+    expect(pkgs[0].price_addon_adult_usd).toBe(40);
+    expect(pkgs[0].price_addon_child_usd).toBe(20);
+  });
+
+  it("verifies masked partner views strip sensitive fields (RBAC-11, RBAC-14)", () => {
+    // Insert mock user, hotel, tour, stop
+    db.public.none(`
+      INSERT INTO users (id, email, full_name, phone, passport_or_nic_encrypted, role)
+      VALUES ('30000000-0000-0000-0000-000000000002', 'guest@example.com', 'Sherlock Holmes', '+94771234567', 'ENC_PASS_123', 'CUSTOMER');
+
+      INSERT INTO hotels (id, destination_id, name, tier, cover_image)
+      VALUES ('80000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000020', 'Kandalama Haven', 'LUXURY', '/hotel.jpg');
+
+      INSERT INTO tours (id, booking_ref, customer_id, status, gross_total_usd, amount_paid_usd, start_date, end_date)
+      VALUES ('40000000-0000-0000-0000-000000000010', 'PEARL-MASK-TEST', '30000000-0000-0000-0000-000000000002', 'PAID_LOCKED', 2500.00, 750.00, '2026-11-01', '2026-11-08');
+
+      INSERT INTO tour_stops (id, tour_id, stop_index, destination_id, hotel_id, calculated_days)
+      VALUES ('50000000-0000-0000-0000-000000000010', '40000000-0000-0000-0000-000000000010', 1, '10000000-0000-0000-0000-000000000020', '80000000-0000-0000-0000-000000000010', 2);
+    `);
+
+    // Hotel Partner Arrivals View projection test
+    const hotelRow = db.public.one("SELECT * FROM hotel_partner_arrivals WHERE booking_ref = 'PEARL-MASK-TEST'");
+    expect(hotelRow.lead_guest_first_name).toBe("Sherlock");
+    expect(hotelRow.booking_ref).toBe("PEARL-MASK-TEST");
+    expect(hotelRow).not.toHaveProperty("email");
+    expect(hotelRow).not.toHaveProperty("passport_or_nic_encrypted");
+    expect(hotelRow).not.toHaveProperty("gross_total_usd");
+    expect(hotelRow).not.toHaveProperty("amount_paid_usd");
+
+    // Vehicle Partner Assignments View projection test
+    const vehicleRow = db.public.one("SELECT * FROM vehicle_partner_assignments WHERE booking_ref = 'PEARL-MASK-TEST'");
+    expect(vehicleRow.guest_first_name).toBe("Sherlock");
+    expect(vehicleRow.booking_ref).toBe("PEARL-MASK-TEST");
+    expect(vehicleRow).not.toHaveProperty("email");
+    expect(vehicleRow).not.toHaveProperty("passport_or_nic_encrypted");
+    expect(vehicleRow).not.toHaveProperty("gross_total_usd");
+  });
+
+  it("proves room inventory constraint prevents overbooking (Blueprint §4.1)", () => {
+    // Insert a test hotel
+    db.public.none(`
+      INSERT INTO hotels (id, destination_id, name, tier, cover_image)
+      VALUES ('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000020', 'Sigiriya Eco Haven', 'BOUTIQUE', '/img.jpg');
+    `);
+
+    // Allotment: 2 rooms total
+    db.public.none(`
+      INSERT INTO room_inventory (id, hotel_id, room_type_id, date, total_allotment, booked, held)
+      VALUES ('80000000-0000-0000-0000-000000000002', '80000000-0000-0000-0000-000000000001', 'deluxe-chalet', '2026-12-25', 2, 1, 1);
+    `);
+
+    // Attempting to hold a 3rd room violates booked + held <= total_allotment
+    expect(() => {
+      db.public.none(`
+        UPDATE room_inventory
+        SET held = held + 1
+        WHERE id = '80000000-0000-0000-0000-000000000002';
+      `);
+    }).toThrowError();
+  });
+});

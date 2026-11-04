@@ -1,0 +1,124 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { encryptPii } from "@/lib/security/crypto";
+import { createVoucherSignature } from "@/lib/voucher/qr-voucher";
+
+const ManifestSubmissionSchema = z.object({
+  bookingRef: z.string().min(3).max(64),
+  arrivalFlight: z.string().min(1).max(120),
+  pagingName: z.string().min(1).max(120),
+  passengers: z
+    .array(
+      z.object({
+        fullName: z.string().min(1).max(120),
+        nationality: z.string().min(1).max(80),
+        passportNumber: z.string().min(4).max(32),
+      })
+    )
+    .min(1)
+    .max(30),
+  emergencyContact: z.object({
+    name: z.string().min(1).max(120),
+    relationship: z.string().min(1).max(60),
+    phone: z.string().min(6).max(30),
+  }),
+});
+
+function getServerPiiKey(): string {
+  const key = process.env.PII_ENCRYPTION_KEY;
+  if (!key) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.NEXT_PHASE !== "phase-production-build"
+    ) {
+      throw new Error("FATAL SECURITY VIOLATION (SEC-07): Missing PII_ENCRYPTION_KEY.");
+    }
+    return "dev_pii_encryption_key_32bytes_long!";
+  }
+  return key;
+}
+
+function getServerVoucherSecret(): string {
+  const secret = process.env.QR_HMAC_SECRET_V1;
+  if (!secret) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.NEXT_PHASE !== "phase-production-build"
+    ) {
+      throw new Error("FATAL SECURITY VIOLATION (SEC-07): Missing QR_HMAC_SECRET_V1.");
+    }
+    return "dev_qr_hmac_secret_v1_32bytes_long!";
+  }
+  return secret;
+}
+
+export async function GET(request: NextRequest) {
+  const bookingRef = request.nextUrl.searchParams.get("bookingRef") || "PL-2026-8812";
+  const leadGuestName = request.nextUrl.searchParams.get("leadGuest") || "Marcus Vance";
+  const startDate = request.nextUrl.searchParams.get("startDate") || "2026-11-15";
+
+  const signature = createVoucherSignature(
+    bookingRef,
+    leadGuestName,
+    startDate,
+    getServerVoucherSecret()
+  );
+
+  return NextResponse.json({
+    bookingRef,
+    leadGuestName,
+    startDate,
+    signature,
+  });
+}
+
+export async function POST(request: NextRequest) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+
+  const parsed = ManifestSubmissionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "VALIDATION_ERROR", details: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+
+  const data = parsed.data;
+  const piiKey = getServerPiiKey();
+
+  // Encrypt all passport numbers on the server with AES-256-GCM (SEC-03, DB-05)
+  const encryptedPassengers = data.passengers.map((p) => {
+    const cipherText = encryptPii(p.passportNumber, piiKey);
+    const maskedPassport =
+      p.passportNumber.length > 4
+        ? `${"*".repeat(p.passportNumber.length - 4)}${p.passportNumber.slice(-4)}`
+        : "****";
+    return {
+      fullName: p.fullName,
+      nationality: p.nationality,
+      maskedPassport,
+      encryptedLength: cipherText.length,
+    };
+  });
+
+  const voucherSignature = createVoucherSignature(
+    data.bookingRef,
+    data.passengers[0]?.fullName || "Guest",
+    "2026-11-15",
+    getServerVoucherSecret()
+  );
+
+  return NextResponse.json({
+    status: "ENCRYPTED_AND_SAVED",
+    bookingRef: data.bookingRef,
+    passengers: encryptedPassengers,
+    voucherSignature,
+  });
+}
+

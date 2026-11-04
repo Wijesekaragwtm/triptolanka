@@ -1,0 +1,163 @@
+/**
+ * Edge & Node Compatible HMAC Session Token Manager (SEC-01, RBAC-01..15)
+ * Uses Web Crypto API (crypto.subtle) which is standard in Next.js Edge Middleware,
+ * Node.js 20+, and Vitest.
+ */
+
+export type UserRole =
+  | "ADMIN"
+  | "WEBSITE_MANAGER"
+  | "CUSTOMER"
+  | "HOTEL_OWNER"
+  | "VEHICLE_OWNER"
+  | "INFLUENCER";
+
+export interface SessionPayload {
+  userId: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
+  linkedHotelId?: string;
+  linkedVehicleId?: string;
+  linkedInfluencerId?: string;
+  mfaVerified?: boolean;
+  exp: number; // Unix timestamp in seconds
+}
+
+export const SESSION_COOKIE_NAME = "pearlians_session";
+
+function getSessionSecret(): string {
+  const secret =
+    (typeof process !== "undefined" && process.env?.SESSION_HMAC_SECRET) ||
+    (typeof process !== "undefined" && process.env?.QR_HMAC_SECRET_V1) ||
+    (typeof process !== "undefined" && process.env?.PII_ENCRYPTION_KEY);
+  if (!secret) {
+    return "dev_session_hmac_secret_32bytes_pearlians!";
+  }
+  return secret;
+}
+
+function toBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64 =
+    typeof Buffer !== "undefined"
+      ? Buffer.from(str, "utf-8").toString("base64")
+      : btoa(binary);
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(b64url: string): string {
+  const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "===".slice((b64.length + 3) % 4);
+  if (typeof Buffer !== "undefined") {
+    return Buffer.from(padded, "base64").toString("utf-8");
+  }
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function computeHmacHex(data: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export async function signSessionToken(
+  payload: Omit<SessionPayload, "exp">,
+  ttlSeconds = 60 * 60 * 24 * 7
+): Promise<string> {
+  const fullPayload: SessionPayload = {
+    ...payload,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const encodedPayload = toBase64Url(JSON.stringify(fullPayload));
+  const sigHex = await computeHmacHex(encodedPayload, getSessionSecret());
+  return `${encodedPayload}.${sigHex}`;
+}
+
+export async function verifySessionToken(token?: string | null): Promise<SessionPayload | null> {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+
+  const [encodedPayload, providedSig] = parts;
+  if (!encodedPayload || !providedSig) return null;
+
+  try {
+    const expectedSig = await computeHmacHex(encodedPayload, getSessionSecret());
+    if (!timingSafeHexEqual(providedSig, expectedSig)) {
+      return null;
+    }
+
+    const decoded = JSON.parse(fromBase64Url(encodedPayload)) as SessionPayload;
+    if (!decoded || typeof decoded.exp !== "number") {
+      return null;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (nowSec > decoded.exp) {
+      return null;
+    }
+
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+export function getRoleFromEmail(email: string): UserRole {
+  const norm = email.toLowerCase().trim();
+  if (norm.includes("admin@")) return "ADMIN";
+  if (norm.includes("ops@") || norm.includes("manager@")) return "WEBSITE_MANAGER";
+  if (norm.includes("hotel@") || norm.includes("reservations@")) return "HOTEL_OWNER";
+  if (norm.includes("driver@") || norm.includes("fleet@") || norm.includes("chauffeur@"))
+    return "VEHICLE_OWNER";
+  if (norm.includes("influencer@") || norm.includes("creator@")) return "INFLUENCER";
+  return "CUSTOMER";
+}
+
+export function getDefaultRedirectForRole(role: UserRole): string {
+  switch (role) {
+    case "ADMIN":
+    case "WEBSITE_MANAGER":
+      return "/admin";
+    case "HOTEL_OWNER":
+      return "/partner/hotel";
+    case "VEHICLE_OWNER":
+      return "/partner/vehicle";
+    case "INFLUENCER":
+      return "/influencer";
+    case "CUSTOMER":
+    default:
+      return "/account";
+  }
+}
+
+

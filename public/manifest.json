@@ -1,0 +1,16 @@
+{
+  "name": "Pearlians Sri Lanka Journeys",
+  "short_name": "Pearlians",
+  "description": "Bespoke private chauffeur tours across Sri Lanka with offline manifest and emergency access",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDFBF7",
+  "theme_color": "#0B4F54",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

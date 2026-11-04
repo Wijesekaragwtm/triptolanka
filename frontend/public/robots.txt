@@ -1,0 +1,21 @@
+# Pearlians Luxury Safaris & Expeditions
+User-agent: *
+Allow: /
+Allow: /explore
+Allow: /safaris
+Allow: /gallery
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /refund-policy
+
+# Disallow internal operational manifests and API endpoints
+Disallow: /api/
+Disallow: /admin/
+Disallow: /partner/
+Disallow: /customer/
+Disallow: /payments/
+
+Sitemap: https://pearlians.lk/sitemap.xml
+
