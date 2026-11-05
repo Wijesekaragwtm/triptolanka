@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 import { isRouteAllowed } from "@/middleware";
 import {
   signSessionToken,
@@ -10,6 +11,7 @@ import {
   claimAdminBootstrap,
   resetBootstrapForTesting,
 } from "@/lib/auth/bootstrap";
+import { POST as sessionPost } from "@/app/api/auth/session/route";
 
 describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
   beforeEach(() => {
@@ -157,5 +159,82 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     });
     expect(replayClaim.success).toBe(false);
     expect(replayClaim.error).toBe("ADMIN_ALREADY_BOOTSTRAPPED");
+  });
+
+  // 4. Rejection of DEV_ROLE in production (FIND-01)
+  it("rejects DEV_ROLE mode with HTTP 404 in production environment", async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    (process.env as any).NODE_ENV = "production";
+
+    try {
+      const req = new NextRequest("http://localhost:3000/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "DEV_ROLE",
+          role: "ADMIN",
+        }),
+      });
+
+      const res = await sessionPost(req);
+      expect(res.status).toBe(404);
+      const data = await res.json();
+      expect(data.error).toBe("NOT_FOUND");
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  // 5. Rejection of client-supplied role in EMAIL_PASSWORD (FIND-01)
+  it("ignores client-supplied role in EMAIL_PASSWORD and resolves role strictly from database", async () => {
+    // Attacker sends request with role: "ADMIN" for a regular customer email
+    const req = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "marcus.vance@example.com",
+        password: "secure_password_123",
+        role: "ADMIN", // Attacker attempt to escalate
+      }),
+    });
+
+    const res = await sessionPost(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    // Role MUST be CUSTOMER from the database, not ADMIN!
+    expect(data.session.role).toBe("CUSTOMER");
+    expect(data.session.role).not.toBe("ADMIN");
+  });
+
+  // 6. Zero fallback for missing SESSION_HMAC_SECRET in production (FIND-04)
+  it("throws fatal error when SESSION_HMAC_SECRET is missing in production with zero fallback", async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevSessionSecret = process.env.SESSION_HMAC_SECRET;
+    const prevQrSecret = process.env.QR_HMAC_SECRET_V1;
+    const prevPiiSecret = process.env.PII_ENCRYPTION_KEY;
+
+    (process.env as any).NODE_ENV = "production";
+    delete process.env.SESSION_HMAC_SECRET;
+    // Even if other keys exist, session must NOT reuse them
+    process.env.QR_HMAC_SECRET_V1 = "some_qr_secret_key_32bytes_long!";
+    process.env.PII_ENCRYPTION_KEY = "some_pii_secret_key_32bytes_long!";
+
+    try {
+      await expect(
+        signSessionToken({
+          userId: "usr-test",
+          email: "test@example.com",
+          name: "Test",
+          role: "CUSTOMER",
+          status: "ACTIVE",
+        })
+      ).rejects.toThrowError(/SESSION_HMAC_SECRET is strictly required in production with zero fallback/);
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+      if (prevSessionSecret) process.env.SESSION_HMAC_SECRET = prevSessionSecret;
+      if (prevQrSecret) process.env.QR_HMAC_SECRET_V1 = prevQrSecret;
+      if (prevPiiSecret) process.env.PII_ENCRYPTION_KEY = prevPiiSecret;
+    }
   });
 });

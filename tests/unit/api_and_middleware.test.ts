@@ -10,6 +10,7 @@ import { POST as checkoutPost } from "@/app/api/checkout/route";
 import { POST as webhookPost } from "@/app/api/webhooks/payhere/route";
 import { POST as manifestPost, GET as manifestGet } from "@/app/api/account/manifest/route";
 import { createSignedPayHereSandboxFixture } from "@/lib/payments/payhere";
+import { serverBookingsStore } from "@/lib/payments/store";
 
 describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10)", () => {
   it("signs and verifies HMAC session tokens and rejects tampered tokens", async () => {
@@ -109,6 +110,22 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
   });
 
   it("verifies PayHere IPN webhook in constant time and enforces idempotency (SEC-06, G14)", async () => {
+    serverBookingsStore.set("PEARL-2026-TEST", {
+      bookingRef: "PEARL-2026-TEST",
+      status: "SOFT_HOLD",
+      currency: "USD",
+      pricing: {
+        amountDueNow: 485,
+        finalTourTotal: 1600,
+        balanceDueLater: 1115,
+      } as any,
+      paymentPlan: "DEPOSIT_30",
+      paymentMethod: "CARD",
+      startDate: "2026-12-01",
+      holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
     const fixture = createSignedPayHereSandboxFixture("PEARL-2026-TEST", 485, "USD", "2");
 
     // 1. Tampered signature must return 401

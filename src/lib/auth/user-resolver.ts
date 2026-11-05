@@ -1,0 +1,126 @@
+import { UserRole } from "./session";
+
+export interface ResolvedUserRecord {
+  userId: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
+  linkedHotelId?: string;
+  linkedVehicleId?: string;
+  linkedInfluencerId?: string;
+}
+
+export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
+  "admin@pearlians.com": {
+    userId: "usr-admin-001",
+    email: "admin@pearlians.com",
+    name: "Nalin Perera (Admin)",
+    role: "ADMIN",
+    status: "ACTIVE",
+  },
+  "ops@pearlians.com": {
+    userId: "usr-manager-001",
+    email: "ops@pearlians.com",
+    name: "Dilani Silva (Website Manager)",
+    role: "WEBSITE_MANAGER",
+    status: "ACTIVE",
+  },
+  "reservations@heritance.lk": {
+    userId: "usr-hotel-001",
+    email: "reservations@heritance.lk",
+    name: "Heritance Kandalama Partner",
+    role: "HOTEL_OWNER",
+    linkedHotelId: "hotel-sigiriya-001",
+    status: "ACTIVE",
+  },
+  "chaminda.chauffeur@example.com": {
+    userId: "usr-chauffeur-001",
+    email: "chaminda.chauffeur@example.com",
+    name: "Chaminda Silva",
+    role: "VEHICLE_OWNER",
+    linkedVehicleId: "veh-van-001",
+    status: "ACTIVE",
+  },
+  "sarah.creator@example.com": {
+    userId: "usr-influencer-001",
+    email: "sarah.creator@example.com",
+    name: "Sarah Jenkins",
+    role: "INFLUENCER",
+    linkedInfluencerId: "inf-ceylon-01",
+    status: "ACTIVE",
+  },
+  "marcus.vance@example.com": {
+    userId: "usr-customer-001",
+    email: "marcus.vance@example.com",
+    name: "Marcus Vance",
+    role: "CUSTOMER",
+    status: "ACTIVE",
+  },
+};
+
+/**
+ * Authoritatively resolves user role and attributes strictly from the database (RBAC-01, SEC-08).
+ * The client cannot supply their own role in the request body.
+ */
+export async function resolveUserFromDatabase(email: string): Promise<ResolvedUserRecord | null> {
+  const normEmail = email.toLowerCase().trim();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(normEmail)}&select=id,email,full_name,role,status,linked_hotel_id,linked_vehicle_id`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        }
+      );
+      if (resp.ok) {
+        const rows = (await resp.json()) as Array<{
+          id: string;
+          email: string;
+          full_name?: string;
+          role: UserRole;
+          status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
+          linked_hotel_id?: string;
+          linked_vehicle_id?: string;
+        }>;
+        if (rows && rows.length > 0) {
+          const row = rows[0];
+          return {
+            userId: row.id,
+            email: row.email,
+            name: row.full_name || "Authorized User",
+            role: row.role,
+            status: row.status,
+            linkedHotelId: row.linked_hotel_id,
+            linkedVehicleId: row.linked_vehicle_id,
+          };
+        }
+      }
+    } catch (err) {
+      console.error("Database user query error:", err);
+    }
+  }
+
+  // Development fallback for seeded development accounts
+  if (process.env.NODE_ENV !== "production") {
+    if (DEV_SEEDED_USERS[normEmail]) {
+      return DEV_SEEDED_USERS[normEmail];
+    }
+    // Generic traveler fallback for dev testing
+    return {
+      userId: `usr-dev-${Math.random().toString(36).substring(2, 9)}`,
+      email: normEmail,
+      name: "Test Traveler",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+    };
+  }
+
+  return null;
+}

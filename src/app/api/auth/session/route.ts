@@ -6,10 +6,10 @@ import {
   SESSION_COOKIE_NAME,
   signSessionToken,
   verifySessionToken,
-  getRoleFromEmail,
   getDefaultRedirectForRole,
   type UserRole,
 } from "@/lib/auth/session";
+import { resolveUserFromDatabase } from "@/lib/auth/user-resolver";
 import { otpManager } from "@/lib/security/otp-manager";
 
 const AuthRequestSchema = z.discriminatedUnion("mode", [
@@ -31,16 +31,6 @@ const AuthRequestSchema = z.discriminatedUnion("mode", [
     email: z.string().email(),
     password: z.string().min(8).max(128),
     name: z.string().min(1).max(80).optional(),
-    role: z
-      .enum([
-        "CUSTOMER",
-        "ADMIN",
-        "WEBSITE_MANAGER",
-        "HOTEL_OWNER",
-        "VEHICLE_OWNER",
-        "INFLUENCER",
-      ])
-      .optional(),
   }),
   z.object({
     mode: z.literal("REGISTER"),
@@ -257,32 +247,74 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  const role: UserRole =
-    data.mode === "DEV_ROLE"
-      ? data.role
-      : data.role || getRoleFromEmail(data.email);
-  const defaults = ROLE_DEFAULTS[role];
+  if (data.mode === "DEV_ROLE") {
+    // SEC-08: DEV_ROLE is strictly forbidden in production and returns 404
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "NOT_FOUND", message: "DEV_ROLE mode is disabled in production." },
+        { status: 404 }
+      );
+    }
 
-  const sessionPayload = {
-    userId: defaults.userId,
-    email: data.email || defaults.email,
-    name: data.name || defaults.name,
-    role,
-    status: (defaults.status || "ACTIVE") as "ACTIVE" | "PENDING_APPROVAL",
-    linkedHotelId: defaults.linkedHotelId,
-    linkedVehicleId: defaults.linkedVehicleId,
-    linkedInfluencerId: defaults.linkedInfluencerId,
-  };
+    const role: UserRole = data.role;
+    const defaults = ROLE_DEFAULTS[role];
+    const sessionPayload = {
+      userId: defaults.userId,
+      email: data.email || defaults.email,
+      name: data.name || defaults.name,
+      role,
+      status: (defaults.status || "ACTIVE") as "ACTIVE" | "PENDING_APPROVAL",
+      linkedHotelId: defaults.linkedHotelId,
+      linkedVehicleId: defaults.linkedVehicleId,
+      linkedInfluencerId: defaults.linkedInfluencerId,
+    };
+
+    const isHttps =
+      request.nextUrl.protocol === "https:" ||
+      request.headers.get("x-forwarded-proto") === "https";
+
+    const redirectUrl = getDefaultRedirectForRole(role);
+    const token = await signSessionToken(sessionPayload);
+    const response = NextResponse.json({
+      authenticated: true,
+      session: sessionPayload,
+      redirectUrl,
+    });
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+    return response;
+  }
+
+  // EMAIL_PASSWORD: The role comes strictly from the database (RBAC-01, SEC-08)
+  const user = await resolveUserFromDatabase(data.email);
+  if (!user) {
+    return NextResponse.json(
+      { error: "INVALID_CREDENTIALS", message: "Invalid email or credentials." },
+      { status: 401 }
+    );
+  }
+
+  if (user.status === "BLOCKED" || user.status === "SUSPENDED") {
+    return NextResponse.json(
+      { error: "ACCOUNT_LOCKED", message: `Account is ${user.status.toLowerCase()}. Contact support.` },
+      { status: 403 }
+    );
+  }
 
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
 
-  const redirectUrl = getDefaultRedirectForRole(role);
-  const token = await signSessionToken(sessionPayload);
+  const redirectUrl = getDefaultRedirectForRole(user.role);
+  const token = await signSessionToken(user);
   const response = NextResponse.json({
     authenticated: true,
-    session: sessionPayload,
+    session: user,
     redirectUrl,
   });
   response.cookies.set(SESSION_COOKIE_NAME, token, {

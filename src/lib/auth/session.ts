@@ -29,10 +29,17 @@ export const SESSION_COOKIE_NAME = "pearlians_session";
 
 function getSessionSecret(): string {
   const secret =
-    (typeof process !== "undefined" && process.env?.SESSION_HMAC_SECRET) ||
-    (typeof process !== "undefined" && process.env?.QR_HMAC_SECRET_V1) ||
-    (typeof process !== "undefined" && process.env?.PII_ENCRYPTION_KEY);
+    typeof process !== "undefined" ? process.env?.SESSION_HMAC_SECRET : undefined;
   if (!secret) {
+    if (
+      typeof process !== "undefined" &&
+      process.env?.NODE_ENV === "production" &&
+      process.env?.NEXT_PHASE !== "phase-production-build"
+    ) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (SEC-07): SESSION_HMAC_SECRET is strictly required in production with zero fallback."
+      );
+    }
     return "dev_session_hmac_secret_32bytes_pearlians!";
   }
   return secret;

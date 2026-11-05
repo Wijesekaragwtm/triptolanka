@@ -13,6 +13,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     SUPABASE_SERVICE_ROLE_KEY: "service-role-key-placeholder-value",
     PII_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
     QR_HMAC_SECRET_V1: "fedcba9876543210fedcba9876543210",
+    SESSION_HMAC_SECRET: "session-secret-key-32bytes-secure!",
     PAYHERE_MERCHANT_ID: "1211149",
     PAYHERE_MERCHANT_SECRET: "payhere-secret-key-value",
     PAYHERE_MODE: "live",
@@ -54,6 +55,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
       "SUPABASE_SERVICE_ROLE_KEY",
       "PII_ENCRYPTION_KEY",
       "QR_HMAC_SECRET_V1",
+      "SESSION_HMAC_SECRET",
       "PAYHERE_MERCHANT_ID",
       "PAYHERE_MERCHANT_SECRET",
     ] as const;
