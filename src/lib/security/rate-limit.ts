@@ -81,3 +81,62 @@ export function checkRateLimit(
     resetSeconds: windowSeconds,
   };
 }
+
+interface LockoutRecord {
+  failedAttempts: number;
+  lockedUntil: number;
+}
+
+const lockoutStore = new Map<string, LockoutRecord>();
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
+export function checkAuthLockout(key: string): { locked: boolean; resetSeconds: number } {
+  const now = Date.now();
+  const record = lockoutStore.get(key);
+  if (!record) {
+    return { locked: false, resetSeconds: 0 };
+  }
+
+  if (now < record.lockedUntil) {
+    const remainingSeconds = Math.ceil((record.lockedUntil - now) / 1000);
+    return { locked: true, resetSeconds: remainingSeconds };
+  }
+
+  // Lockout expired
+  if (record.lockedUntil > 0 && now >= record.lockedUntil) {
+    lockoutStore.delete(key);
+  }
+
+  return { locked: false, resetSeconds: 0 };
+}
+
+export function recordFailedAuthAttempt(key: string): { locked: boolean; attempts: number; resetSeconds: number } {
+  const now = Date.now();
+  let record = lockoutStore.get(key);
+
+  if (!record) {
+    record = { failedAttempts: 1, lockedUntil: 0 };
+    lockoutStore.set(key, record);
+    return { locked: false, attempts: 1, resetSeconds: 0 };
+  }
+
+  record.failedAttempts += 1;
+  if (record.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+    record.lockedUntil = now + LOCKOUT_DURATION_MS;
+    const resetSeconds = Math.ceil(LOCKOUT_DURATION_MS / 1000);
+    return { locked: true, attempts: record.failedAttempts, resetSeconds };
+  }
+
+  return { locked: false, attempts: record.failedAttempts, resetSeconds: 0 };
+}
+
+export function clearAuthLockout(key: string): void {
+  lockoutStore.delete(key);
+}
+
+export function resetRateLimitsForTesting(): void {
+  memoryStore.clear();
+  lockoutStore.clear();
+}
+

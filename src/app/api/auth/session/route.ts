@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import {
+  checkRateLimit,
+  checkAuthLockout,
+  recordFailedAuthAttempt,
+  clearAuthLockout,
+} from "@/lib/security/rate-limit";
 import {
   SESSION_COOKIE_NAME,
   signSessionToken,
@@ -9,7 +14,11 @@ import {
   getDefaultRedirectForRole,
   type UserRole,
 } from "@/lib/auth/session";
-import { resolveUserFromDatabase } from "@/lib/auth/user-resolver";
+import {
+  resolveUserFromDatabase,
+  verifyUserCredentials,
+  verifyMfaTotpCode,
+} from "@/lib/auth/user-resolver";
 import { otpManager } from "@/lib/security/otp-manager";
 
 const AuthRequestSchema = z.discriminatedUnion("mode", [
@@ -31,6 +40,7 @@ const AuthRequestSchema = z.discriminatedUnion("mode", [
     email: z.string().email(),
     password: z.string().min(8).max(128),
     name: z.string().min(1).max(80).optional(),
+    mfaCode: z.string().min(6).max(10).optional(),
   }),
   z.object({
     mode: z.literal("REGISTER"),
@@ -290,20 +300,70 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  // EMAIL_PASSWORD: The role comes strictly from the database (RBAC-01, SEC-08)
-  const user = await resolveUserFromDatabase(data.email);
-  if (!user) {
+  // Check lockout on IP and Email
+  const normEmail = data.email.toLowerCase().trim();
+  const ipLockout = checkAuthLockout(`auth:ip:${clientIp}`);
+  const emailLockout = checkAuthLockout(`auth:email:${normEmail}`);
+
+  if (ipLockout.locked || emailLockout.locked) {
+    const remaining = Math.max(ipLockout.resetSeconds, emailLockout.resetSeconds);
+    return NextResponse.json(
+      {
+        error: "ACCOUNT_LOCKED_TEMPORARILY",
+        message: `Too many failed authentication attempts. Account temporarily locked for ${remaining}s.`,
+        resetSeconds: remaining,
+      },
+      { status: 429 }
+    );
+  }
+
+  // EMAIL_PASSWORD: The role comes strictly from the database, and password must be verified (RBAC-01, SEC-08)
+  const credCheck = await verifyUserCredentials(data.email, data.password);
+  if (!credCheck.valid || !credCheck.user) {
+    recordFailedAuthAttempt(`auth:ip:${clientIp}`);
+    recordFailedAuthAttempt(`auth:email:${normEmail}`);
     return NextResponse.json(
       { error: "INVALID_CREDENTIALS", message: "Invalid email or credentials." },
       { status: 401 }
     );
   }
 
+  // Clear failed attempts upon valid credentials
+  clearAuthLockout(`auth:ip:${clientIp}`);
+  clearAuthLockout(`auth:email:${normEmail}`);
+
+  const user = credCheck.user;
+
   if (user.status === "BLOCKED" || user.status === "SUSPENDED") {
     return NextResponse.json(
       { error: "ACCOUNT_LOCKED", message: `Account is ${user.status.toLowerCase()}. Contact support.` },
       { status: 403 }
     );
+  }
+
+  // Mandatory MFA for staff roles: ADMIN and WEBSITE_MANAGER cannot get a session without MFA
+  const isStaffRole = user.role === "ADMIN" || user.role === "WEBSITE_MANAGER";
+  if (isStaffRole) {
+    if (!data.mfaCode) {
+      return NextResponse.json(
+        {
+          authenticated: false,
+          mfaRequired: true,
+          role: user.role,
+          email: user.email,
+          message: "Multi-factor authentication (MFA) is strictly required for administrative roles.",
+        },
+        { status: 200 }
+      );
+    }
+
+    const mfaValid = verifyMfaTotpCode(user.email, data.mfaCode);
+    if (!mfaValid) {
+      return NextResponse.json(
+        { error: "INVALID_MFA_CODE", message: "Invalid or expired MFA code." },
+        { status: 401 }
+      );
+    }
   }
 
   const isHttps =

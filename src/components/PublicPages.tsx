@@ -1,4 +1,4 @@
-﻿import React, { memo, useState } from "react";
+import React, { memo, useState } from "react";
 import { AppRoute, FullTourState, SavedTourBooking, ThemePalette } from "../types/tour";
 import { G, WA } from "../data/catalog";
 import { dbService } from "../services/dbService";
@@ -578,7 +578,7 @@ export const PublicPages = memo(function PublicPages({
           </h1>
           <p style={{ fontSize: 13, color: P.dm, maxWidth: 640, margin: "10px auto 0", lineHeight: 1.6 }}>
             Handcrafted luxury expeditions curated by certified local naturalists. Click{" "}
-            <strong style={{ color: P.gold }}>"Load into 3D Tour Builder"</strong> to personalize dates, hotels, vehicles, and attractions with 1 click!
+            <strong style={{ color: P.gold }}>&quot;Load into 3D Tour Builder&quot;</strong> to personalize dates, hotels, vehicles, and attractions with 1 click!
           </p>
         </div>
 

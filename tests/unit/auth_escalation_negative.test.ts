@@ -11,11 +11,13 @@ import {
   claimAdminBootstrap,
   resetBootstrapForTesting,
 } from "@/lib/auth/bootstrap";
+import { resetRateLimitsForTesting } from "@/lib/security/rate-limit";
 import { POST as sessionPost } from "@/app/api/auth/session/route";
 
 describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
   beforeEach(() => {
     resetBootstrapForTesting();
+    resetRateLimitsForTesting();
   });
 
   // 1. RBAC Isolation Matrix across all 6 Roles (OSC-1)
@@ -236,5 +238,148 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       if (prevQrSecret) process.env.QR_HMAC_SECRET_V1 = prevQrSecret;
       if (prevPiiSecret) process.env.PII_ENCRYPTION_KEY = prevPiiSecret;
     }
+  });
+
+  // 7. Wrong password gets no session (HTTP 401 and no session cookie)
+  it("rejects wrong password in EMAIL_PASSWORD mode with HTTP 401 and sets no session cookie", async () => {
+    const req = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "marcus.vance@example.com",
+        password: "wrong_password_999",
+      }),
+    });
+
+    const res = await sessionPost(req);
+    expect(res.status).toBe(401);
+    const data = await res.json();
+    expect(data.error).toBe("INVALID_CREDENTIALS");
+    // Ensure no session cookie is returned
+    expect(res.cookies.get("pearlians_session")).toBeUndefined();
+  });
+
+  // 8. Unknown email gets no session (HTTP 401 and no session cookie)
+  it("rejects unknown email in EMAIL_PASSWORD mode with HTTP 401 and sets no session cookie", async () => {
+    const req = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "nonexistent_traveler_xyz@example.com",
+        password: "secure_password_123",
+      }),
+    });
+
+    const res = await sessionPost(req);
+    expect(res.status).toBe(401);
+    const data = await res.json();
+    expect(data.error).toBe("INVALID_CREDENTIALS");
+    expect(res.cookies.get("pearlians_session")).toBeUndefined();
+  });
+
+  // 9. Mandatory MFA for ADMIN and WEBSITE_MANAGER
+  it("strictly enforces MFA challenge for ADMIN and WEBSITE_MANAGER; blocks session without MFA", async () => {
+    // 9a. ADMIN without MFA code: returns mfaRequired: true and NO session cookie
+    const adminReqNoMfa = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "admin@pearlians.com",
+        password: "secure_password_123",
+      }),
+    });
+    const adminResNoMfa = await sessionPost(adminReqNoMfa);
+    expect(adminResNoMfa.status).toBe(200);
+    const adminDataNoMfa = await adminResNoMfa.json();
+    expect(adminDataNoMfa.mfaRequired).toBe(true);
+    expect(adminDataNoMfa.authenticated).toBe(false);
+    expect(adminResNoMfa.cookies.get("pearlians_session")).toBeUndefined();
+
+    // 9b. ADMIN with invalid MFA code: returns HTTP 401
+    const adminReqBadMfa = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "admin@pearlians.com",
+        password: "secure_password_123",
+        mfaCode: "000000",
+      }),
+    });
+    const adminResBadMfa = await sessionPost(adminReqBadMfa);
+    expect(adminResBadMfa.status).toBe(401);
+    expect(adminResBadMfa.cookies.get("pearlians_session")).toBeUndefined();
+
+    // 9c. ADMIN with valid MFA code: issues authenticated session cookie
+    const adminReqGoodMfa = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "admin@pearlians.com",
+        password: "secure_password_123",
+        mfaCode: "123456",
+      }),
+    });
+    const adminResGoodMfa = await sessionPost(adminReqGoodMfa);
+    expect(adminResGoodMfa.status).toBe(200);
+    const adminDataGood = await adminResGoodMfa.json();
+    expect(adminDataGood.authenticated).toBe(true);
+    expect(adminDataGood.session.role).toBe("ADMIN");
+    expect(adminResGoodMfa.cookies.get("pearlians_session")).toBeDefined();
+
+    // 9d. WEBSITE_MANAGER without MFA: blocked from session cookie
+    const managerReqNoMfa = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: "ops@pearlians.com",
+        password: "secure_password_123",
+      }),
+    });
+    const managerResNoMfa = await sessionPost(managerReqNoMfa);
+    expect(managerResNoMfa.status).toBe(200);
+    const managerDataNoMfa = await managerResNoMfa.json();
+    expect(managerDataNoMfa.mfaRequired).toBe(true);
+    expect(managerResNoMfa.cookies.get("pearlians_session")).toBeUndefined();
+  });
+
+  // 10. Rate limiting with lockout after repeated failed attempts
+  it("locks out authentication attempts after 5 consecutive failures", async () => {
+    const targetEmail = "marcus.vance@example.com";
+
+    // 5 consecutive failed attempts
+    for (let i = 0; i < 5; i++) {
+      const failReq = new NextRequest("http://localhost:3000/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-forwarded-for": "192.168.1.100" },
+        body: JSON.stringify({
+          mode: "EMAIL_PASSWORD",
+          email: targetEmail,
+          password: `wrong_pass_${i}`,
+        }),
+      });
+      const failRes = await sessionPost(failReq);
+      expect(failRes.status).toBe(401);
+    }
+
+    // 6th attempt must be locked out (HTTP 429)
+    const lockedReq = new NextRequest("http://localhost:3000/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "192.168.1.100" },
+      body: JSON.stringify({
+        mode: "EMAIL_PASSWORD",
+        email: targetEmail,
+        password: "secure_password_123", // Even with right password, locked out!
+      }),
+    });
+    const lockedRes = await sessionPost(lockedReq);
+    expect(lockedRes.status).toBe(429);
+    const lockedData = await lockedRes.json();
+    expect(lockedData.error).toBe("ACCOUNT_LOCKED_TEMPORARILY");
   });
 });

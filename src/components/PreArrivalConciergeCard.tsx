@@ -744,7 +744,7 @@ export const PreArrivalConciergeCard = memo(function PreArrivalConciergeCard({
               💸 LEAVE A DIGITAL TIP FOR YOUR CHAUFFEUR
             </div>
             <div style={{ fontSize: 11.5, color: P.dm, fontFamily: "Inter,sans-serif", marginBottom: 10 }}>
-              Loved your safari experience? Discretionary chauffeur tips are credited 100% directly to your driver's account ledger.
+              Loved your safari experience? Discretionary chauffeur tips are credited 100% directly to your driver&apos;s account ledger.
             </div>
             {tipSuccess ? (
               <div style={{ padding: "8px 12px", borderRadius: 8, background: "rgba(46,204,113,0.14)", border: "1px solid #2ecc71", color: "#2ecc71", fontSize: 11.5, fontWeight: 700 }}>

@@ -11,6 +11,7 @@ import {
 } from "@/lib/payments/payhere";
 import {
   serverBookingsStore,
+  serverPaymentsStore,
   type ServerBookingRecord,
 } from "@/lib/payments/store";
 
@@ -212,6 +213,18 @@ export async function POST(request: NextRequest) {
   const merchantId = process.env.PAYHERE_MERCHANT_ID || "1211149";
   const merchantSecret =
     process.env.PAYHERE_MERCHANT_SECRET || "sandbox_merchant_secret_dev_only";
+
+  const expectedAmountCents = Math.round(serverPricing.amountDueNow * 100);
+  serverPaymentsStore.set(bookingRef, {
+    orderId: bookingRef,
+    bookingRef,
+    gateway: "PAYHERE",
+    merchantId,
+    expectedCurrency: input.currency || "USD",
+    expectedAmountCents,
+    status: "PENDING",
+    createdAt: new Date().toISOString(),
+  });
 
   const checkoutHash = generatePayHereCheckoutHash({
     merchantId,

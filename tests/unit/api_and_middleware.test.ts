@@ -10,7 +10,7 @@ import { POST as checkoutPost } from "@/app/api/checkout/route";
 import { POST as webhookPost } from "@/app/api/webhooks/payhere/route";
 import { POST as manifestPost, GET as manifestGet } from "@/app/api/account/manifest/route";
 import { createSignedPayHereSandboxFixture } from "@/lib/payments/payhere";
-import { serverBookingsStore } from "@/lib/payments/store";
+import { serverBookingsStore, serverPaymentsStore } from "@/lib/payments/store";
 
 describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10)", () => {
   it("signs and verifies HMAC session tokens and rejects tampered tokens", async () => {
@@ -123,6 +123,17 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
       paymentMethod: "CARD",
       startDate: "2026-12-01",
       holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    serverPaymentsStore.set("PEARL-2026-TEST", {
+      orderId: "PEARL-2026-TEST",
+      bookingRef: "PEARL-2026-TEST",
+      gateway: "PAYHERE",
+      merchantId: "1211149",
+      expectedCurrency: "USD",
+      expectedAmountCents: 48500,
+      status: "PENDING",
       createdAt: new Date().toISOString(),
     });
 

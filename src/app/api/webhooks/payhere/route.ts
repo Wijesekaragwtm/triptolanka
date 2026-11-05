@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { verifyPayHereNotification } from "@/lib/payments/payhere";
-import { recordWebhookEvent, getBookingForPayment } from "@/lib/payments/webhook-store";
+import {
+  parseAmountToMinorUnits,
+  getPaymentForWebhook,
+  getBookingForPayment,
+  executeAtomicWebhookConfirmation,
+  logAdminMismatchAlert,
+} from "@/lib/payments/webhook-store";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
 
@@ -45,115 +51,221 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = parsed.data;
+  const configuredMerchantId =
+    process.env.PAYHERE_MERCHANT_ID ||
+    (process.env.NODE_ENV !== "production" ? "1211149" : "");
   const merchantSecret =
     process.env.PAYHERE_MERCHANT_SECRET ||
     (process.env.NODE_ENV !== "production" ? "sandbox_merchant_secret_dev_only" : "");
 
   // 1. Constant-time signature verification on raw body parameters (SEC-06, PAY-02)
   if (!verifyPayHereNotification(payload, merchantSecret)) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "SIGNATURE_TAMPERED",
+      details: `PayHere md5sig verification failed for payment_id=${payload.payment_id}`,
+    });
     return NextResponse.json(
       { error: "INVALID_SIGNATURE", message: "PayHere md5sig verification failed." },
       { status: 401 }
     );
   }
 
-  // 2. Database-backed idempotency check (PAY-03, OPS-01, G14)
-  const idempotencyKey = `${payload.payment_id}:${payload.status_code}`;
-  const recordResult = await recordWebhookEvent("payhere", idempotencyKey, rawBody);
-  if (recordResult.isDuplicate) {
-    return NextResponse.json(
-      {
-        status: "ALREADY_PROCESSED",
-        idempotent: true,
-        orderId: payload.order_id,
-      },
-      { status: 200 }
-    );
-  }
-
-  // 3. Amount and currency check against the booking (SEC-06, FIND-03)
+  // 2. Fetch payment record created at checkout (which holds expected currency and integer cents)
+  const payment = await getPaymentForWebhook(payload.order_id);
   const booking = await getBookingForPayment(payload.order_id);
-  if (!booking) {
+
+  if (!payment && !booking) {
     return NextResponse.json(
-      { error: "BOOKING_NOT_FOUND", orderId: payload.order_id },
+      { error: "PAYMENT_NOT_FOUND", orderId: payload.order_id },
       { status: 404 }
     );
   }
 
-  if (payload.payhere_currency !== booking.currency) {
+  // Determine expected values strictly
+  const expectedMerchantId = (payment && payment.merchantId) || configuredMerchantId;
+  const expectedCurrency = (payment && payment.expectedCurrency) || (booking && booking.currency) || "USD";
+  const expectedAmountCents =
+    (payment && payment.expectedAmountCents) ||
+    (booking && Math.round(booking.pricing.amountDueNow * 100)) ||
+    0;
+
+  // 3. Verify merchant_id
+  if (configuredMerchantId && payload.merchant_id !== expectedMerchantId) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "MERCHANT_MISMATCH",
+      details: `Expected merchant_id "${expectedMerchantId}", received "${payload.merchant_id}"`,
+    });
+    return NextResponse.json(
+      {
+        error: "MERCHANT_MISMATCH",
+        message: `Expected merchant ${expectedMerchantId}, received ${payload.merchant_id}`,
+      },
+      { status: 400 }
+    );
+  }
+
+  // 4. Verify currency
+  if (payload.payhere_currency !== expectedCurrency) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "CURRENCY_MISMATCH",
+      details: `Expected currency "${expectedCurrency}", received "${payload.payhere_currency}"`,
+    });
     return NextResponse.json(
       {
         error: "CURRENCY_MISMATCH",
-        message: `Expected currency ${booking.currency}, received ${payload.payhere_currency}`,
+        message: `Expected currency ${expectedCurrency}, received ${payload.payhere_currency}`,
       },
       { status: 400 }
     );
   }
 
-  const expectedAmount = booking.pricing.amountDueNow;
-  const receivedAmount = parseFloat(payload.payhere_amount);
-  if (isNaN(receivedAmount) || Math.abs(receivedAmount - expectedAmount) > 0.01) {
+  // 5. Money rule: Parse decimal string into integer minor units (zero float math, 0 tolerance)
+  let receivedCents: number;
+  try {
+    receivedCents = parseAmountToMinorUnits(payload.payhere_amount);
+  } catch (err: any) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "AMOUNT_MISMATCH",
+      details: `Malformed decimal amount: ${payload.payhere_amount}`,
+    });
+    return NextResponse.json(
+      { error: "INVALID_AMOUNT_FORMAT", message: err?.message || "Invalid amount format" },
+      { status: 400 }
+    );
+  }
+
+  if (receivedCents !== expectedAmountCents) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "AMOUNT_MISMATCH",
+      details: `Expected ${expectedAmountCents} cents, received ${receivedCents} cents`,
+    });
     return NextResponse.json(
       {
         error: "AMOUNT_MISMATCH",
-        message: `Expected amount ${expectedAmount}, received ${receivedAmount}`,
+        message: `Expected amount cents ${expectedAmountCents}, received ${receivedCents}`,
+        expectedCents: expectedAmountCents,
+        receivedCents,
       },
       { status: 400 }
     );
   }
 
-  // 4. Transition booking state & issue gap-free invoice on status_code === "2" (Success)
-  if (payload.status_code === "2") {
-    const nextStatus =
-      booking.paymentPlan === "DEPOSIT_30" ? "PAID_DEPOSIT" : "PAID_LOCKED";
-    booking.status = nextStatus;
-
-    const invoice = buildTaxInvoice(
-      2026,
-      invoiceSequence++,
-      payload.order_id,
-      "Verified Traveler",
-      "Sri Lanka",
-      [
-        {
-          description: `Bespoke Sri Lanka Tour (${payload.order_id})`,
-          quantity: 1,
-          unitPriceUsd: booking.pricing.finalTourTotal || expectedAmount,
-          totalUsd: booking.pricing.finalTourTotal || expectedAmount,
-        },
-      ],
-      0,
-      expectedAmount
-    );
-
-    await sendBookingConfirmationEmail({
-      to: "traveler@pearlians.com",
-      customerName: "Verified Traveler",
-      bookingRef: payload.order_id,
-      startDate: booking.startDate || "2026-12-01",
-      amountPaidUsd: expectedAmount,
-      balanceDueUsd: booking.pricing.balanceDueLater || 0,
-    });
-
+  // 6. Handle non-success PayHere status codes
+  // Status 2 = SUCCESS; 0 = PENDING; -1 = CANCELLED; -2 = FAILED; -3 = CHARGEDBACK
+  if (payload.status_code !== "2") {
+    if (payload.status_code === "0") {
+      return NextResponse.json(
+        { status: "PENDING_PAYMENT", orderId: payload.order_id },
+        { status: 200 }
+      );
+    }
     return NextResponse.json(
       {
-        status: "CONFIRMED",
-        bookingStatus: nextStatus,
+        status: "PAYMENT_NOT_SUCCESSFUL",
+        statusCode: payload.status_code,
         orderId: payload.order_id,
-        invoiceNumber: invoice.invoiceNumber,
-        idempotent: false,
       },
       { status: 200 }
     );
   }
 
-  return NextResponse.json(
-    {
-      status: "RECORDED",
-      statusCode: payload.status_code,
+  // 7. Atomic transaction: record processed event and confirm booking in one single transaction
+  const idempotencyKey = `${payload.payment_id}:${payload.status_code}`;
+  try {
+    const confirmationResult = await executeAtomicWebhookConfirmation({
+      provider: "payhere",
+      eventId: idempotencyKey,
+      rawPayload: rawBody,
       orderId: payload.order_id,
-      idempotent: false,
-    },
-    { status: 200 }
-  );
+      confirmBookingFn: async () => {
+        if (payment) {
+          payment.status = "CAPTURED";
+        }
+        if (booking) {
+          const nextStatus =
+            booking.paymentPlan === "DEPOSIT_30" ? "PAID_DEPOSIT" : "PAID_LOCKED";
+          booking.status = nextStatus;
+
+          const invoice = buildTaxInvoice(
+            2026,
+            invoiceSequence++,
+            payload.order_id,
+            "Verified Traveler",
+            "Sri Lanka",
+            [
+              {
+                description: `Bespoke Sri Lanka Tour (${payload.order_id})`,
+                quantity: 1,
+                unitPriceUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
+                totalUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
+              },
+            ],
+            0,
+            expectedAmountCents / 100
+          );
+
+          await sendBookingConfirmationEmail({
+            to: "traveler@pearlians.com",
+            customerName: "Verified Traveler",
+            bookingRef: payload.order_id,
+            startDate: booking.startDate || "2026-12-01",
+            amountPaidUsd: expectedAmountCents / 100,
+            balanceDueUsd: booking.pricing.balanceDueLater || 0,
+          });
+        }
+      },
+    });
+
+    if (confirmationResult.isDuplicate) {
+      // PayHere retry policy: must return 200 OK for duplicate events
+      return NextResponse.json(
+        {
+          status: "ALREADY_PROCESSED",
+          idempotent: true,
+          orderId: payload.order_id,
+        },
+        { status: 200 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        status: "CONFIRMED",
+        idempotent: false,
+        orderId: payload.order_id,
+        paymentId: payload.payment_id,
+        amountCents: receivedCents,
+        currency: payload.payhere_currency,
+      },
+      { status: 200 }
+    );
+  } catch (err: any) {
+    if (err?.message === "FAIL_CLOSED_WEBHOOK_TABLE_MISSING") {
+      console.error(
+        `CRITICAL: Webhook rejected with fail-closed behavior for order ${payload.order_id}`
+      );
+      return NextResponse.json(
+        {
+          error: "DATABASE_UNAVAILABLE_FAIL_CLOSED",
+          message: "Webhook store is unavailable. Event rejected to trigger gateway retry.",
+        },
+        { status: 500 }
+      );
+    }
+
+    console.error("Webhook atomic confirmation failure:", err);
+    // Return HTTP 500 so PayHere automatically retries per documented schedule
+    return NextResponse.json(
+      {
+        error: "CONFIRMATION_TRANSACTION_FAILED",
+        message: "Booking confirmation failed midway. Event rolled back for retry.",
+      },
+      { status: 500 }
+    );
+  }
 }

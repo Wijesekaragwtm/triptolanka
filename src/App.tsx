@@ -877,7 +877,7 @@ const GalleryPage = memo(function GalleryPage({
             margin: "0 auto",
           }}
         >
-          MOMENTS CAPTURED ACROSS SRI LANKA'S WILD HEARTLAND
+          MOMENTS CAPTURED ACROSS SRI LANKA&apos;S WILD HEARTLAND
         </p>
       </div>
 
@@ -1081,8 +1081,8 @@ const AboutContactPage = memo(function AboutContactPage() {
               }}
             >
               Founded in 2015, Pearlians was born from a deep love for Sri
-              Lanka's untamed wilderness. What began as a single jeep and a
-              dream has grown into the island's most trusted luxury safari
+              Lanka&apos;s untamed wilderness. What began as a single jeep and a
+              dream has grown into the island&apos;s most trusted luxury safari
               operator - yet every journey still feels personal.
             </p>
             <p
@@ -1293,7 +1293,7 @@ const AboutContactPage = memo(function AboutContactPage() {
                     color: G.dm,
                   }}
                 >
-                  We'll get back to you within 24 hours.
+                  We&apos;ll get back to you within 24 hours.
                 </div>
               </div>
             ) : (

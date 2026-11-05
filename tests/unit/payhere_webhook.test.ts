@@ -2,8 +2,12 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import * as crypto from "crypto";
 import { generatePayHereCheckoutHash, verifyPayHereNotification } from "@/lib/payments/payhere";
-import { serverBookingsStore } from "@/lib/payments/store";
-import { resetWebhookStoreForTesting } from "@/lib/payments/webhook-store";
+import { serverBookingsStore, serverPaymentsStore } from "@/lib/payments/store";
+import {
+  resetWebhookStoreForTesting,
+  getAdminReviewQueue,
+  isWebhookEventProcessed,
+} from "@/lib/payments/webhook-store";
 import { POST as payhereWebhookPost } from "@/app/api/webhooks/payhere/route";
 
 describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03)", () => {
@@ -32,6 +36,18 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       paymentMethod: "CARD",
       startDate: "2026-12-01",
       holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    // Seed test payment record created at checkout (integer minor units cents)
+    serverPaymentsStore.set(orderId, {
+      orderId,
+      bookingRef: orderId,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "USD",
+      expectedAmountCents: 51000, // 510.00 USD
+      status: "PENDING",
       createdAt: new Date().toISOString(),
     });
   });
@@ -92,12 +108,16 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.status).toBe("CONFIRMED");
-    expect(data.bookingStatus).toBe("PAID_DEPOSIT");
+    expect(data.amountCents).toBe(51000);
     expect(data.idempotent).toBe(false);
 
     // Verify booking status was updated in store
-    const updated = serverBookingsStore.get(orderId);
-    expect(updated?.status).toBe("PAID_DEPOSIT");
+    const updatedBooking = serverBookingsStore.get(orderId);
+    expect(updatedBooking?.status).toBe("PAID_DEPOSIT");
+
+    // Verify payment record was captured
+    const updatedPayment = serverPaymentsStore.get(orderId);
+    expect(updatedPayment?.status).toBe("CAPTURED");
   });
 
   it("webhook route enforces database idempotency on duplicate event receipt (FIND-02)", async () => {
@@ -113,7 +133,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     const data1 = await res1.json();
     expect(data1.status).toBe("CONFIRMED");
 
-    // Second duplicate webhook call
+    // Second duplicate webhook call: returns 200 OK with ALREADY_PROCESSED per PayHere retry policy
     const req2 = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -127,9 +147,9 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(data2.idempotent).toBe(true);
   });
 
-  it("rejects webhook with tampered amount that differs from booking (FIND-03)", async () => {
-    // Attacker generates valid signature for a tampered low amount $10.00
-    const tamperedPayload = createSignedPayload({ payhere_amount: "10.00" });
+  // Money Rule: 1-cent underpayment test
+  it("rejects webhook with exact 1-cent underpayment (509.99 vs 510.00) with zero tolerance (FIND-03)", async () => {
+    const tamperedPayload = createSignedPayload({ payhere_amount: "509.99" });
 
     const req = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
       method: "POST",
@@ -141,12 +161,17 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(res.status).toBe(400);
     const data = await res.json();
     expect(data.error).toBe("AMOUNT_MISMATCH");
-    expect(data.message).toContain("Expected amount 510");
+    expect(data.expectedCents).toBe(51000);
+    expect(data.receivedCents).toBe(50999);
+
+    // Verify logged to admin review queue
+    const alerts = getAdminReviewQueue();
+    expect(alerts.some((a) => a.reason === "AMOUNT_MISMATCH" && a.orderId === orderId)).toBe(true);
   });
 
-  it("rejects webhook with currency mismatch against booking contract (FIND-03)", async () => {
-    // Attacker sends payment in EUR instead of USD
-    const tamperedPayload = createSignedPayload({ payhere_currency: "EUR" });
+  // Wrong Currency test
+  it("rejects webhook with wrong currency (LKR instead of expected USD) and alerts admin queue", async () => {
+    const tamperedPayload = createSignedPayload({ payhere_currency: "LKR" });
 
     const req = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
       method: "POST",
@@ -158,6 +183,97 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(res.status).toBe(400);
     const data = await res.json();
     expect(data.error).toBe("CURRENCY_MISMATCH");
-    expect(data.message).toContain("Expected currency USD");
+
+    // Verify logged to admin review queue
+    const alerts = getAdminReviewQueue();
+    expect(alerts.some((a) => a.reason === "CURRENCY_MISMATCH" && a.orderId === orderId)).toBe(true);
+  });
+
+  // Wrong Merchant test
+  it("rejects webhook with wrong merchant_id and alerts admin queue", async () => {
+    const tamperedPayload = createSignedPayload({ merchant_id: "9999999" });
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(tamperedPayload),
+    });
+
+    const res = await payhereWebhookPost(req);
+    expect(res.status).toBe(400);
+    const data = await res.json();
+    expect(data.error).toBe("MERCHANT_MISMATCH");
+
+    // Verify logged to admin review queue
+    const alerts = getAdminReviewQueue();
+    expect(alerts.some((a) => a.reason === "MERCHANT_MISMATCH" && a.orderId === orderId)).toBe(true);
+  });
+
+  // Atomic transaction rollback midway test & retry
+  it("rolls back idempotency record if confirmation fails midway, enabling subsequent retry to succeed", async () => {
+    const payload = createSignedPayload({ payment_id: "tx-midway-failure-001" });
+
+    // Temporarily sabotage booking record to cause failure midway during confirmBookingFn
+    const originalBooking = serverBookingsStore.get(orderId)!;
+    // Replace pricing with null to trigger TypeError midway
+    serverBookingsStore.set(orderId, {
+      ...originalBooking,
+      pricing: null as any,
+    });
+
+    const failingReq = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const failRes = await payhereWebhookPost(failingReq);
+    expect(failRes.status).toBe(500);
+    const failData = await failRes.json();
+    expect(failData.error).toBe("CONFIRMATION_TRANSACTION_FAILED");
+
+    // Verify event is NOT left in processed events store
+    const isProcessed = await isWebhookEventProcessed("payhere", "tx-midway-failure-001:2");
+    expect(isProcessed).toBe(false);
+
+    // Restore booking pricing
+    serverBookingsStore.set(orderId, originalBooking);
+
+    // Retry identical webhook delivery
+    const retryReq = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const retryRes = await payhereWebhookPost(retryReq);
+    expect(retryRes.status).toBe(200);
+    const retryData = await retryRes.json();
+    expect(retryData.status).toBe("CONFIRMED");
+    expect(retryData.idempotent).toBe(false);
+
+    // Now event IS processed
+    const isNowProcessed = await isWebhookEventProcessed("payhere", "tx-midway-failure-001:2");
+    expect(isNowProcessed).toBe(true);
+  });
+
+  // Status code handling tests
+  it("acknowledges pending status_code '0' with HTTP 200 without confirming booking", async () => {
+    const pendingPayload = createSignedPayload({ status_code: "0" });
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(pendingPayload),
+    });
+
+    const res = await payhereWebhookPost(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.status).toBe("PENDING_PAYMENT");
+
+    // Booking status remains SOFT_HOLD
+    const booking = serverBookingsStore.get(orderId);
+    expect(booking?.status).toBe("SOFT_HOLD");
   });
 });
