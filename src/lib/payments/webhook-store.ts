@@ -2,14 +2,16 @@
  * Database-Backed Webhook Idempotency, Exact Integer Money & Fail-Closed Transaction Engine (OPS-01, PAY-03, SEC-06)
  *
  * Guarantees serverless-safe webhook processing by persisting processed event records
- * to PostgreSQL table `processed_webhook_events` with unique constraint on (provider, event_id).
+ * to PostgreSQL table `processed_webhook_events` with unique constraint on (provider, event_id)
+ * and executing booking confirmation within ONE atomic PostgreSQL RPC stored procedure `confirm_payhere_webhook_tx`.
  *
  * Invariants:
  * 1. Zero floating-point math: parses decimal strings directly to integer minor units (cents).
  * 2. Fail-closed: If the processed_webhook_events table is missing or DB errors occur, fails closed with an alert.
- * 3. Atomic confirmation: Confirmation of booking and recording of event occur together;
- *    midway failure rolls back the idempotency record to allow PayHere retries.
- * 4. Admin Review Queue: Logs all currency, amount, and merchant mismatches for staff review.
+ * 3. Atomic confirmation: Confirmation of booking, payment lock, invoice generation, and event recording
+ *    occur in a single transaction; failure rolls back the event so PayHere can retry.
+ * 4. Shared Persistence: Payment records live in `payments`, mismatch alerts in `payment_mismatch_alerts`,
+ *    and lockouts in `auth_lockouts`.
  */
 import * as crypto from "crypto";
 import {
@@ -54,7 +56,7 @@ export function parseAmountToMinorUnits(amountStr: string): number {
 }
 
 /**
- * Checks if a webhook event has already been processed
+ * Checks if a webhook event has already been processed in the database
  */
 export async function isWebhookEventProcessed(
   provider: string,
@@ -67,7 +69,7 @@ export async function isWebhookEventProcessed(
     const resp = await fetch(
       `${supabaseUrl}/rest/v1/processed_webhook_events?provider=eq.${encodeURIComponent(
         provider
-      )}&event_id=eq.${encodeURIComponent(eventId)}&select=id`,
+      )}&event_id=eq.${encodeURIComponent(eventId)}&select=id,status`,
       {
         headers: {
           apikey: serviceKey,
@@ -85,7 +87,7 @@ export async function isWebhookEventProcessed(
 
     if (resp.ok) {
       const rows = await resp.json();
-      return Array.isArray(rows) && rows.length > 0;
+      return Array.isArray(rows) && rows.length > 0 && rows[0].status === "PROCESSED";
     }
   }
 
@@ -117,7 +119,7 @@ export async function recordWebhookEvent(
         provider,
         event_id: eventId,
         payload_hash: payloadHash,
-        status: "SUCCESS",
+        status: "RECEIVED",
       }),
     });
 
@@ -128,7 +130,6 @@ export async function recordWebhookEvent(
       throw new Error("FAIL_CLOSED_WEBHOOK_TABLE_MISSING");
     }
 
-    // Status 409 means unique constraint (provider, event_id) was violated -> duplicate!
     if (resp.status === 409) {
       return { isDuplicate: true, eventId, provider };
     }
@@ -153,9 +154,6 @@ export async function recordWebhookEvent(
   return { isDuplicate: false, eventId, provider };
 }
 
-/**
- * Rolls back an event record if transaction fails midway
- */
 export async function rollbackWebhookEvent(provider: string, eventId: string): Promise<void> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -184,22 +182,66 @@ export async function rollbackWebhookEvent(provider: string, eventId: string): P
 
 /**
  * Executes webhook recording and booking confirmation atomically.
- * If confirmBookingFn throws an error, the webhook event is rolled back
- * so PayHere retries will not be falsely rejected as duplicates.
+ * In production: calls PostgreSQL RPC stored procedure `confirm_payhere_webhook_tx`
+ * which performs all updates in a single Postgres transaction block.
+ * In development / tests: executes atomic in-memory transaction with rollback on error.
  */
 export async function executeAtomicWebhookConfirmation(params: {
   provider: string;
   eventId: string;
   rawPayload: string;
   orderId: string;
+  receivedAmountCents?: number;
+  currency?: string;
+  merchantId?: string;
   confirmBookingFn: () => Promise<void>;
 }): Promise<{ isDuplicate: boolean; success: boolean }> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && params.receivedAmountCents && params.currency) {
+    const payloadHash = crypto.createHash("sha256").update(params.rawPayload).digest("hex");
+    const rpcResp = await fetch(`${supabaseUrl}/rest/v1/rpc/confirm_payhere_webhook_tx`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_provider: params.provider,
+        p_event_id: params.eventId,
+        p_payload_hash: payloadHash,
+        p_order_id: params.orderId,
+        p_received_amount_cents: params.receivedAmountCents,
+        p_currency: params.currency,
+        p_merchant_id: params.merchantId || null,
+      }),
+    });
+
+    if (rpcResp.status === 404) {
+      throw new Error("FAIL_CLOSED_WEBHOOK_TABLE_MISSING");
+    }
+
+    if (rpcResp.ok) {
+      const data = await rpcResp.json();
+      if (data?.status === "ALREADY_PROCESSED") {
+        return { isDuplicate: true, success: true };
+      }
+      return { isDuplicate: false, success: true };
+    }
+
+    const errText = await rpcResp.text();
+    throw new Error(`RPC_CONFIRMATION_FAILED: ${errText}`);
+  }
+
+  // Development & Vitest fallback transaction
   const isDuplicate = await isWebhookEventProcessed(params.provider, params.eventId);
   if (isDuplicate) {
     return { isDuplicate: true, success: true };
   }
 
-  // Record event
+  // Record event as RECEIVED
   await recordWebhookEvent(params.provider, params.eventId, params.rawPayload);
 
   try {
@@ -213,7 +255,7 @@ export async function executeAtomicWebhookConfirmation(params: {
 }
 
 /**
- * Looks up payment record created at checkout
+ * Looks up payment record created at checkout (Shared PostgreSQL `payments` table)
  */
 export async function getPaymentForWebhook(orderId: string): Promise<ServerPaymentRecord | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -310,6 +352,7 @@ export async function getBookingForPayment(orderId: string): Promise<ServerBooki
 
 /**
  * Logs payment mismatch or suspicious webhook activity to the admin review queue
+ * Persisted to PostgreSQL table `payment_mismatch_alerts` with local test fallback.
  */
 export async function logAdminMismatchAlert(alert: {
   orderId: string;
@@ -323,6 +366,29 @@ export async function logAdminMismatchAlert(alert: {
     details: alert.details,
     timestamp: new Date().toISOString(),
   };
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/payment_mismatch_alerts`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          order_id: alert.orderId,
+          reason: alert.reason,
+          details: alert.details,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to persist payment mismatch alert in database:", err);
+    }
+  }
 
   adminReviewQueue.push(alertRecord);
   console.warn(

@@ -15,9 +15,8 @@ import {
   type UserRole,
 } from "@/lib/auth/session";
 import {
-  resolveUserFromDatabase,
   verifyUserCredentials,
-  verifyMfaTotpCode,
+  verifyMfaTotpCodeAsync,
 } from "@/lib/auth/user-resolver";
 import { otpManager } from "@/lib/security/otp-manager";
 
@@ -83,8 +82,8 @@ const ROLE_DEFAULTS: Record<
 > = {
   CUSTOMER: {
     userId: "usr-customer-001",
-    email: "marcus.vance@example.com",
-    name: "Marcus Vance",
+    email: "test.traveler@example.com",
+    name: "Test Traveler",
     status: "ACTIVE",
   },
   ADMIN: {
@@ -357,7 +356,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const mfaValid = verifyMfaTotpCode(user.email, data.mfaCode);
+    const mfaValid = await verifyMfaTotpCodeAsync(user.email, data.mfaCode);
     if (!mfaValid) {
       return NextResponse.json(
         { error: "INVALID_MFA_CODE", message: "Invalid or expired MFA code." },

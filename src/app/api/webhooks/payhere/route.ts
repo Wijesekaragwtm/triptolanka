@@ -191,7 +191,7 @@ export async function POST(request: NextRequest) {
             booking.paymentPlan === "DEPOSIT_30" ? "PAID_DEPOSIT" : "PAID_LOCKED";
           booking.status = nextStatus;
 
-          const invoice = buildTaxInvoice(
+          const _invoice = buildTaxInvoice(
             2026,
             invoiceSequence++,
             payload.order_id,

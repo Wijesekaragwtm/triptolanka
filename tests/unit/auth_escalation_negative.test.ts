@@ -195,7 +195,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "marcus.vance@example.com",
+        email: "test.traveler@example.com",
         password: "secure_password_123",
         role: "ADMIN", // Attacker attempt to escalate
       }),
@@ -247,7 +247,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "marcus.vance@example.com",
+        email: "test.traveler@example.com",
         password: "wrong_password_999",
       }),
     });
@@ -350,7 +350,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
 
   // 10. Rate limiting with lockout after repeated failed attempts
   it("locks out authentication attempts after 5 consecutive failures", async () => {
-    const targetEmail = "marcus.vance@example.com";
+    const targetEmail = "test.traveler@example.com";
 
     // 5 consecutive failed attempts
     for (let i = 0; i < 5; i++) {

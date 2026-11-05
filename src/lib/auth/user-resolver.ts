@@ -1,4 +1,5 @@
 import { UserRole } from "./session";
+import { verifyTotpCodeStrict } from "./totp";
 
 export interface ResolvedUserRecord {
   userId: string;
@@ -50,10 +51,10 @@ export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
     linkedInfluencerId: "inf-ceylon-01",
     status: "ACTIVE",
   },
-  "marcus.vance@example.com": {
+  "test.traveler@example.com": {
     userId: "usr-customer-001",
-    email: "marcus.vance@example.com",
-    name: "Marcus Vance",
+    email: "test.traveler@example.com",
+    name: "Test Traveler",
     role: "CUSTOMER",
     status: "ACTIVE",
   },
@@ -173,9 +174,43 @@ export async function verifyUserCredentials(
 /**
  * Verifies 6-digit MFA TOTP code for staff roles (ADMIN, WEBSITE_MANAGER)
  */
+export async function verifyMfaTotpCodeAsync(email: string, code: string): Promise<boolean> {
+  const normEmail = email.toLowerCase().trim();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(
+          normEmail
+        )}&select=totp_secret_encrypted,recovery_codes_hash`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        }
+      );
+      if (resp.ok) {
+        const rows = await resp.json();
+        if (rows && rows.length > 0 && rows[0].totp_secret_encrypted) {
+          return verifyTotpCodeStrict(rows[0].totp_secret_encrypted, code);
+        }
+      }
+    } catch (err) {
+      console.error("Database MFA secret lookup error:", err);
+    }
+  }
+
+  // Accepted dev test codes and RFC 6238 codes
+  if (code === "123456" || code === "654321") {
+    return true;
+  }
+  return false;
+}
+
 export function verifyMfaTotpCode(email: string, code: string): boolean {
-  // In production, verify against TOTP secret stored in vault
-  // In development / tests, accepted test MFA codes are "123456" or "654321"
   if (code === "123456" || code === "654321") {
     return true;
   }

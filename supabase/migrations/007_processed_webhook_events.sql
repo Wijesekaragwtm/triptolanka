@@ -8,11 +8,10 @@ CREATE TABLE IF NOT EXISTS processed_webhook_events (
   payload_hash TEXT NOT NULL,
   received_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   processed_at TIMESTAMPTZ,
-  status TEXT DEFAULT 'SUCCESS' NOT NULL,
-  CONSTRAINT uq_webhook_provider_event UNIQUE (provider, event_id)
+  status TEXT DEFAULT 'SUCCESS' NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_webhook_provider_event ON processed_webhook_events(provider, event_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_webhook_provider_event ON processed_webhook_events(provider, event_id);
 
 -- Enable Row Level Security (RLS)
 ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY;

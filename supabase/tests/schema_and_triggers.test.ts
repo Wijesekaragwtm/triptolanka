@@ -47,11 +47,21 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     });
 
     db.registerLanguage("plpgsql", () => () => {});
+    (db as unknown as { options: Record<string, unknown> }).options = {
+      ...(db as unknown as { options: Record<string, unknown> }).options,
+      noAstCoverageCheck: true,
+    };
 
     // Clean SQL for pg-mem in-memory compatibility
     const cleanSql = (raw: string) => {
       let sql = raw.replace(/CREATE EXTENSION IF NOT EXISTS [^;]+;/gi, "-- extension omitted");
       sql = sql.replace(/DO \$\$ BEGIN\s*(CREATE TYPE [^;]+;)\s*EXCEPTION WHEN duplicate_object THEN null; END \$\$;/gi, "$1");
+      sql = sql.replace(/DO \$\$ BEGIN[\s\S]*?END \$\$;/gi, "-- do block");
+      sql = sql.replace(/ALTER TABLE [^;]+ ENABLE ROW LEVEL SECURITY;/gi, "-- rls enabled");
+      sql = sql.replace(/DROP POLICY IF EXISTS [^;]+;/gi, "-- drop policy");
+      sql = sql.replace(/CREATE POLICY [^;]+;/gis, "-- create policy");
+      sql = sql.replace(/REVOKE [^;]+;/gis, "-- revoke");
+      sql = sql.replace(/GRANT [^;]+;/gis, "-- grant");
       return sql;
     };
 
@@ -63,11 +73,17 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     const viewsOnly = mig3Raw.split("-- 4. TRIGGER:")[0]; // loads tour_days, hotel_partner_arrivals, vehicle_partner_assignments
 
     const seed = cleanSql(fs.readFileSync(path.join(__dirname, "../seed/seed.sql"), "utf-8"));
+    const mig7 = cleanSql(fs.readFileSync(path.join(__dirname, "../migrations/007_processed_webhook_events.sql"), "utf-8"));
+    const mig8Raw = fs.readFileSync(path.join(__dirname, "../migrations/008_atomic_webhook_and_auth_hardening.sql"), "utf-8");
+    const mig8TablesOnly = mig8Raw.split("-- 5. Atomic Webhook Confirmation Transaction")[0];
+    const mig8 = cleanSql(mig8TablesOnly);
 
     db.public.none(mig1);
     db.public.none(mig2);
     db.public.none(cleanSql(viewsOnly));
     db.public.none(seed);
+    db.public.none(mig7);
+    db.public.none(mig8);
   });
 
   it("verifies all destinations were seeded with correct route_order_index (THE SPEC §4.1)", () => {
@@ -169,5 +185,37 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
         WHERE id = '80000000-0000-0000-0000-000000000002';
       `);
     }).toThrowError();
+  });
+
+  it("verifies processed_webhook_events, payment_mismatch_alerts, and auth_lockouts schema (OPS-01, SEC-01)", () => {
+    // 1. processed_webhook_events table
+    db.public.none(`
+      INSERT INTO processed_webhook_events (provider, event_id, payload_hash, status)
+      VALUES ('payhere', 'evt-100', 'hash123', 'RECEIVED');
+    `);
+
+    // Unique constraint violation on duplicate (provider, event_id)
+    expect(() => {
+      db.public.none(`
+        INSERT INTO processed_webhook_events (provider, event_id, payload_hash, status)
+        VALUES ('payhere', 'evt-100', 'hash456', 'RECEIVED');
+      `);
+    }).toThrowError();
+
+    // 2. payment_mismatch_alerts table
+    db.public.none(`
+      INSERT INTO payment_mismatch_alerts (order_id, reason, details)
+      VALUES ('PL-2026-TEST', 'AMOUNT_MISMATCH', 'Expected 51000 cents, received 50999 cents');
+    `);
+    const alert = db.public.one("SELECT * FROM payment_mismatch_alerts WHERE order_id = 'PL-2026-TEST'");
+    expect(alert.reason).toBe("AMOUNT_MISMATCH");
+
+    // 3. auth_lockouts table
+    db.public.none(`
+      INSERT INTO auth_lockouts (key, failed_attempts)
+      VALUES ('auth:ip:192.168.1.1', 3);
+    `);
+    const lockout = db.public.one("SELECT * FROM auth_lockouts WHERE key = 'auth:ip:192.168.1.1'");
+    expect(lockout.failed_attempts).toBe(3);
   });
 });
