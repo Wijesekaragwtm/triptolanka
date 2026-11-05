@@ -1,4 +1,4 @@
-﻿import { SavedTourBooking } from "../types/tour";
+import { SavedTourBooking } from "../types/tour";
 
 export interface EmailDispatchResult {
   success: boolean;
@@ -170,7 +170,7 @@ export class EmailService {
           <li><strong>Booking Ref:</strong> ${safeRef}</li>
           <li><strong>Check-in Date:</strong> ${safeDate}</li>
           <li><strong>Rooms Reserved:</strong> ${roomsBooked}</li>
-          <li><strong>Meal Preference:</strong> ${escapeHtml(booking.customerDietaryPref)}</li>
+          <li><strong>Meal Preference:</strong> ${escapeHtml(booking.customerDietaryPref || "None")}</li>
         </ul>
         <p>Please log in to your Pearlians Partner Portal to confirm allocation.</p>
       </div>

@@ -1,4 +1,4 @@
-﻿import {
+import {
   AdminChangeRequest,
   AttractionItem,
   AuditLogEntry,
@@ -11,7 +11,6 @@
   MealOption,
   PartnerBlackoutDate,
   PartnerConfirmationStatus,
-  PreferredTheme,
   RouteMatrixLeg,
   SavedTourBooking,
   TourStatus,
@@ -2150,7 +2149,7 @@ export const dbService = {
     if (!user) {
       return { ok: false, message: "User account not found." };
     }
-    this.updateUser(user.id, { passwordHash: newPassword });
+    (this as any).updateUser?.(user.id, { passwordHash: newPassword });
     try {
       if (typeof window !== "undefined") {
         sessionStorage.removeItem(`pwd_rst_${token}`);
@@ -2192,7 +2191,7 @@ export const dbService = {
     }[] = [];
 
     tours.forEach((t) => {
-      if (t.status === "DRAFT" || t.status === "CANCELLED") return;
+      if ((t.status as string) === "DRAFT" || (t.status as string) === "CANCELLED") return;
       t.dayStatuses.forEach((ds) => {
         if (ds.transportId === "train") {
           const travelD = new Date(ds.dayDate);

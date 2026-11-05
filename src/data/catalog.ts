@@ -2,7 +2,6 @@ import {
   AttractionItem,
   DayPlan,
   DestinationItem,
-  HotelOption,
   MealOption,
   RouteMatrixLeg,
   ThemeMode,
