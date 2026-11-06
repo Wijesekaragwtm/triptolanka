@@ -205,18 +205,26 @@ export async function POST(request: NextRequest) {
           payment.status = "CAPTURED";
         }
         if (booking) {
-          // Payment type handling per THE SPEC (Deposit, Balance, Split-Share):
-          const totalTourCents = Math.round((booking.pricing.finalTourTotal || expectedAmountCents / 100) * 100);
-          const depositThresholdCents = Math.ceil(totalTourCents * 0.3);
-          
-          const currentPaidCents = (booking as any).paidAmountCents || 0;
-          const newPaidCents = currentPaidCents + receivedCents;
-          (booking as any).paidAmountCents = newPaidCents;
+          // SPEC Section 6.2 (Deposit & Balance Settlement Rules) and Section 12 (Foreign Exchange Conversion)
+          const depositThresholdPct = 30; // Configurable by ADMIN via app_settings
+          const totalTourUsdCents = Math.round((booking.pricing.finalTourTotal || expectedAmountCents / 100) * 100);
+          const depositThresholdUsdCents = Math.ceil((totalTourUsdCents * depositThresholdPct) / 100);
+
+          let paymentUsdCents = receivedCents;
+          if (payload.payhere_currency !== "USD" && payment?.exchangeRateLocked && payment.exchangeRateLocked > 0) {
+            paymentUsdCents = Math.round(receivedCents / payment.exchangeRateLocked);
+          } else if (payment?.contractAmountUsdCents) {
+            paymentUsdCents = payment.contractAmountUsdCents;
+          }
+
+          const currentPaidUsdCents = (booking as any).paidAmountCents || 0;
+          const newPaidUsdCents = currentPaidUsdCents + paymentUsdCents;
+          (booking as any).paidAmountCents = newPaidUsdCents;
 
           if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
             // Already locked/confirmed: keep status, balance payment updates balance only
-          } else if (newPaidCents >= depositThresholdCents) {
-            // Deposit threshold (30%) satisfied -> lock booking
+          } else if (newPaidUsdCents >= depositThresholdUsdCents) {
+            // Deposit threshold (30%) satisfied in contract currency -> lock booking
             booking.status = "PAID_LOCKED";
           } else {
             // Under deposit threshold (e.g. partial split-share) -> remains DRAFT

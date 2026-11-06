@@ -239,7 +239,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(isProcessed).toBe(false);
   });
 
-  // PAYMENT TYPES (ITEM 4): Deposit, Balance, Split-Share, Already Confirmed
+  // PAYMENT TYPES (ITEM 4 & ITEM 8): Deposit, Balance, Split-Share, Already Confirmed
   it("Payment Types: deposit payment (30%) satisfies threshold and transitions booking to PAID_LOCKED", async () => {
     // 30% deposit on 1700 total = 510.00
     const payload = createSignedPayload({ payment_id: "pay-deposit-001" });
@@ -395,6 +395,71 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(data2.idempotent).toBe(true);
 
     const booking = serverBookingsStore.get(orderId);
+    expect(booking?.status).toBe("PAID_LOCKED");
+  });
+
+  // REQUIREMENT 8: LKR payment on USD booking with locked exchange rate (SPEC §6.2, §12)
+  it("Payment Types: handles LKR payment on USD booking using locked FX rate to verify deposit threshold (SPEC §6.2, §12)", async () => {
+    const lkrOrderId = "PL-2026-LKR-FX";
+    // Total tour: $1,700 USD. 30% deposit threshold: $510 USD.
+    serverBookingsStore.set(lkrOrderId, {
+      bookingRef: lkrOrderId,
+      status: "DRAFT",
+      currency: "USD",
+      pricing: {
+        amountDueNow: 510.0,
+        finalTourTotal: 1700.0,
+        balanceDueLater: 1190.0,
+      } as any,
+      paymentPlan: "DEPOSIT_30",
+      paymentMethod: "CARD",
+      startDate: "2026-12-01",
+      holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+    });
+
+    // Payment record locked at checkout: 1 USD = 300.0 LKR -> 510 USD = 153,000 LKR = 15,300,000 cents
+    serverPaymentsStore.set(lkrOrderId, {
+      orderId: lkrOrderId,
+      bookingRef: lkrOrderId,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "LKR",
+      expectedAmountCents: 15300000, // 153,000.00 LKR in integer minor units
+      exchangeRateLocked: 300.0,
+      contractAmountUsdCents: 51000,
+      status: "PENDING",
+      createdAt: new Date().toISOString(),
+    });
+
+    const lkrPayload = {
+      merchant_id: merchantId,
+      order_id: lkrOrderId,
+      payment_id: "320025-lkr-01",
+      payhere_amount: "153000.00",
+      payhere_currency: "LKR",
+      status_code: "2",
+      md5sig: "",
+    };
+    const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
+    const source = `${merchantId}${lkrOrderId}153000.00LKR2${secretHash}`;
+    lkrPayload.md5sig = crypto.createHash("md5").update(source).digest("hex").toUpperCase();
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(lkrPayload),
+    });
+
+    const res = await payhereWebhookPost(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.status).toBe("CONFIRMED");
+    expect(data.amountCents).toBe(15300000);
+    expect(data.currency).toBe("LKR");
+
+    const booking = serverBookingsStore.get(lkrOrderId);
+    // Verified: 153,000 LKR / 300 = $510 USD >= $510 USD threshold -> Transitions to PAID_LOCKED
     expect(booking?.status).toBe("PAID_LOCKED");
   });
 });

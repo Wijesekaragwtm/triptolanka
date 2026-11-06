@@ -1,7 +1,12 @@
 /**
- * Edge & Node Compatible HMAC Session Token Manager (SEC-01, RBAC-01..15)
+ * Edge & Node Compatible HMAC Session Token Manager (SEC-01, RBAC-01..15, FIND-01, FIND-04)
  * Uses Web Crypto API (crypto.subtle) which is standard in Next.js Edge Middleware,
  * Node.js 20+, and Vitest.
+ *
+ * Session Invariants:
+ * - Staff roles (ADMIN, WEBSITE_MANAGER): Max lifetime 8 hours, idle timeout 30 minutes.
+ * - Customer & Partner roles: Max lifetime 24 hours.
+ * - Supports session_version for instant server-side revocation.
  */
 
 export type UserRole =
@@ -22,6 +27,9 @@ export interface SessionPayload {
   linkedVehicleId?: string;
   linkedInfluencerId?: string;
   mfaVerified?: boolean;
+  sessionVersion?: number;
+  issuedAt?: number;
+  lastActive?: number;
   exp: number; // Unix timestamp in seconds
 }
 
@@ -96,19 +104,35 @@ function timingSafeHexEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/**
+ * Signs an authenticated session token with role-based TTLs:
+ * - Staff: 8 hours max
+ * - Customer/Partner: 24 hours max
+ */
 export async function signSessionToken(
   payload: Omit<SessionPayload, "exp">,
-  ttlSeconds = 60 * 60 * 24 * 7
+  ttlSeconds?: number
 ): Promise<string> {
+  const isStaff = payload.role === "ADMIN" || payload.role === "WEBSITE_MANAGER";
+  const defaultTtl = isStaff ? 8 * 3600 : 24 * 3600;
+  const effectiveTtl = ttlSeconds !== undefined ? ttlSeconds : defaultTtl;
+  const nowSec = Math.floor(Date.now() / 1000);
+
   const fullPayload: SessionPayload = {
+    sessionVersion: 1,
+    issuedAt: nowSec,
+    lastActive: nowSec,
     ...payload,
-    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    exp: nowSec + effectiveTtl,
   };
   const encodedPayload = toBase64Url(JSON.stringify(fullPayload));
   const sigHex = await computeHmacHex(encodedPayload, getSessionSecret());
   return `${encodedPayload}.${sigHex}`;
 }
 
+/**
+ * Verifies session signature, expiration, and idle timeout
+ */
 export async function verifySessionToken(token?: string | null): Promise<SessionPayload | null> {
   if (!token || typeof token !== "string") return null;
   const parts = token.split(".");
@@ -129,8 +153,16 @@ export async function verifySessionToken(token?: string | null): Promise<Session
     }
 
     const nowSec = Math.floor(Date.now() / 1000);
+    // Hard expiration check
     if (nowSec > decoded.exp) {
       return null;
+    }
+
+    // Idle timeout check: Staff 30 minutes, Customer/Partner 12 hours
+    const isStaff = decoded.role === "ADMIN" || decoded.role === "WEBSITE_MANAGER";
+    const idleLimitSec = isStaff ? 30 * 60 : 12 * 3600;
+    if (decoded.lastActive && nowSec - decoded.lastActive > idleLimitSec) {
+      return null; // Inactive session revoked
     }
 
     return decoded;
@@ -166,5 +198,3 @@ export function getDefaultRedirectForRole(role: UserRole): string {
       return "/account";
   }
 }
-
-

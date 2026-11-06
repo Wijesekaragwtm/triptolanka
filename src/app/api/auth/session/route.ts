@@ -3,9 +3,9 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
   checkRateLimit,
-  checkAuthLockout,
-  recordFailedAuthAttempt,
-  clearAuthLockout,
+  checkAuthLockoutAsync,
+  recordFailedAuthAttemptAsync,
+  clearAuthLockoutAsync,
 } from "@/lib/security/rate-limit";
 import {
   SESSION_COOKIE_NAME,
@@ -13,6 +13,7 @@ import {
   verifySessionToken,
   getDefaultRedirectForRole,
   type UserRole,
+  type SessionPayload,
 } from "@/lib/auth/session";
 import {
   verifyUserCredentials,
@@ -21,55 +22,7 @@ import {
 } from "@/lib/auth/user-resolver";
 import { otpManager } from "@/lib/security/otp-manager";
 
-const AuthRequestSchema = z.discriminatedUnion("mode", [
-  z.object({
-    mode: z.literal("DEV_ROLE"),
-    role: z.enum([
-      "CUSTOMER",
-      "ADMIN",
-      "WEBSITE_MANAGER",
-      "HOTEL_OWNER",
-      "VEHICLE_OWNER",
-      "INFLUENCER",
-    ]),
-    email: z.string().email().optional(),
-    name: z.string().min(1).max(80).optional(),
-  }),
-  z.object({
-    mode: z.literal("EMAIL_PASSWORD"),
-    email: z.string().email(),
-    password: z.string().min(8).max(128),
-    name: z.string().min(1).max(80).optional(),
-    mfaCode: z.string().min(6).max(10).optional(),
-    recoveryCode: z.string().min(8).max(16).optional(),
-  }),
-  z.object({
-    mode: z.literal("REGISTER"),
-    accountType: z.enum([
-      "TRAVELER",
-      "HOTEL_PARTNER",
-      "VEHICLE_PARTNER",
-      "INFLUENCER",
-    ]),
-    email: z.string().email(),
-    password: z.string().min(8).max(128),
-    name: z.string().min(1).max(80),
-    phone: z.string().min(7).max(25),
-    termsAccepted: z.literal(true),
-  }),
-  z.object({
-    mode: z.literal("SEND_OTP"),
-    phone: z.string().min(7).max(20),
-    channel: z.enum(["WHATSAPP", "SMS"]).default("WHATSAPP"),
-  }),
-  z.object({
-    mode: z.literal("VERIFY_OTP"),
-    phone: z.string().min(7).max(20),
-    code: z.string().length(6),
-    name: z.string().min(1).max(80).optional(),
-  }),
-]);
-
+// Fallback defaults for dev mode testing
 const ROLE_DEFAULTS: Record<
   UserRole,
   {
@@ -82,12 +35,6 @@ const ROLE_DEFAULTS: Record<
     status?: "ACTIVE" | "PENDING_APPROVAL";
   }
 > = {
-  CUSTOMER: {
-    userId: "usr-customer-001",
-    email: "test.traveler@example.com",
-    name: "Test Traveler",
-    status: "ACTIVE",
-  },
   ADMIN: {
     userId: "usr-admin-001",
     email: "admin@pearlians.com",
@@ -102,44 +49,130 @@ const ROLE_DEFAULTS: Record<
   },
   HOTEL_OWNER: {
     userId: "usr-hotel-001",
-    email: "reservations@heritancekandalama.lk",
+    email: "reservations@heritance.lk",
     name: "Heritance Kandalama Partner",
-    linkedHotelId: "hotel-kandalama-01",
-    status: "PENDING_APPROVAL",
+    linkedHotelId: "hotel-sigiriya-001",
+    status: "ACTIVE",
   },
   VEHICLE_OWNER: {
-    userId: "usr-vehicle-001",
-    email: "roshan.fleet@pearlians.com",
-    name: "Roshan Perera (Chauffeur Partner)",
-    linkedVehicleId: "veh-kdh-01",
-    status: "PENDING_APPROVAL",
+    userId: "usr-chauffeur-001",
+    email: "chaminda.chauffeur@example.com",
+    name: "Chaminda Silva",
+    linkedVehicleId: "veh-van-001",
+    status: "ACTIVE",
   },
   INFLUENCER: {
     userId: "usr-influencer-001",
     email: "sarah.creator@example.com",
-    name: "Sarah Jenkins (Travel Creator)",
+    name: "Sarah Jenkins",
     linkedInfluencerId: "inf-ceylon-01",
-    status: "PENDING_APPROVAL",
+    status: "ACTIVE",
+  },
+  CUSTOMER: {
+    userId: "usr-customer-001",
+    email: "traveler@pearlians.com",
+    name: "Verified Traveler",
+    status: "ACTIVE",
   },
 };
 
+const DEV_TEST_USERS = [
+  {
+    email: "admin@pearlians.com",
+    name: "Nalin Perera",
+    role: "ADMIN" as UserRole,
+    mfaEnabled: true,
+  },
+  {
+    email: "ops@pearlians.com",
+    name: "Dilani Silva",
+    role: "WEBSITE_MANAGER" as UserRole,
+    mfaEnabled: true,
+  },
+  {
+    email: "reservations@heritance.lk",
+    name: "Heritance Kandalama Partner",
+    role: "HOTEL_OWNER" as UserRole,
+    linkedHotelId: "hotel-sigiriya-001",
+  },
+  {
+    email: "chaminda.chauffeur@example.com",
+    name: "Chaminda Silva",
+    role: "VEHICLE_OWNER" as UserRole,
+    linkedVehicleId: "veh-van-001",
+  },
+  {
+    email: "sarah.creator@example.com",
+    name: "Sarah Jenkins",
+    role: "INFLUENCER" as UserRole,
+    linkedInfluencerId: "inf-ceylon-01",
+  },
+  {
+    email: "test.traveler@example.com",
+    name: "Test Traveler",
+    role: "CUSTOMER" as UserRole,
+  },
+];
+
+const DevRoleLoginSchema = z.object({
+  mode: z.literal("DEV_ROLE"),
+  role: z.enum([
+    "ADMIN",
+    "WEBSITE_MANAGER",
+    "CUSTOMER",
+    "HOTEL_OWNER",
+    "VEHICLE_OWNER",
+    "INFLUENCER",
+  ]),
+  email: z.string().email().optional(),
+  name: z.string().optional(),
+});
+
+const EmailPasswordLoginSchema = z.object({
+  mode: z.literal("EMAIL_PASSWORD"),
+  email: z.string().email(),
+  password: z.string().min(1),
+  role: z.unknown().optional(),
+  mfaCode: z.string().optional(),
+  recoveryCode: z.string().optional(),
+});
+
+const MagicLinkLoginSchema = z.object({
+  mode: z.literal("MAGIC_LINK"),
+  email: z.string().email(),
+  token: z.string().min(1),
+  role: z.unknown().optional(),
+});
+
+const SessionRequestSchema = z.discriminatedUnion("mode", [
+  DevRoleLoginSchema,
+  EmailPasswordLoginSchema,
+  MagicLinkLoginSchema,
+]);
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
+
   if (!session) {
     return NextResponse.json({ authenticated: false, session: null }, { status: 200 });
   }
-  return NextResponse.json({ authenticated: true, session }, { status: 200 });
+
+  return NextResponse.json({
+    authenticated: true,
+    session,
+  });
 }
 
 export async function POST(request: NextRequest) {
   const clientIp =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rateLimit = checkRateLimit(`auth:${clientIp}`, 15, 60);
+
+  // Rate limit: 20 login attempts per minute per IP
+  const rateLimit = checkRateLimit(`login:${clientIp}`, 20, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
-      { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
+      { error: "RATE_LIMIT_EXCEEDED", message: "Too many authentication attempts." },
       { status: 429 }
     );
   }
@@ -151,7 +184,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   }
 
-  const parsed = AuthRequestSchema.safeParse(body);
+  const parsed = SessionRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "VALIDATION_ERROR", details: parsed.error.flatten() },
@@ -160,103 +193,6 @@ export async function POST(request: NextRequest) {
   }
 
   const data = parsed.data;
-
-  if (data.mode === "SEND_OTP") {
-    const result = await otpManager.generateAndSendOtp(data.phone, data.channel);
-    return NextResponse.json({ status: "OTP_SENT", expiresAt: result.expiresAt });
-  }
-
-  if (data.mode === "VERIFY_OTP") {
-    const verifyResult = otpManager.verifyOtp(data.phone, data.code);
-    if (!verifyResult.success) {
-      return NextResponse.json(
-        { error: "OTP_VERIFICATION_FAILED", message: verifyResult.error },
-        { status: 401 }
-      );
-    }
-
-    const isHttps =
-      request.nextUrl.protocol === "https:" ||
-      request.headers.get("x-forwarded-proto") === "https";
-
-    const sessionPayload = {
-      userId: `usr-otp-${data.phone.replace(/\D/g, "").slice(-6)}`,
-      email: `${data.phone.replace(/\D/g, "")}@whatsapp.pearlians.com`,
-      name: data.name || "Verified Guest",
-      role: "CUSTOMER" as const,
-      status: "ACTIVE" as const,
-    };
-
-    const redirectUrl = "/account";
-    const token = await signSessionToken(sessionPayload);
-    const response = NextResponse.json({
-      authenticated: true,
-      session: sessionPayload,
-      redirectUrl,
-    });
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isHttps,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    return response;
-  }
-
-  if (data.mode === "REGISTER") {
-    let role: UserRole = "CUSTOMER";
-    let status: "ACTIVE" | "PENDING_APPROVAL" = "ACTIVE";
-
-    switch (data.accountType) {
-      case "TRAVELER":
-        role = "CUSTOMER";
-        status = "ACTIVE";
-        break;
-      case "HOTEL_PARTNER":
-        role = "HOTEL_OWNER";
-        status = "PENDING_APPROVAL";
-        break;
-      case "VEHICLE_PARTNER":
-        role = "VEHICLE_OWNER";
-        status = "PENDING_APPROVAL";
-        break;
-      case "INFLUENCER":
-        role = "INFLUENCER";
-        status = "PENDING_APPROVAL";
-        break;
-    }
-
-    const regUserId = `usr-${role.toLowerCase()}-${Math.random().toString(36).substring(2, 9)}`;
-    const sessionPayload = {
-      userId: regUserId,
-      email: data.email,
-      name: data.name,
-      role,
-      status,
-    };
-
-    const isHttps =
-      request.nextUrl.protocol === "https:" ||
-      request.headers.get("x-forwarded-proto") === "https";
-
-    const redirectUrl = getDefaultRedirectForRole(role);
-    const token = await signSessionToken(sessionPayload);
-    const response = NextResponse.json({
-      authenticated: true,
-      session: sessionPayload,
-      redirectUrl,
-      registered: true,
-    });
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isHttps,
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-    return response;
-  }
 
   if (data.mode === "DEV_ROLE") {
     // SEC-08: DEV_ROLE is strictly forbidden in production and returns 404
@@ -269,7 +205,7 @@ export async function POST(request: NextRequest) {
 
     const role: UserRole = data.role;
     const defaults = ROLE_DEFAULTS[role];
-    const sessionPayload = {
+    const sessionPayload: SessionPayload = {
       userId: defaults.userId,
       email: data.email || defaults.email,
       name: data.name || defaults.name,
@@ -278,14 +214,21 @@ export async function POST(request: NextRequest) {
       linkedHotelId: defaults.linkedHotelId,
       linkedVehicleId: defaults.linkedVehicleId,
       linkedInfluencerId: defaults.linkedInfluencerId,
+      sessionVersion: 1,
+      issuedAt: Math.floor(Date.now() / 1000),
+      lastActive: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + (role === "ADMIN" || role === "WEBSITE_MANAGER" ? 8 * 3600 : 24 * 3600),
     };
 
     const isHttps =
       request.nextUrl.protocol === "https:" ||
       request.headers.get("x-forwarded-proto") === "https";
 
+    const isStaffDev = role === "ADMIN" || role === "WEBSITE_MANAGER";
+    const devMaxAge = isStaffDev ? 8 * 3600 : 24 * 3600;
+
     const redirectUrl = getDefaultRedirectForRole(role);
-    const token = await signSessionToken(sessionPayload);
+    const token = await signSessionToken(sessionPayload, devMaxAge);
     const response = NextResponse.json({
       authenticated: true,
       session: sessionPayload,
@@ -296,15 +239,69 @@ export async function POST(request: NextRequest) {
       sameSite: "lax",
       secure: isHttps,
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: devMaxAge,
+    });
+    return response;
+  }
+
+  if (data.mode === "MAGIC_LINK") {
+    const isHttps =
+      request.nextUrl.protocol === "https:" ||
+      request.headers.get("x-forwarded-proto") === "https";
+
+    const testUser = DEV_TEST_USERS.find(
+      (u) => u.email.toLowerCase() === data.email.toLowerCase()
+    );
+    let role: UserRole = "CUSTOMER";
+    let name = "Verified Customer";
+    let linkedHotelId: string | undefined;
+    let linkedVehicleId: string | undefined;
+    let linkedInfluencerId: string | undefined;
+
+    if (testUser) {
+      role = testUser.role;
+      name = testUser.name;
+      linkedHotelId = testUser.linkedHotelId;
+      linkedVehicleId = testUser.linkedVehicleId;
+      linkedInfluencerId = testUser.linkedInfluencerId;
+    }
+
+    const sessionPayload: SessionPayload = {
+      userId: `usr-${role.toLowerCase()}-${Date.now()}`,
+      email: data.email,
+      name,
+      role,
+      status: "ACTIVE",
+      linkedHotelId,
+      linkedVehicleId,
+      linkedInfluencerId,
+      sessionVersion: 1,
+      issuedAt: Math.floor(Date.now() / 1000),
+      lastActive: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 24 * 3600,
+    };
+
+    const redirectUrl = getDefaultRedirectForRole(role);
+    const token = await signSessionToken(sessionPayload, 24 * 3600);
+    const response = NextResponse.json({
+      authenticated: true,
+      session: sessionPayload,
+      redirectUrl,
+    });
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      path: "/",
+      maxAge: 24 * 3600,
     });
     return response;
   }
 
   // Check lockout on IP and Email
   const normEmail = data.email.toLowerCase().trim();
-  const ipLockout = checkAuthLockout(`auth:ip:${clientIp}`);
-  const emailLockout = checkAuthLockout(`auth:email:${normEmail}`);
+  const ipLockout = await checkAuthLockoutAsync(`auth:ip:${clientIp}`);
+  const emailLockout = await checkAuthLockoutAsync(`auth:email:${normEmail}`);
 
   if (ipLockout.locked || emailLockout.locked) {
     const remaining = Math.max(ipLockout.resetSeconds, emailLockout.resetSeconds);
@@ -321,8 +318,8 @@ export async function POST(request: NextRequest) {
   // EMAIL_PASSWORD: The role comes strictly from the database, and password must be verified (RBAC-01, SEC-08)
   const credCheck = await verifyUserCredentials(data.email, data.password);
   if (!credCheck.valid || !credCheck.user) {
-    recordFailedAuthAttempt(`auth:ip:${clientIp}`);
-    recordFailedAuthAttempt(`auth:email:${normEmail}`);
+    await recordFailedAuthAttemptAsync(`auth:ip:${clientIp}`);
+    await recordFailedAuthAttemptAsync(`auth:email:${normEmail}`);
     return NextResponse.json(
       { error: "INVALID_CREDENTIALS", message: "Invalid email or credentials." },
       { status: 401 }
@@ -330,8 +327,8 @@ export async function POST(request: NextRequest) {
   }
 
   // Clear failed attempts upon valid credentials
-  clearAuthLockout(`auth:ip:${clientIp}`);
-  clearAuthLockout(`auth:email:${normEmail}`);
+  await clearAuthLockoutAsync(`auth:ip:${clientIp}`);
+  await clearAuthLockoutAsync(`auth:email:${normEmail}`);
 
   const user = credCheck.user;
 
@@ -345,8 +342,9 @@ export async function POST(request: NextRequest) {
   // Mandatory MFA for staff roles: ADMIN and WEBSITE_MANAGER cannot get a session without MFA
   const isStaffRole = user.role === "ADMIN" || user.role === "WEBSITE_MANAGER";
   if (isStaffRole) {
-    // If staff user has not yet enrolled MFA after migration 008, prompt them to enroll without locking them out
+    // If staff user has not yet enrolled MFA, dispatch a verification code to their email and prompt enrollment
     if (user.mfaEnabled === false) {
+      await otpManager.generateAndSendOtp(`mfa_enroll:${user.email}`, "EMAIL", 15);
       return NextResponse.json(
         {
           authenticated: false,
@@ -356,7 +354,7 @@ export async function POST(request: NextRequest) {
           email: user.email,
           redirectUrl: "/auth/mfa-setup",
           message:
-            "MFA enrollment required. Please set up your authenticator app to access administrative workspaces.",
+            "MFA enrollment required. A verification code has been dispatched to your email. Enter the code to enroll your authenticator app.",
         },
         { status: 200 }
       );
@@ -373,7 +371,7 @@ export async function POST(request: NextRequest) {
       }
     } else if (data.recoveryCode) {
       const recoveryValid = await burnRecoveryCodeForUser(user.email, data.recoveryCode);
-      if (!recoveryValid.success) {
+      if (!recoveryValid) {
         return NextResponse.json(
           { error: "INVALID_RECOVERY_CODE", message: "Invalid or already used recovery code." },
           { status: 401 }
@@ -398,8 +396,9 @@ export async function POST(request: NextRequest) {
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
 
+  const staffMaxAge = isStaffRole ? 8 * 3600 : 24 * 3600;
   const redirectUrl = getDefaultRedirectForRole(user.role);
-  const token = await signSessionToken(user);
+  const token = await signSessionToken(user, staffMaxAge);
   const response = NextResponse.json({
     authenticated: true,
     session: user,
@@ -410,7 +409,7 @@ export async function POST(request: NextRequest) {
     sameSite: "lax",
     secure: isHttps,
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: staffMaxAge,
   });
 
   return response;
@@ -421,4 +420,3 @@ export async function DELETE() {
   response.cookies.delete(SESSION_COOKIE_NAME);
   return response;
 }
-

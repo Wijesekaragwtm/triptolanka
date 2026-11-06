@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { isRouteAllowed } from "@/middleware";
+import { isRouteAllowed, middleware } from "@/middleware";
 import {
   signSessionToken,
   verifySessionToken,
+  SESSION_COOKIE_NAME,
   type SessionPayload,
 } from "@/lib/auth/session";
 import {
@@ -13,11 +14,14 @@ import {
 } from "@/lib/auth/bootstrap";
 import { resetRateLimitsForTesting } from "@/lib/security/rate-limit";
 import { POST as sessionPost } from "@/app/api/auth/session/route";
+import { computeTotpCode } from "@/lib/auth/totp";
+import { blockUser, revokeUserSessions, resetSeededUsersForTesting } from "@/lib/auth/user-resolver";
 
 describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
   beforeEach(() => {
     resetBootstrapForTesting();
     resetRateLimitsForTesting();
+    resetSeededUsersForTesting();
   });
 
   // 1. RBAC Isolation Matrix across all 6 Roles (OSC-1)
@@ -314,6 +318,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(adminResBadMfa.cookies.get("pearlians_session")).toBeUndefined();
 
     // 9c. ADMIN with valid MFA code: issues authenticated session cookie
+    const validMfaCode = computeTotpCode("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP");
     const adminReqGoodMfa = new NextRequest("http://localhost:3000/api/auth/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -321,7 +326,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
         mode: "EMAIL_PASSWORD",
         email: "admin@pearlians.com",
         password: "secure_password_123",
-        mfaCode: "123456",
+        mfaCode: validMfaCode,
       }),
     });
     const adminResGoodMfa = await sessionPost(adminReqGoodMfa);
@@ -381,5 +386,109 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(lockedRes.status).toBe(429);
     const lockedData = await lockedRes.json();
     expect(lockedData.error).toBe("ACCOUNT_LOCKED_TEMPORARILY");
+  });
+
+  // 11. Immediate Session Revocation on User Block (SEC-08, FIND-01)
+  it("blocks user immediately and revokes active valid session cookie on next request", async () => {
+    const targetEmail = "test.traveler@example.com";
+    const token = await signSessionToken({
+      userId: "usr-customer-001",
+      email: targetEmail,
+      name: "Test Traveler",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+    });
+
+    // Valid before block
+    const reqBefore = new NextRequest("http://localhost:3000/account", {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+    });
+    const resBefore = await middleware(reqBefore);
+    expect(resBefore.status).toBe(200);
+
+    // Administrative block action
+    await blockUser(targetEmail);
+
+    // Next request MUST fail immediately and clear the cookie
+    const reqAfter = new NextRequest("http://localhost:3000/account", {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+    });
+    const resAfter = await middleware(reqAfter);
+    expect(resAfter.status).toBe(307);
+    expect(resAfter.headers.get("location")).toContain("/auth/sign-in");
+    expect(resAfter.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
+  });
+
+  // 12. Immediate Session Revocation via session_version (SEC-08)
+  it("immediately revokes all active sessions when session_version is incremented", async () => {
+    const hotelEmail = "reservations@heritance.lk";
+    const tokenV1 = await signSessionToken({
+      userId: "usr-hotel-001",
+      email: hotelEmail,
+      name: "Heritance Kandalama Partner",
+      role: "HOTEL_OWNER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+    });
+
+    const req1 = new NextRequest("http://localhost:3000/partner/hotel", {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${tokenV1}` },
+    });
+    const res1 = await middleware(req1);
+    expect(res1.status).toBe(200);
+
+    // Global session revocation for this account
+    await revokeUserSessions(hotelEmail);
+
+    // Subsequent request with V1 token is rejected
+    const req2 = new NextRequest("http://localhost:3000/partner/hotel", {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${tokenV1}` },
+    });
+    const res2 = await middleware(req2);
+    expect(res2.status).toBe(307);
+    expect(res2.headers.get("location")).toContain("/auth/sign-in");
+    expect(res2.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
+  });
+
+  // 13. Role-Based Idle Timeouts: Staff sessions timeout after 30 minutes of inactivity
+  it("enforces 30-minute idle timeout on staff sessions (SEC-08)", async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    // Staff session created 35 minutes ago, last active 35 minutes ago
+    const expiredStaffToken = await signSessionToken(
+      {
+        userId: "usr-admin-001",
+        email: "admin@pearlians.com",
+        name: "Nalin Perera (Admin)",
+        role: "ADMIN",
+        status: "ACTIVE",
+        sessionVersion: 1,
+        issuedAt: nowSec - 2100,
+        lastActive: nowSec - 2100, // 35 minutes ago (> 30 min idle timeout)
+      },
+      28800
+    );
+
+    const verified = await verifySessionToken(expiredStaffToken);
+    expect(verified).toBeNull(); // Rejected due to idle timeout
+
+    // Active staff session (active 5 minutes ago) is valid
+    const activeStaffToken = await signSessionToken(
+      {
+        userId: "usr-admin-001",
+        email: "admin@pearlians.com",
+        name: "Nalin Perera (Admin)",
+        role: "ADMIN",
+        status: "ACTIVE",
+        sessionVersion: 1,
+        issuedAt: nowSec - 300,
+        lastActive: nowSec - 300, // 5 minutes ago (< 30 min)
+      },
+      28800
+    );
+
+    const activeVerified = await verifySessionToken(activeStaffToken);
+    expect(activeVerified).not.toBeNull();
+    expect(activeVerified?.role).toBe("ADMIN");
   });
 });

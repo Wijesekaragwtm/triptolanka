@@ -19,7 +19,9 @@ export interface ServerPaymentRecord {
   gateway: "PAYHERE" | "STRIPE" | "WIRE";
   merchantId: string;
   expectedCurrency: string; // e.g. "USD" or "LKR"
-  expectedAmountCents: number; // integer minor units (e.g. 51000 for $510.00)
+  expectedAmountCents: number; // integer minor units (e.g. 51000 for $510.00 USD, or 15300000 for LKR)
+  exchangeRateLocked?: number; // e.g. 300.0 LKR per USD
+  contractAmountUsdCents?: number; // e.g. 51000 cents ($510.00 USD)
   status: "PENDING" | "CAPTURED" | "FAILED" | "FLAGGED_MISMATCH";
   createdAt: string;
 }
