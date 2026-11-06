@@ -17,6 +17,7 @@ import {
 import {
   verifyUserCredentials,
   verifyMfaTotpCodeAsync,
+  burnRecoveryCodeForUser,
 } from "@/lib/auth/user-resolver";
 import { otpManager } from "@/lib/security/otp-manager";
 
@@ -40,6 +41,7 @@ const AuthRequestSchema = z.discriminatedUnion("mode", [
     password: z.string().min(8).max(128),
     name: z.string().min(1).max(80).optional(),
     mfaCode: z.string().min(6).max(10).optional(),
+    recoveryCode: z.string().min(8).max(16).optional(),
   }),
   z.object({
     mode: z.literal("REGISTER"),
@@ -343,24 +345,51 @@ export async function POST(request: NextRequest) {
   // Mandatory MFA for staff roles: ADMIN and WEBSITE_MANAGER cannot get a session without MFA
   const isStaffRole = user.role === "ADMIN" || user.role === "WEBSITE_MANAGER";
   if (isStaffRole) {
-    if (!data.mfaCode) {
+    // If staff user has not yet enrolled MFA after migration 008, prompt them to enroll without locking them out
+    if (user.mfaEnabled === false) {
       return NextResponse.json(
         {
           authenticated: false,
           mfaRequired: true,
+          mfaEnrolled: false,
           role: user.role,
           email: user.email,
-          message: "Multi-factor authentication (MFA) is strictly required for administrative roles.",
+          redirectUrl: "/auth/mfa-setup",
+          message:
+            "MFA enrollment required. Please set up your authenticator app to access administrative workspaces.",
         },
         { status: 200 }
       );
     }
 
-    const mfaValid = await verifyMfaTotpCodeAsync(user.email, data.mfaCode);
-    if (!mfaValid) {
+    // Staff is enrolled: check for 6-digit TOTP code or backup recovery code
+    if (data.mfaCode) {
+      const mfaValid = await verifyMfaTotpCodeAsync(user.email, data.mfaCode);
+      if (!mfaValid) {
+        return NextResponse.json(
+          { error: "INVALID_MFA_CODE", message: "Invalid or expired MFA code." },
+          { status: 401 }
+        );
+      }
+    } else if (data.recoveryCode) {
+      const recoveryValid = await burnRecoveryCodeForUser(user.email, data.recoveryCode);
+      if (!recoveryValid.success) {
+        return NextResponse.json(
+          { error: "INVALID_RECOVERY_CODE", message: "Invalid or already used recovery code." },
+          { status: 401 }
+        );
+      }
+    } else {
       return NextResponse.json(
-        { error: "INVALID_MFA_CODE", message: "Invalid or expired MFA code." },
-        { status: 401 }
+        {
+          authenticated: false,
+          mfaRequired: true,
+          mfaEnrolled: true,
+          role: user.role,
+          email: user.email,
+          message: "Multi-factor authentication (MFA) is strictly required for administrative roles.",
+        },
+        { status: 200 }
       );
     }
   }

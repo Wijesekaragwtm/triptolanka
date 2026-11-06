@@ -44,6 +44,7 @@ GRANT ALL ON payment_mismatch_alerts TO service_role;
 
 -- 5. Atomic Webhook Confirmation Transaction (Single Transaction RPC)
 -- Locks payment record, inserts event as RECEIVED, confirms booking, issues gap-free invoice, marks PROCESSED.
+-- All database objects schema-qualified with public. to prevent search_path spoofing.
 -- Any error rolls back the entire transaction so the event is not left marked processed.
 CREATE OR REPLACE FUNCTION confirm_payhere_webhook_tx(
   p_provider TEXT,
@@ -52,7 +53,8 @@ CREATE OR REPLACE FUNCTION confirm_payhere_webhook_tx(
   p_order_id TEXT,
   p_received_amount_cents BIGINT,
   p_currency TEXT,
-  p_merchant_id TEXT
+  p_merchant_id TEXT,
+  p_payment_type TEXT DEFAULT 'DEPOSIT'
 ) RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -62,13 +64,16 @@ DECLARE
   v_existing_event RECORD;
   v_payment RECORD;
   v_tour RECORD;
-  v_next_tour_status tour_status;
+  v_next_tour_status public.tour_status;
+  v_total_paid_cents BIGINT;
+  v_deposit_threshold_cents BIGINT;
+  v_total_tour_cents BIGINT;
   v_invoice_num INT;
   v_invoice_ref TEXT;
 BEGIN
   -- 1. Check idempotency: if event already processed, return 200 idempotent acknowledgment
   SELECT * INTO v_existing_event
-  FROM processed_webhook_events
+  FROM public.processed_webhook_events
   WHERE provider = p_provider AND event_id = p_event_id;
 
   IF FOUND THEN
@@ -84,7 +89,7 @@ BEGIN
 
   -- 2. Lock payment record FOR UPDATE
   SELECT * INTO v_payment
-  FROM payments
+  FROM public.payments
   WHERE gateway_ref = p_order_id
   FOR UPDATE;
 
@@ -102,7 +107,7 @@ BEGIN
   END IF;
 
   -- 4. Record event as RECEIVED (never PROCESSED before transaction completes)
-  INSERT INTO processed_webhook_events (
+  INSERT INTO public.processed_webhook_events (
     provider,
     event_id,
     payload_hash,
@@ -118,9 +123,9 @@ BEGIN
   ON CONFLICT (provider, event_id)
   DO UPDATE SET payload_hash = EXCLUDED.payload_hash, status = 'RECEIVED';
 
-  -- 5. Lock tour row FOR UPDATE and determine confirmation state
+  -- 5. Lock tour row FOR UPDATE and determine confirmation state per THE SPEC
   SELECT * INTO v_tour
-  FROM tours
+  FROM public.tours
   WHERE id = v_payment.tour_id
   FOR UPDATE;
 
@@ -128,36 +133,51 @@ BEGIN
     RAISE EXCEPTION 'TOUR_NOT_FOUND: %', v_payment.tour_id;
   END IF;
 
-  IF v_tour.deposit_amount_cents IS NOT NULL AND v_tour.deposit_amount_cents > 0 THEN
-    v_next_tour_status := 'PAID_DEPOSIT';
+  -- Compute total paid so far including this payment
+  SELECT COALESCE(SUM((charge_amount * 100)::BIGINT), 0) + p_received_amount_cents
+  INTO v_total_paid_cents
+  FROM public.payments
+  WHERE tour_id = v_tour.id AND status = 'CAPTURED';
+
+  v_total_tour_cents := (COALESCE(v_tour.gross_total_usd, 0) * 100)::BIGINT;
+  -- Default deposit threshold is 30% of total tour
+  v_deposit_threshold_cents := (v_total_tour_cents * 30) / 100;
+
+  -- Status progression per THE SPEC:
+  -- - If already PAID_LOCKED or IN_PROGRESS: keep current status (balance payment updates balance only)
+  -- - If DRAFT: transition to PAID_LOCKED ONLY when cumulative paid >= deposit threshold
+  IF v_tour.status = 'PAID_LOCKED' OR v_tour.status = 'IN_PROGRESS' THEN
+    v_next_tour_status := v_tour.status;
+  ELSIF v_total_paid_cents >= v_deposit_threshold_cents THEN
+    v_next_tour_status := 'PAID_LOCKED'::public.tour_status;
   ELSE
-    v_next_tour_status := 'PAID_LOCKED';
+    v_next_tour_status := 'DRAFT'::public.tour_status;
   END IF;
 
-  UPDATE tours
+  UPDATE public.tours
   SET status = v_next_tour_status, updated_at = NOW()
   WHERE id = v_tour.id;
 
   -- 6. Mark payment as CAPTURED
-  UPDATE payments
+  UPDATE public.payments
   SET status = 'CAPTURED', updated_at = NOW()
   WHERE id = v_payment.id;
 
   -- 7. Gap-free tax invoice creation
-  UPDATE invoice_counters
+  UPDATE public.invoice_counters
   SET next_sequence = next_sequence + 1
   WHERE year = EXTRACT(YEAR FROM NOW())::INT
   RETURNING next_sequence - 1 INTO v_invoice_num;
 
   IF v_invoice_num IS NULL THEN
-    INSERT INTO invoice_counters (year, next_sequence)
+    INSERT INTO public.invoice_counters (year, next_sequence)
     VALUES (EXTRACT(YEAR FROM NOW())::INT, 2)
     RETURNING 1 INTO v_invoice_num;
   END IF;
 
   v_invoice_ref := 'INV-' || EXTRACT(YEAR FROM NOW())::TEXT || '-' || LPAD(v_invoice_num::TEXT, 5, '0');
 
-  INSERT INTO invoices (
+  INSERT INTO public.invoices (
     invoice_number,
     tour_id,
     payment_id,
@@ -180,7 +200,7 @@ BEGIN
   );
 
   -- 8. Mark event as PROCESSED atomically at end of transaction
-  UPDATE processed_webhook_events
+  UPDATE public.processed_webhook_events
   SET status = 'PROCESSED', processed_at = NOW()
   WHERE provider = p_provider AND event_id = p_event_id;
 
@@ -190,6 +210,8 @@ BEGIN
     'tour_status', v_next_tour_status,
     'invoice_ref', v_invoice_ref,
     'order_id', p_order_id,
+    'total_paid_cents', v_total_paid_cents,
+    'deposit_threshold_cents', v_deposit_threshold_cents,
     'idempotent', false
   );
 END;

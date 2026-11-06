@@ -2,7 +2,8 @@ import { z } from "zod";
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   ENABLE_LOCAL_PERSISTENCE_FALLBACK: z
     .string()
     .optional()
@@ -19,12 +20,17 @@ const serverEnvSchema = z.object({
   QR_HMAC_SECRET_V1: z.string().min(16).optional(),
   SESSION_HMAC_SECRET: z.string().min(16).optional(),
 
+  // Admin Bootstrap (Required only for initial bootstrap; optional once admin exists)
+  ADMIN_BOOTSTRAP_EMAIL: z.string().email().optional(),
+  ADMIN_BOOTSTRAP_PHONE: z.string().min(7).optional(),
+
   // Routing
   OSRM_BASE_URL: z.string().url().default("https://router.project-osrm.org"),
 
   // Gateways & Notifications
   PAYHERE_MERCHANT_ID: z.string().min(1).optional(),
   PAYHERE_MERCHANT_SECRET: z.string().min(1).optional(),
+  PAYHERE_SECRET: z.string().min(1).optional(),
   PAYHERE_MODE: z.enum(["sandbox", "live"]).default("sandbox"),
   FEATURE_STRIPE_ENABLED: z
     .string()
@@ -46,11 +52,17 @@ const REQUIRED_PRODUCTION_SECRETS: Array<keyof ServerEnv> = [
   "QR_HMAC_SECRET_V1",
   "SESSION_HMAC_SECRET",
   "PAYHERE_MERCHANT_ID",
-  "PAYHERE_MERCHANT_SECRET",
 ];
 
 export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv {
-  const parsed = serverEnvSchema.safeParse(rawEnv);
+  // Normalize variable aliases
+  const normalizedRaw = {
+    ...rawEnv,
+    SITE_URL: rawEnv.SITE_URL || rawEnv.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+    PAYHERE_MERCHANT_SECRET: rawEnv.PAYHERE_MERCHANT_SECRET || rawEnv.PAYHERE_SECRET,
+  };
+
+  const parsed = serverEnvSchema.safeParse(normalizedRaw);
 
   if (!parsed.success) {
     console.error("❌ Environment validation error:", parsed.error.format());
@@ -73,6 +85,11 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
       const value = env[key];
       return typeof value !== "string" || value.trim().length === 0;
     });
+
+    // Check PayHere merchant secret alias
+    if (!env.PAYHERE_MERCHANT_SECRET && !env.PAYHERE_SECRET) {
+      missingSecrets.push("PAYHERE_MERCHANT_SECRET");
+    }
 
     if (missingSecrets.length > 0) {
       throw new Error(

@@ -21,6 +21,27 @@ import { KPICard } from "@/components/ui/KPICard";
 import { StatusChip } from "@/components/ui/StatusChip";
 
 export default function AdminOverviewPage() {
+  const [alerts, setAlerts] = React.useState<
+    Array<{
+      id: string;
+      orderId: string;
+      reason: string;
+      details: string;
+      timestamp: string;
+    }>
+  >([]);
+
+  React.useEffect(() => {
+    fetch("/api/admin/alerts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.alerts)) {
+          setAlerts(data.alerts);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const navItems = [
     { label: "Overview", href: "/admin", icon: <Compass className="w-4 h-4" /> },
     { label: "Financial Intelligence", href: "/admin/statistics", icon: <BarChart3 className="w-4 h-4" /> },
@@ -48,6 +69,37 @@ export default function AdminOverviewPage() {
       }
     >
       <div className="space-y-8">
+        {/* Urgent Security & Operational Mismatch Alerts (FIND-05) */}
+        {alerts.length > 0 && (
+          <div className="p-4 rounded-3xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 space-y-3">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-rose-500" />
+              <h3 className="font-semibold text-sm">
+                Urgent: {alerts.length} Payment Mismatch Alert{alerts.length > 1 ? "s" : ""} Requiring Operational Review
+              </h3>
+            </div>
+            <div className="space-y-2">
+              {alerts.map((alert) => (
+                <div
+                  key={alert.id}
+                  className="p-3.5 rounded-2xl bg-surface/90 border border-rose-500/20 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-ink">{alert.orderId}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold text-[10px]">
+                      {alert.reason}
+                    </span>
+                    <span className="text-muted">{alert.details}</span>
+                  </div>
+                  <span className="text-[11px] text-muted whitespace-nowrap">
+                    {new Date(alert.timestamp).toLocaleTimeString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Priority Operational KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
@@ -72,9 +124,13 @@ export default function AdminOverviewPage() {
           />
           <KPICard
             title="Urgent Alerts"
-            value="0 Alerts"
-            subtext="Zero open breakdowns or SOS"
-            icon={<AlertCircle className="w-5 h-5 text-success" />}
+            value={`${alerts.length} Alert${alerts.length === 1 ? "" : "s"}`}
+            subtext={alerts.length > 0 ? "Payment mismatch review required" : "Zero open breakdowns or SOS"}
+            icon={
+              <AlertCircle
+                className={`w-5 h-5 ${alerts.length > 0 ? "text-rose-500 animate-pulse" : "text-success"}`}
+              />
+            }
           />
         </div>
 

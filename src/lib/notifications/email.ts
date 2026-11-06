@@ -118,3 +118,38 @@ export async function sendBookingConfirmationEmail(params: {
   });
 }
 
+export async function sendAdminMismatchAlertEmail(params: {
+  orderId: string;
+  reason: string;
+  details: string;
+}): Promise<{ id: string; status: "SENT" | "MOCKED" }> {
+  const safeOrderId = escapeHtml(params.orderId);
+  const safeReason = escapeHtml(params.reason);
+  const safeDetails = escapeHtml(params.details);
+
+  const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "ops@pearlians.com";
+  const subject = `[URGENT SECURITY ALERT] Payment Mismatch Detected: ${safeOrderId}`;
+  const html = `
+    <div style="font-family: sans-serif; color: #0F2329; max-width: 600px; margin: 0 auto; border: 1px solid #E11D48; border-radius: 8px; padding: 20px;">
+      <h2 style="color: #E11D48; margin-top: 0;">Payment Mismatch Detected</h2>
+      <p>A webhook notification with a verified signature reported inconsistent payment parameters:</p>
+      <ul>
+        <li><strong>Order ID:</strong> ${safeOrderId}</li>
+        <li><strong>Mismatch Type:</strong> ${safeReason}</li>
+        <li><strong>Details:</strong> ${safeDetails}</li>
+        <li><strong>Timestamp:</strong> ${new Date().toISOString()}</li>
+      </ul>
+      <p style="color: #64748B; font-size: 13px;">This booking has NOT been confirmed. Please inspect this transaction in the Admin Command Center overview dashboard.</p>
+    </div>
+  `.trim();
+  const text = `URGENT SECURITY ALERT: Payment Mismatch Detected for Order ${params.orderId}.\nType: ${params.reason}\nDetails: ${params.details}\nTimestamp: ${new Date().toISOString()}`;
+
+  return getEmailAdapter().send({
+    to: adminEmail,
+    subject,
+    html,
+    text,
+  });
+}
+
+

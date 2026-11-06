@@ -11,11 +11,20 @@ import { checkRateLimit } from "@/lib/security/rate-limit";
 const BootstrapClaimSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(7).max(25),
-  mfaSecret: z.string().min(16).max(64),
+  otpCode: z.string().min(6).max(10),
+  password: z.string().min(8).max(128).optional(),
+  fullName: z.string().min(1).max(80).optional(),
+  role: z.unknown().optional(), // Captured to test forged role rejection
 });
 
 export async function GET() {
-  const status = getBootstrapStatus();
+  const status = await getBootstrapStatus();
+  if (!status.available) {
+    return NextResponse.json(
+      { error: "BOOTSTRAP_DISABLED", message: "Admin account is already bootstrapped." },
+      { status: 404 }
+    );
+  }
   return NextResponse.json(status);
 }
 
@@ -27,6 +36,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many bootstrap attempts." },
       { status: 429 }
+    );
+  }
+
+  const currentStatus = await getBootstrapStatus();
+  if (!currentStatus.available) {
+    return NextResponse.json(
+      { error: "BOOTSTRAP_DISABLED", message: "Admin already exists. Bootstrap endpoint is disabled." },
+      { status: 404 }
     );
   }
 
@@ -63,15 +80,15 @@ export async function POST(request: NextRequest) {
     name: result.adminUser.name,
     role: "ADMIN" as const,
     status: "ACTIVE" as const,
-    mfaVerified: true,
+    mfaVerified: false,
   };
 
   const token = await signSessionToken(sessionPayload);
   const response = NextResponse.json({
     success: true,
-    message: "Admin bootstrap successful. Mandatory MFA active.",
+    message: "Admin bootstrap successful. Mandatory MFA enrollment required.",
     adminUser: result.adminUser,
-    redirectUrl: "/admin",
+    redirectUrl: "/auth/mfa-setup",
   });
 
   response.cookies.set(SESSION_COOKIE_NAME, token, {
@@ -79,7 +96,7 @@ export async function POST(request: NextRequest) {
     sameSite: "lax",
     secure: isHttps,
     path: "/",
-    maxAge: 60 * 60 * 12, // 12 hours for admin sessions
+    maxAge: 60 * 60 * 1, // 1 hour temporary enrollment window
   });
 
   return response;

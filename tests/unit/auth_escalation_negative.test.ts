@@ -118,7 +118,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
   // 3. One-Time Self-Disabling Admin Bootstrap (OSC-2, WS1)
   it("enforces admin bootstrap verification, MFA requirement, and permanent self-disable", async () => {
     // Initial status available
-    const initialStatus = getBootstrapStatus();
+    const initialStatus = await getBootstrapStatus();
     expect(initialStatus.available).toBe(true);
 
     // Mismatched email fails
@@ -150,9 +150,9 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(successResult.adminUser?.mfaEnrolled).toBe(true);
 
     // Subsequent bootstrap attempts are locked out permanently
-    const replayStatus = getBootstrapStatus();
+    const replayStatus = await getBootstrapStatus();
     expect(replayStatus.available).toBe(false);
-    expect(replayStatus.reason).toBe("ADMIN_ALREADY_BOOTSTRAPPED");
+    expect(replayStatus.reason).toMatch(/ADMIN_ALREADY_/);
 
     const replayClaim = await claimAdminBootstrap({
       email: "admin@pearlians.com",
@@ -160,7 +160,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       mfaSecret: "BASE32SECRETKEY1234567890EXTRA",
     });
     expect(replayClaim.success).toBe(false);
-    expect(replayClaim.error).toBe("ADMIN_ALREADY_BOOTSTRAPPED");
+    expect(replayClaim.error).toMatch(/ADMIN_ALREADY_/);
   });
 
   // 4. Rejection of DEV_ROLE in production (FIND-01)

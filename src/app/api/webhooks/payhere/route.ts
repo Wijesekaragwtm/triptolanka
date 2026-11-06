@@ -9,6 +9,7 @@ import {
   executeAtomicWebhookConfirmation,
   logAdminMismatchAlert,
 } from "@/lib/payments/webhook-store";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
 
@@ -25,6 +26,16 @@ const PayHereWebhookSchema = z.object({
 let invoiceSequence = 1;
 
 export async function POST(request: NextRequest) {
+  // Rate limit incoming webhook calls per IP to protect serverless gateway (PERF-01)
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const rateLimit = checkRateLimit(`webhook:ip:${clientIp}`, 120, 60);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "RATE_LIMIT_EXCEEDED", message: "Too many webhook requests" },
+      { status: 429 }
+    );
+  }
+
   const contentType = request.headers.get("content-type") || "";
   const rawBody = await request.text();
 
@@ -59,12 +70,8 @@ export async function POST(request: NextRequest) {
     (process.env.NODE_ENV !== "production" ? "sandbox_merchant_secret_dev_only" : "");
 
   // 1. Constant-time signature verification on raw body parameters (SEC-06, PAY-02)
+  // On invalid signature: Return 401 with NO database write beyond rate limiting
   if (!verifyPayHereNotification(payload, merchantSecret)) {
-    await logAdminMismatchAlert({
-      orderId: payload.order_id,
-      reason: "SIGNATURE_TAMPERED",
-      details: `PayHere md5sig verification failed for payment_id=${payload.payment_id}`,
-    });
     return NextResponse.json(
       { error: "INVALID_SIGNATURE", message: "PayHere md5sig verification failed." },
       { status: 401 }
@@ -76,9 +83,14 @@ export async function POST(request: NextRequest) {
   const booking = await getBookingForPayment(payload.order_id);
 
   if (!payment && !booking) {
+    await logAdminMismatchAlert({
+      orderId: payload.order_id,
+      reason: "MERCHANT_MISMATCH",
+      details: `Payment record and booking not found for orderId=${payload.order_id}`,
+    });
     return NextResponse.json(
-      { error: "PAYMENT_NOT_FOUND", orderId: payload.order_id },
-      { status: 404 }
+      { status: "MISMATCH_ALERTED", error: "PAYMENT_NOT_FOUND", orderId: payload.order_id },
+      { status: 200 }
     );
   }
 
@@ -90,7 +102,7 @@ export async function POST(request: NextRequest) {
     (booking && Math.round(booking.pricing.amountDueNow * 100)) ||
     0;
 
-  // 3. Verify merchant_id
+  // 3. Verify merchant_id (Mismatch after valid signature returns 200 + alert row)
   if (configuredMerchantId && payload.merchant_id !== expectedMerchantId) {
     await logAdminMismatchAlert({
       orderId: payload.order_id,
@@ -99,14 +111,15 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json(
       {
+        status: "MISMATCH_ALERTED",
         error: "MERCHANT_MISMATCH",
         message: `Expected merchant ${expectedMerchantId}, received ${payload.merchant_id}`,
       },
-      { status: 400 }
+      { status: 200 }
     );
   }
 
-  // 4. Verify currency
+  // 4. Verify currency (Mismatch after valid signature returns 200 + alert row)
   if (payload.payhere_currency !== expectedCurrency) {
     await logAdminMismatchAlert({
       orderId: payload.order_id,
@@ -115,10 +128,11 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json(
       {
+        status: "MISMATCH_ALERTED",
         error: "CURRENCY_MISMATCH",
         message: `Expected currency ${expectedCurrency}, received ${payload.payhere_currency}`,
       },
-      { status: 400 }
+      { status: 200 }
     );
   }
 
@@ -133,8 +147,8 @@ export async function POST(request: NextRequest) {
       details: `Malformed decimal amount: ${payload.payhere_amount}`,
     });
     return NextResponse.json(
-      { error: "INVALID_AMOUNT_FORMAT", message: err?.message || "Invalid amount format" },
-      { status: 400 }
+      { status: "MISMATCH_ALERTED", error: "INVALID_AMOUNT_FORMAT", message: err?.message || "Invalid amount format" },
+      { status: 200 }
     );
   }
 
@@ -146,12 +160,13 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json(
       {
+        status: "MISMATCH_ALERTED",
         error: "AMOUNT_MISMATCH",
         message: `Expected amount cents ${expectedAmountCents}, received ${receivedCents}`,
         expectedCents: expectedAmountCents,
         receivedCents,
       },
-      { status: 400 }
+      { status: 200 }
     );
   }
 
@@ -182,16 +197,33 @@ export async function POST(request: NextRequest) {
       eventId: idempotencyKey,
       rawPayload: rawBody,
       orderId: payload.order_id,
+      receivedAmountCents: receivedCents,
+      currency: payload.payhere_currency,
+      merchantId: payload.merchant_id,
       confirmBookingFn: async () => {
         if (payment) {
           payment.status = "CAPTURED";
         }
         if (booking) {
-          const nextStatus =
-            booking.paymentPlan === "DEPOSIT_30" ? "PAID_DEPOSIT" : "PAID_LOCKED";
-          booking.status = nextStatus;
+          // Payment type handling per THE SPEC (Deposit, Balance, Split-Share):
+          const totalTourCents = Math.round((booking.pricing.finalTourTotal || expectedAmountCents / 100) * 100);
+          const depositThresholdCents = Math.ceil(totalTourCents * 0.3);
+          
+          const currentPaidCents = (booking as any).paidAmountCents || 0;
+          const newPaidCents = currentPaidCents + receivedCents;
+          (booking as any).paidAmountCents = newPaidCents;
 
-          const _invoice = buildTaxInvoice(
+          if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
+            // Already locked/confirmed: keep status, balance payment updates balance only
+          } else if (newPaidCents >= depositThresholdCents) {
+            // Deposit threshold (30%) satisfied -> lock booking
+            booking.status = "PAID_LOCKED";
+          } else {
+            // Under deposit threshold (e.g. partial split-share) -> remains DRAFT
+            booking.status = "DRAFT";
+          }
+
+          buildTaxInvoice(
             2026,
             invoiceSequence++,
             payload.order_id,
@@ -206,23 +238,14 @@ export async function POST(request: NextRequest) {
               },
             ],
             0,
-            expectedAmountCents / 100
+            receivedCents / 100
           );
-
-          await sendBookingConfirmationEmail({
-            to: "traveler@pearlians.com",
-            customerName: "Verified Traveler",
-            bookingRef: payload.order_id,
-            startDate: booking.startDate || "2026-12-01",
-            amountPaidUsd: expectedAmountCents / 100,
-            balanceDueUsd: booking.pricing.balanceDueLater || 0,
-          });
         }
       },
     });
 
     if (confirmationResult.isDuplicate) {
-      // PayHere retry policy: must return 200 OK for duplicate events
+      // Duplicate event: return 200 OK idempotent
       return NextResponse.json(
         {
           status: "ALREADY_PROCESSED",
@@ -231,6 +254,22 @@ export async function POST(request: NextRequest) {
         },
         { status: 200 }
       );
+    }
+
+    // Send emails and partner notifications ONLY after transaction commits successfully (OPS-01)
+    try {
+      if (booking) {
+        await sendBookingConfirmationEmail({
+          to: "traveler@pearlians.com",
+          customerName: "Verified Traveler",
+          bookingRef: payload.order_id,
+          startDate: booking.startDate || "2026-12-01",
+          amountPaidUsd: receivedCents / 100,
+          balanceDueUsd: booking.pricing.balanceDueLater || 0,
+        });
+      }
+    } catch (notifErr) {
+      console.error("Post-commit notification delivery failed:", notifErr);
     }
 
     return NextResponse.json(
@@ -259,7 +298,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.error("Webhook atomic confirmation failure:", err);
-    // Return HTTP 500 so PayHere automatically retries per documented schedule
+    // Transient database error gives HTTP 500 so PayHere automatically retries per documented schedule
     return NextResponse.json(
       {
         error: "CONFIRMATION_TRANSACTION_FAILED",

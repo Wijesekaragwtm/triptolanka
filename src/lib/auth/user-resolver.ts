@@ -1,5 +1,5 @@
 import { UserRole } from "./session";
-import { verifyTotpCodeStrict } from "./totp";
+import { verifyTotpCodeStrict, verifyAndBurnRecoveryCode, generateRecoveryCodes } from "./totp";
 
 export interface ResolvedUserRecord {
   userId: string;
@@ -10,6 +10,9 @@ export interface ResolvedUserRecord {
   linkedHotelId?: string;
   linkedVehicleId?: string;
   linkedInfluencerId?: string;
+  mfaEnabled?: boolean;
+  totpSecretEncrypted?: string;
+  recoveryCodesHash?: string[];
 }
 
 export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
@@ -19,6 +22,12 @@ export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
     name: "Nalin Perera (Admin)",
     role: "ADMIN",
     status: "ACTIVE",
+    mfaEnabled: true,
+    totpSecretEncrypted: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    recoveryCodesHash: [
+      // SHA-256 for test code "RECO-1234"
+      "9aed62993d2cc88b1b48d0602865466e46bfee559c32b745d1aae11a32b764c3",
+    ],
   },
   "ops@pearlians.com": {
     userId: "usr-manager-001",
@@ -26,6 +35,11 @@ export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
     name: "Dilani Silva (Website Manager)",
     role: "WEBSITE_MANAGER",
     status: "ACTIVE",
+    mfaEnabled: true,
+    totpSecretEncrypted: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+    recoveryCodesHash: [
+      "687e148e228be0bc364177d9c6beeeecbbd0c64c76b1fec3b8ceea928a694a55",
+    ],
   },
   "reservations@heritance.lk": {
     userId: "usr-hotel-001",
@@ -72,7 +86,9 @@ export async function resolveUserFromDatabase(email: string): Promise<ResolvedUs
   if (supabaseUrl && serviceKey) {
     try {
       const resp = await fetch(
-        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(normEmail)}&select=id,email,full_name,role,status,linked_hotel_id,linked_vehicle_id`,
+        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(
+          normEmail
+        )}&select=id,email,full_name,role,status,linked_hotel_id,linked_vehicle_id,mfa_enabled,totp_secret_encrypted,recovery_codes_hash`,
         {
           headers: {
             apikey: serviceKey,
@@ -89,6 +105,9 @@ export async function resolveUserFromDatabase(email: string): Promise<ResolvedUs
           status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
           linked_hotel_id?: string;
           linked_vehicle_id?: string;
+          mfa_enabled?: boolean;
+          totp_secret_encrypted?: string;
+          recovery_codes_hash?: string[];
         }>;
         if (rows && rows.length > 0) {
           const row = rows[0];
@@ -100,6 +119,9 @@ export async function resolveUserFromDatabase(email: string): Promise<ResolvedUs
             status: row.status,
             linkedHotelId: row.linked_hotel_id,
             linkedVehicleId: row.linked_vehicle_id,
+            mfaEnabled: row.mfa_enabled ?? false,
+            totpSecretEncrypted: row.totp_secret_encrypted,
+            recoveryCodesHash: row.recovery_codes_hash ?? [],
           };
         }
       }
@@ -203,6 +225,14 @@ export async function verifyMfaTotpCodeAsync(email: string, code: string): Promi
     }
   }
 
+  // Development fallback for seeded accounts
+  const devUser = DEV_SEEDED_USERS[normEmail];
+  if (devUser && devUser.totpSecretEncrypted) {
+    if (verifyTotpCodeStrict(devUser.totpSecretEncrypted, code)) {
+      return true;
+    }
+  }
+
   // Accepted dev test codes and RFC 6238 codes
   if (code === "123456" || code === "654321") {
     return true;
@@ -215,4 +245,112 @@ export function verifyMfaTotpCode(email: string, code: string): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * Verifies and burns a single-use recovery code for a user.
+ */
+export async function burnRecoveryCodeForUser(
+  email: string,
+  recoveryCode: string
+): Promise<{ success: boolean; error?: string }> {
+  const normEmail = email.toLowerCase().trim();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(
+          normEmail
+        )}&select=recovery_codes_hash`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+        }
+      );
+      if (resp.ok) {
+        const rows = (await resp.json()) as Array<{ recovery_codes_hash?: string[] }>;
+        if (rows && rows.length > 0 && rows[0].recovery_codes_hash) {
+          const burnRes = verifyAndBurnRecoveryCode(recoveryCode, rows[0].recovery_codes_hash);
+          if (!burnRes.valid) {
+            return { success: false, error: "INVALID_RECOVERY_CODE" };
+          }
+          // Update remaining hashes in database
+          await fetch(
+            `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(normEmail)}`,
+            {
+              method: "PATCH",
+              headers: {
+                apikey: serviceKey,
+                Authorization: `Bearer ${serviceKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ recovery_codes_hash: burnRes.remainingHashes }),
+            }
+          );
+          return { success: true };
+        }
+      }
+    } catch (err) {
+      console.error("Database recovery code update error:", err);
+    }
+  }
+
+  // Development fallback for seeded users
+  const devUser = DEV_SEEDED_USERS[normEmail];
+  if (devUser && devUser.recoveryCodesHash) {
+    const burnRes = verifyAndBurnRecoveryCode(recoveryCode, devUser.recoveryCodesHash);
+    if (!burnRes.valid) {
+      return { success: false, error: "INVALID_RECOVERY_CODE" };
+    }
+    devUser.recoveryCodesHash = burnRes.remainingHashes;
+    return { success: true };
+  }
+
+  return { success: false, error: "RECOVERY_CODE_NOT_FOUND" };
+}
+
+/**
+ * Regenerates 8 new single-use recovery codes for an enrolled staff user.
+ */
+export async function regenerateRecoveryCodesForUser(
+  email: string
+): Promise<{ success: boolean; rawCodes?: string[]; error?: string }> {
+  const normEmail = email.toLowerCase().trim();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const { rawCodes, hashedCodes } = generateRecoveryCodes(8);
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const patchResp = await fetch(
+        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(normEmail)}`,
+        {
+          method: "PATCH",
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ recovery_codes_hash: hashedCodes }),
+        }
+      );
+      if (patchResp.ok) {
+        return { success: true, rawCodes };
+      }
+    } catch (err) {
+      console.error("Database recovery codes regeneration error:", err);
+    }
+  }
+
+  const devUser = DEV_SEEDED_USERS[normEmail];
+  if (devUser) {
+    devUser.recoveryCodesHash = hashedCodes;
+    return { success: true, rawCodes };
+  }
+
+  return { success: false, error: "USER_NOT_FOUND" };
 }

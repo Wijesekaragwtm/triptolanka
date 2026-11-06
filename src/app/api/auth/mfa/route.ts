@@ -10,8 +10,13 @@ import {
 import {
   SESSION_COOKIE_NAME,
   signSessionToken,
+  verifySessionToken,
 } from "@/lib/auth/session";
-import { resolveUserFromDatabase } from "@/lib/auth/user-resolver";
+import {
+  resolveUserFromDatabase,
+  regenerateRecoveryCodesForUser,
+  DEV_SEEDED_USERS,
+} from "@/lib/auth/user-resolver";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 // Dev storage for enrolled TOTP secrets and recovery hashes
@@ -155,6 +160,13 @@ export async function POST(request: NextRequest) {
     mfaEnabled: true,
   });
 
+  const devUser = DEV_SEEDED_USERS[user.email.toLowerCase()];
+  if (devUser) {
+    devUser.mfaEnabled = true;
+    devUser.totpSecretEncrypted = secret;
+    devUser.recoveryCodesHash = recoveryCodeHashes;
+  }
+
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
@@ -178,4 +190,33 @@ export async function POST(request: NextRequest) {
   });
 
   return response;
+}
+
+/**
+ * PUT /api/auth/mfa
+ * Regenerates 8 new backup recovery codes for an authenticated staff user.
+ */
+export async function PUT(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(token);
+  if (!session || (session.role !== "ADMIN" && session.role !== "WEBSITE_MANAGER")) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Staff session required." },
+      { status: 401 }
+    );
+  }
+
+  const result = await regenerateRecoveryCodesForUser(session.email);
+  if (!result.success || !result.rawCodes) {
+    return NextResponse.json(
+      { error: "REGENERATION_FAILED", message: result.error },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    success: true,
+    message: "8 new single-use recovery codes generated. Previous codes have been invalidated.",
+    recoveryCodes: result.rawCodes,
+  });
 }

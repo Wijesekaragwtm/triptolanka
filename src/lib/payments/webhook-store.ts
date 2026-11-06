@@ -14,6 +14,8 @@
  *    and lockouts in `auth_lockouts`.
  */
 import * as crypto from "crypto";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { sendAdminMismatchAlertEmail } from "@/lib/notifications/email";
 import {
   serverBookingsStore,
   serverPaymentsStore,
@@ -359,6 +361,14 @@ export async function logAdminMismatchAlert(alert: {
   reason: "MERCHANT_MISMATCH" | "CURRENCY_MISMATCH" | "AMOUNT_MISMATCH" | "SIGNATURE_TAMPERED";
   details: string;
 }): Promise<void> {
+  // Cap and rate limit writes to payment_mismatch_alerts to prevent DB flooding (FIND-05)
+  const rlKey = `alert_write:${alert.orderId}:${alert.reason}`;
+  const rateLimit = checkRateLimit(rlKey, 5, 3600); // Max 5 alert writes per hour per order & reason
+  if (!rateLimit.success) {
+    console.warn(`[RATE LIMIT EXCEEDED] Suppressed duplicate payment mismatch alert for order ${alert.orderId}`);
+    return;
+  }
+
   const alertRecord: AdminReviewAlert = {
     id: crypto.randomUUID(),
     orderId: alert.orderId,
@@ -390,10 +400,25 @@ export async function logAdminMismatchAlert(alert: {
     }
   }
 
+  // Memory queue capped at 500 records
+  if (adminReviewQueue.length >= 500) {
+    adminReviewQueue.shift();
+  }
   adminReviewQueue.push(alertRecord);
   console.warn(
     `[ADMIN REVIEW QUEUE ALERT] orderId=${alert.orderId} reason=${alert.reason} details=${alert.details}`
   );
+
+  // Dispatch email notification to admin asynchronously (best effort)
+  try {
+    await sendAdminMismatchAlertEmail({
+      orderId: alert.orderId,
+      reason: alert.reason,
+      details: alert.details,
+    });
+  } catch (emailErr) {
+    console.error("Failed to send mismatch alert email to admin:", emailErr);
+  }
 }
 
 export function getAdminReviewQueue(): AdminReviewAlert[] {
