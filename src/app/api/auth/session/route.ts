@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
+import { getClientIp } from "@/lib/security/client-ip";
 import {
   checkRateLimit,
   checkAuthLockoutAsync,
@@ -16,6 +17,7 @@ import {
   type SessionPayload,
 } from "@/lib/auth/session";
 import {
+  validateActiveUserSession,
   verifyUserCredentials,
   verifyMfaTotpCodeAsync,
   burnRecoveryCodeForUser,
@@ -158,6 +160,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false, session: null }, { status: 200 });
   }
 
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid) {
+    return NextResponse.json({ authenticated: false, session: null, reason: activeCheck.reason }, { status: 401 });
+  }
+
   return NextResponse.json({
     authenticated: true,
     session,
@@ -165,8 +172,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
 
   // Rate limit: 20 login attempts per minute per IP
   const rateLimit = checkRateLimit(`login:${clientIp}`, 20, 60);

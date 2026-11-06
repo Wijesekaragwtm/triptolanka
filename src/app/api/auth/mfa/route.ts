@@ -15,9 +15,11 @@ import {
 import {
   resolveUserFromDatabase,
   regenerateRecoveryCodesForUser,
+  validateActiveUserSession,
   DEV_SEEDED_USERS,
 } from "@/lib/auth/user-resolver";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
 import { otpManager } from "@/lib/security/otp-manager";
 
 const MfaActionSchema = z.object({
@@ -35,8 +37,7 @@ const MfaActionSchema = z.object({
  * proving pre-enrollment second factor verification.
  */
 export async function GET(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(`mfa-enroll:${clientIp}`, 10, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -53,47 +54,47 @@ export async function GET(request: NextRequest) {
   if (sessionToken) {
     const session = await verifySessionToken(sessionToken);
     if (session && (session.role === "ADMIN" || session.role === "WEBSITE_MANAGER")) {
-      authorizedEmail = session.email;
+      const activeCheck = await validateActiveUserSession(session);
+      if (activeCheck.valid) {
+        authorizedEmail = session.email;
+      }
     }
   }
 
   if (!authorizedEmail && enrollmentToken) {
-    const verifiedEnrollment = await verifySessionToken(enrollmentToken);
-    if (verifiedEnrollment && (verifiedEnrollment.role === "ADMIN" || verifiedEnrollment.role === "WEBSITE_MANAGER")) {
-      authorizedEmail = verifiedEnrollment.email;
+    const tokenCheck = await otpManager.verifyOtpAsync(`mfa_token:${email.toLowerCase()}`, enrollmentToken);
+    if (tokenCheck.success) {
+      authorizedEmail = email.toLowerCase();
     }
   }
 
-  const targetEmail = email || authorizedEmail;
-  if (!targetEmail) {
-    return NextResponse.json({ error: "EMAIL_OR_TOKEN_REQUIRED" }, { status: 400 });
+  if (!authorizedEmail) {
+    return NextResponse.json(
+      {
+        error: "MFA_PRE_ENROLLMENT_FACTOR_REQUIRED",
+        message: "A verification code must be sent and verified on your registered contact before enrolling MFA.",
+      },
+      { status: 403 }
+    );
   }
 
-  const user = await resolveUserFromDatabase(targetEmail);
+  const user = await resolveUserFromDatabase(authorizedEmail);
   if (!user) {
     return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
   }
 
-  if (user.role !== "ADMIN" && user.role !== "WEBSITE_MANAGER") {
-    return NextResponse.json(
-      { error: "MFA_NOT_REQUIRED", message: "MFA is only for staff accounts." },
-      { status: 400 }
-    );
-  }
-
   const secret = generateTotpSecret();
-  const otpAuthUri = generateOtpAuthUri(user.email, secret);
-  const { rawCodes, hashedCodes } = generateRecoveryCodes(8);
+  const issuer = "Pearlians Ceylon";
+  const otpAuthUri = generateOtpAuthUri(user.email, secret, issuer);
+
+  const recoveryCodes = generateRecoveryCodes(8);
 
   return NextResponse.json({
-    email: user.email,
-    role: user.role,
     secret,
     otpAuthUri,
-    recoveryCodes: rawCodes,
-    recoveryCodeHashes: hashedCodes,
-    instructions:
-      "Scan the otpAuthUri in your authenticator app (Google Authenticator, 1Password, Authy), then verify the 6-digit code to complete enrollment.",
+    recoveryCodes: recoveryCodes.rawCodes,
+    recoveryCodeHashes: recoveryCodes.hashedCodes,
+    message: "Store recovery codes safely. Enter current 6-digit authenticator code to activate.",
   });
 }
 
@@ -104,8 +105,7 @@ export async function GET(request: NextRequest) {
  * 2. COMPLETE_ENROLLMENT: Validates TOTP code against Base32 secret and activates staff MFA.
  */
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(`mfa-verify:${clientIp}`, 15, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -140,52 +140,49 @@ export async function POST(request: NextRequest) {
     const factorCheck = await otpManager.verifyOtpAsync(`mfa_enroll:${user.email}`, data.code);
     if (!factorCheck.success) {
       return NextResponse.json(
-        { error: "INVALID_ENROLLMENT_CODE", message: "Invalid or expired pre-enrollment verification code." },
-        { status: 401 }
+        { error: "INVALID_PRE_ENROLLMENT_FACTOR_CODE", message: "Code invalid or expired." },
+        { status: 403 }
       );
     }
 
-    // Issue short-lived 15-minute enrollment token
-    const enrollmentToken = await signSessionToken(
-      {
-        userId: user.userId,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        status: user.status,
-      },
-      15 * 60 // 15 minutes
-    );
+    const enrollmentToken = crypto.randomUUID();
+    // 15-minute enrollment window stored in DB
+    await otpManager.storeOtpAsync(`mfa_token:${user.email}`, enrollmentToken, 15 * 60);
 
     return NextResponse.json({
       success: true,
       enrollmentToken,
-      expiresInSeconds: 900,
-      message: "Pre-enrollment factor verified. Proceed to scan authenticator QR.",
+      message: "Pre-enrollment factor verified. Proceed with TOTP registration.",
     });
   }
 
   // Action 2: Complete TOTP enrollment
   if (!data.secret || !data.recoveryCodeHashes) {
-    return NextResponse.json({ error: "MISSING_ENROLLMENT_PAYLOAD" }, { status: 400 });
-  }
-
-  const isValidTotp = verifyTotpCodeStrict(data.secret, data.code);
-  if (!isValidTotp) {
     return NextResponse.json(
-      { error: "INVALID_TOTP_CODE", message: "The 6-digit TOTP code is incorrect or expired." },
-      { status: 401 }
+      { error: "MISSING_ENROLLMENT_PAYLOAD", message: "Secret and recovery codes required." },
+      { status: 400 }
     );
   }
 
-  // Persist enrollment in Supabase database
+  const isValidCode = verifyTotpCodeStrict(data.secret, data.code);
+  if (!isValidCode) {
+    return NextResponse.json(
+      {
+        error: "INVALID_TOTP_CODE",
+        message: "Code rejected. Check your authenticator app clock synchronization.",
+      },
+      { status: 403 }
+    );
+  }
+
+  // Persist MFA credentials to database
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (supabaseUrl && serviceKey) {
     try {
       const resp = await fetch(
-        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(user.email)}`,
+        `${supabaseUrl}/rest/v1/users?id=eq.${encodeURIComponent(user.userId)}`,
         {
           method: "PATCH",
           headers: {
@@ -266,6 +263,14 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(
       { error: "UNAUTHORIZED", message: "Staff session required." },
       { status: 401 }
+    );
+  }
+
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid) {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Session is no longer active." },
+      { status: 403 }
     );
   }
 

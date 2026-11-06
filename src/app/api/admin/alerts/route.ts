@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
+import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 import { getAdminReviewQueue } from "@/lib/payments/webhook-store";
 
 const ResolveAlertSchema = z.object({
@@ -22,6 +23,14 @@ export async function GET(request: NextRequest) {
   if (!session || session.role !== "ADMIN") {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "Administrator role strictly required." },
+      { status: 403 }
+    );
+  }
+
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid || activeCheck.user?.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Administrator session is revoked or inactive." },
       { status: 403 }
     );
   }
@@ -91,6 +100,14 @@ export async function PATCH(request: NextRequest) {
   if (!session || session.role !== "ADMIN") {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "Administrator role strictly required." },
+      { status: 403 }
+    );
+  }
+
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid || activeCheck.user?.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Administrator session is revoked or inactive." },
       { status: 403 }
     );
   }

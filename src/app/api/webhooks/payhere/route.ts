@@ -10,6 +10,7 @@ import {
   logAdminMismatchAlert,
 } from "@/lib/payments/webhook-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
 
@@ -27,7 +28,7 @@ let invoiceSequence = 1;
 
 export async function POST(request: NextRequest) {
   // Rate limit incoming webhook calls per IP to protect serverless gateway (PERF-01)
-  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(`webhook:ip:${clientIp}`, 120, 60);
   if (!rateLimit.success) {
     return NextResponse.json(

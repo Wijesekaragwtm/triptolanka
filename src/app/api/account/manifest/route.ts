@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { encryptPii } from "@/lib/security/crypto";
 import { createVoucherSignature } from "@/lib/voucher/qr-voucher";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
+import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
 const ManifestSubmissionSchema = z.object({
   bookingRef: z.string().min(3).max(64),
@@ -74,6 +76,22 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(token);
+  if (!session) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication required to submit passport manifests." },
+      { status: 401 }
+    );
+  }
+
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid) {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "User session is invalid or revoked." },
+      { status: 403 }
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

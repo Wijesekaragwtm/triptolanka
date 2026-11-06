@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
 import { calculateTourPricing } from "@/lib/pricing";
 import { propagateTourDates, sortStopsAscending } from "@/lib/route-engine";
 import {
@@ -108,8 +109,7 @@ const PACKAGE_PRICING_CATALOG: Record<
 };
 
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(`checkout:${clientIp}`, 20, 60);
   if (!rateLimit.success) {
     return NextResponse.json(

@@ -241,6 +241,47 @@ export class OtpManager {
   /**
    * Verifies the submitted OTP in constant time with attempt limits against database and store
    */
+  async storeOtpAsync(destination: string, token: string, ttlSeconds = 600): Promise<void> {
+    const expiresAt = Date.now() + ttlSeconds * 1000;
+    const codeHash = crypto.createHash("sha256").update(token).digest("hex");
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (supabaseUrl && serviceKey) {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/admin_bootstrap_otps`, {
+          method: "POST",
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            identifier: destination,
+            code_hash: codeHash,
+            channel: "EMAIL",
+            expires_at: new Date(expiresAt).toISOString(),
+            attempts: 0,
+            max_attempts: 5,
+            verified: false,
+          }),
+        });
+      } catch (err) {
+        console.error("Failed to store OTP token:", err);
+      }
+    }
+
+    this.store.set(destination, {
+      id: crypto.randomUUID(),
+      phone: destination,
+      codeHash,
+      expiresAt,
+      attempts: 0,
+      maxAttempts: 5,
+      channel: "EMAIL",
+    });
+  }
+
   async verifyOtpAsync(
     destination: string,
     inputCode: string

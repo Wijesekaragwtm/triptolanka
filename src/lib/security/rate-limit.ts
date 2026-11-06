@@ -40,14 +40,28 @@ function pruneRateLimitStore(now: number, maxWindowMs: number): void {
   }
 }
 
+import { getClientIp } from "./client-ip";
+export { getClientIp };
+
 /**
  * Serverless-safe database-backed rate limit checker (PostgreSQL RPC `check_and_increment_rate_limit`)
+ *
+ * Implements a 2-stage defense to eliminate database write amplification (Item E):
+ * Stage 1: Cheap local in-memory sliding-window pre-check. If local instance already observed
+ *          that the key reached or exceeded the limit, returns HTTP 429 in < 0.1ms without hitting Postgres.
+ * Stage 2: Centralized PostgreSQL RPC with row-level locks and auto-expiry for distributed consistency.
  */
 export async function checkRateLimitAsync(
   key: string,
   limit: number,
   windowSeconds: number
 ): Promise<RateLimitResult> {
+  // Stage 1: Cheap local in-memory pre-check
+  const localPreCheck = checkRateLimit(key, limit, windowSeconds);
+  if (!localPreCheck.success) {
+    return localPreCheck;
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -69,11 +83,25 @@ export async function checkRateLimitAsync(
 
       if (resp.ok) {
         const data = await resp.json();
+        const allowed = Boolean(data.allowed);
+        const remaining = Number(data.remaining) || 0;
+        const resetSeconds = Number(data.reset_seconds) || windowSeconds;
+
+        if (!allowed) {
+          // Sync local memory so subsequent requests in this window fail fast
+          const now = Date.now();
+          const rec = memoryStore.get(key) || { timestamps: [], lastAccessed: now };
+          while (rec.timestamps.length < limit) {
+            rec.timestamps.push(now);
+          }
+          memoryStore.set(key, rec);
+        }
+
         return {
-          success: Boolean(data.allowed),
+          success: allowed,
           limit,
-          remaining: Number(data.remaining) || 0,
-          resetSeconds: Number(data.reset_seconds) || windowSeconds,
+          remaining,
+          resetSeconds,
         };
       }
     } catch (err) {
@@ -81,8 +109,8 @@ export async function checkRateLimitAsync(
     }
   }
 
-  // Fallback to local memory limiter
-  return checkRateLimit(key, limit, windowSeconds);
+  // Fallback to local memory limiter result
+  return localPreCheck;
 }
 
 export function checkRateLimit(

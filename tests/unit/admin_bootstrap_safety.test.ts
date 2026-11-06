@@ -1,3 +1,4 @@
+import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import {
@@ -117,7 +118,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
         email: "owner.bootstrap@pearlians.com",
         phone: "+94771234567",
         otpCode: "123456",
-        password: "secure_password_123",
+        password: "Secure_password_123",
       }),
     });
     const bootRes = await bootstrapPost(bootstrapReq);
@@ -126,9 +127,15 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
     expect(bootData.redirectUrl).toBe("/auth/mfa-setup");
 
     // B. First visit to /api/auth/mfa: generates setup parameters without requiring a prior code
+    const sessionCookie = bootRes.cookies.get(SESSION_COOKIE_NAME)?.value;
     const mfaSetupReq = new NextRequest(
       "http://localhost:3000/api/auth/mfa?email=owner.bootstrap@pearlians.com",
-      { method: "GET" }
+      {
+        method: "GET",
+        headers: {
+          cookie: `${SESSION_COOKIE_NAME}=${sessionCookie}`,
+        },
+      }
     );
     const setupRes = await mfaGet(mfaSetupReq);
     expect(setupRes.status).toBe(200);
@@ -161,7 +168,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
         email: "owner.bootstrap@pearlians.com",
-        password: "secure_password_123",
+        password: "Secure_password_123",
         mfaCode: validFirstCode,
       }),
     });
@@ -186,7 +193,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
         email: "owner.bootstrap@pearlians.com",
-        password: "secure_password_123",
+        password: "Secure_password_123",
       }),
     });
 
@@ -207,7 +214,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
         email: "admin@pearlians.com",
-        password: "secure_password_123",
+        password: "Secure_password_123",
         recoveryCode: "RECO-1234",
       }),
     });
@@ -255,5 +262,57 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
     const data = await res.json();
     expect(data.success).toBe(true);
     expect(data.recoveryCodes.length).toBe(8);
+  });
+
+  // 11. Password Policy Enforcement (Item I: min 12 chars + common password blacklist)
+  it("enforces password policy on admin bootstrap: rejects < 12 chars and blacklisted passwords", async () => {
+    // A. Too short (< 12 chars)
+    const shortReq = new NextRequest("http://localhost:3000/api/auth/bootstrap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "owner.bootstrap@pearlians.com",
+        phone: "+94771234567",
+        otpCode: "123456",
+        password: "Short1!", // 7 chars
+      }),
+    });
+    const shortRes = await bootstrapPost(shortReq);
+    expect(shortRes.status).toBe(400);
+    const shortData = await shortRes.json();
+    expect(shortData.error).toMatch(/VALIDATION_ERROR|WEAK_PASSWORD/);
+
+    // B. Blacklisted common password
+    const blacklistReq = new NextRequest("http://localhost:3000/api/auth/bootstrap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "owner.bootstrap@pearlians.com",
+        phone: "+94771234567",
+        otpCode: "123456",
+        password: "password12345", // 13 chars, but on blacklist
+      }),
+    });
+    const blacklistRes = await bootstrapPost(blacklistReq);
+    expect(blacklistRes.status).toBe(400);
+    const blacklistData = await blacklistRes.json();
+    expect(blacklistData.error).toBe("WEAK_PASSWORD");
+    expect(blacklistData.message).toContain("blacklist");
+
+    // C. Strong password with 12+ chars, mixed case, and numbers succeeds
+    const strongReq = new NextRequest("http://localhost:3000/api/auth/bootstrap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "owner.bootstrap@pearlians.com",
+        phone: "+94771234567",
+        otpCode: "123456",
+        password: "CeylonEmerald2026!#",
+      }),
+    });
+    const strongRes = await bootstrapPost(strongReq);
+    expect(strongRes.status).toBe(200);
+    const strongData = await strongRes.json();
+    expect(strongData.success).toBe(true);
   });
 });

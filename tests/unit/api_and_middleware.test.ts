@@ -182,9 +182,19 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     const getJson = await getRes.json();
     expect(getJson.signature).toHaveLength(64);
 
+    const manifestToken = await signSessionToken({
+      userId: "usr-customer-001",
+      email: "c@pearlians.com",
+      name: "Marcus Vance",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+    });
     const postReq = new NextRequest("http://localhost:3000/api/account/manifest", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        cookie: `${SESSION_COOKIE_NAME}=${manifestToken}`,
+      },
       body: JSON.stringify({
         bookingRef: "PL-2026-8812",
         arrivalFlight: "UL 504",
