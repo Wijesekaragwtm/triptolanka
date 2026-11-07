@@ -30,6 +30,7 @@ export function isPublicRoute(path: string): boolean {
     path.startsWith("/verify") ||
     path.startsWith("/auth") ||
     path.startsWith("/plan") ||
+    path.startsWith("/builder") ||
     path.startsWith("/split") ||
     path.startsWith("/booking") ||
     path.startsWith("/checkout") ||
@@ -49,7 +50,7 @@ export function isPublicRoute(path: string): boolean {
 }
 
 /**
- * Validates role-based route access boundaries (RBAC-01 through RBAC-15, OSC-1)
+ * Validates role-based route access boundaries (RBAC-01 through RBAC-15, OSC-1, PR-G1)
  */
 export function isRouteAllowed(role: UserRole, path: string): boolean {
   if (isPublicRoute(path)) {
@@ -59,7 +60,7 @@ export function isRouteAllowed(role: UserRole, path: string): boolean {
   // Normalize API sub-paths to unified permission structure (/api/admin -> /admin)
   const normPath = path.startsWith("/api/") ? path.slice(4) : path;
 
-  // Admin exclusive areas (RBAC-04, RBAC-06)
+  // Admin exclusive areas (RBAC-04, RBAC-06, PR-G1)
   if (
     normPath.startsWith("/admin/finance") ||
     normPath.startsWith("/admin/statistics") ||
@@ -146,6 +147,14 @@ export function isAdminOrMoneyRoute(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Immediate permanent redirect for /builder dead links -> /plan (PR-G1, OI-A)
+  if (pathname === "/builder" || pathname.startsWith("/builder/")) {
+    const targetUrl = request.nextUrl.clone();
+    targetUrl.pathname = "/plan";
+    return applySecurityHeaders(NextResponse.redirect(targetUrl, 308));
+  }
+
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   // Enforce authentication & RBAC on non-public routes (SEC-01)

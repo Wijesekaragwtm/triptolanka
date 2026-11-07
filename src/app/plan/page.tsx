@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { CURATED_PACKAGES } from "@/lib/packages/data";
 import Link from "next/link";
 import { useBuilderStore } from "@/lib/builder/store";
 import { sortStopsAscending, propagateTourDates, DestinationStop } from "@/lib/route-engine";
@@ -47,6 +48,30 @@ const DISPLAY_CURRENCIES: Record<string, { rate: number; decimals: number }> = {
 export default function JourneyPlanBuilderPage() {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [shareCopied, setShareCopied] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const pkgId = params.get("package");
+      if (pkgId) {
+        const pkg = CURATED_PACKAGES.find((p) => p.id === pkgId);
+        if (pkg && store.stops.length === 0) {
+          store.resetBuilder();
+          pkg.destinations.forEach((d) => store.addStop(d));
+        }
+      }
+      const addDestId = params.get("addDestination");
+      if (addDestId) {
+        const dest = SAMPLE_DESTINATIONS.find((d) => d.id === addDestId);
+        if (dest && !store.stops.some((s) => s.destination.id === dest.id)) {
+          store.addStop(dest);
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const store = useBuilderStore();
 
   const sortedStops = sortStopsAscending(store.stops);
@@ -1197,10 +1222,11 @@ export default function JourneyPlanBuilderPage() {
           {currentStep < 5 ? (
             <button
               type="button"
+              disabled={!isHydrated}
               onClick={() => setCurrentStep(currentStep + 1)}
-              className="px-6 py-2.5 rounded-full bg-ocean text-white font-medium text-sm flex items-center gap-1.5 hover:opacity-90 shadow-sm"
+              className="px-6 py-2.5 rounded-full bg-ocean text-white font-medium text-sm flex items-center gap-1.5 hover:opacity-90 shadow-sm disabled:opacity-50"
             >
-              <span>Continue</span>
+              <span>{isHydrated ? "Continue" : "Initializing Route Engine..."}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           ) : (

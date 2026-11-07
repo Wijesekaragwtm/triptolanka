@@ -2,7 +2,6 @@
 
 import React, { use } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { useBuilderStore } from "@/lib/builder/store";
 import {
@@ -158,7 +157,6 @@ export default function PlaceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = use(params);
-  const router = useRouter();
   const store = useBuilderStore();
 
   const place = PLACES_DATA[slug] || PLACES_DATA["sigiriya"];
@@ -166,7 +164,6 @@ export default function PlaceDetailPage({
 
   const handleAddStopAndBuild = () => {
     store.addStop(place.destinationStop);
-    router.push("/plan");
   };
 
   return (
@@ -226,29 +223,24 @@ export default function PlaceDetailPage({
             </div>
           </div>
 
+          {/* Progressive Enhancement Real Link for Add to Tour (OI-A) */}
           <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={handleAddStopAndBuild}
-              className={`w-full sm:w-auto px-6 py-3 rounded-full text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-2 ${
-                isAlreadyAdded
-                  ? "bg-success/20 text-success border border-success/30 cursor-default"
-                  : "bg-ocean text-white hover:opacity-90"
-              }`}
-            >
-              {isAlreadyAdded ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Stop Added to Route</span>
-                </>
-              ) : (
-                <>
-                  <Compass className="w-4 h-4" />
-                  <span>Add to Custom Tour Route</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            {isAlreadyAdded ? (
+              <span className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-semibold bg-success/20 text-success border border-success/30 flex items-center justify-center gap-2 min-h-[44px]">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Stop Added to Route</span>
+              </span>
+            ) : (
+              <Link
+                href={`/plan?addDestination=${place.destinationStop.id}`}
+                onClick={handleAddStopAndBuild}
+                className="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-semibold bg-ocean text-white hover:opacity-90 transition-all shadow-sm flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <Compass className="w-4 h-4" />
+                <span>Add to Custom Tour Route</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
           </div>
         </div>
 

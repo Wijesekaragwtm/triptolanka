@@ -10,3 +10,11 @@ docs/* text eol=lf
 *.mjs text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+
+# Binary media and font assets (prevent CRLF conversion or diff corruption)
+*.mp4 binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary

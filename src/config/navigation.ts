@@ -1,0 +1,327 @@
+/**
+ * Central Role-Based Navigation Configuration (PR-G1, PR-G3, RBAC-01..15)
+ *
+ * Invariants:
+ * - Single source of truth for all public and role-gated navigation routes.
+ * - Every allowed option is visible on first load (no hidden options waiting for clicks).
+ * - No role ever sees a route it is not permitted to access.
+ * - Server-side middleware (src/middleware.ts) strictly mirrors these boundaries.
+ */
+
+import { UserRole } from "@/lib/auth/session";
+
+export interface NavItemConfig {
+  id: string;
+  label: string;
+  href: string;
+  iconName: string;
+  badge?: string | number;
+  description?: string;
+  requiredRole?: UserRole[];
+  exact?: boolean;
+  adminOnly?: boolean;
+}
+
+/**
+ * Public routes displayed in header and mobile drawer.
+ */
+export const PUBLIC_NAV_ITEMS: NavItemConfig[] = [
+  {
+    id: "curated-journeys",
+    label: "Curated Journeys",
+    href: "/packages",
+    iconName: "Compass",
+    description: "Handcrafted Sri Lanka signature circuits",
+  },
+  {
+    id: "route-builder",
+    label: "Route Builder",
+    href: "/plan",
+    iconName: "MapPin",
+    description: "Custom multi-stop chauffeur itinerary architect",
+  },
+  {
+    id: "gallery",
+    label: "Gallery",
+    href: "/gallery",
+    iconName: "Sparkles",
+    description: "Visual library of Sri Lanka destinations and moments",
+  },
+  {
+    id: "policies",
+    label: "Policies",
+    href: "/policies",
+    iconName: "ShieldCheck",
+    description: "Cancellation, refunds, and operator compliance",
+  },
+];
+
+/**
+ * Full role-to-nav-items definition.
+ * On first load, every option for the active role is rendered in full.
+ */
+export const ROLE_NAVIGATION_CONFIG: Record<UserRole, NavItemConfig[]> = {
+  CUSTOMER: [
+    {
+      id: "customer-overview",
+      label: "My Dashboard",
+      href: "/account",
+      iconName: "Compass",
+      exact: true,
+    },
+    {
+      id: "customer-bookings",
+      label: "My Bookings",
+      href: "/account#bookings",
+      iconName: "Briefcase",
+    },
+    {
+      id: "customer-plan",
+      label: "Plan Custom Journey",
+      href: "/plan",
+      iconName: "MapPin",
+    },
+    {
+      id: "customer-packages",
+      label: "Curated Journeys",
+      href: "/packages",
+      iconName: "Calendar",
+    },
+    {
+      id: "customer-gallery",
+      label: "Sri Lanka Gallery",
+      href: "/gallery",
+      iconName: "Sparkles",
+    },
+  ],
+
+  HOTEL_OWNER: [
+    {
+      id: "hotel-portal",
+      label: "Hotel Dashboard",
+      href: "/partner/hotel",
+      iconName: "Building2",
+      exact: true,
+    },
+    {
+      id: "hotel-rooms",
+      label: "Room Allotments & Rates",
+      href: "/partner/hotel#rooms",
+      iconName: "Sliders",
+    },
+    {
+      id: "hotel-verify",
+      label: "Verify Guest Voucher",
+      href: "/verify",
+      iconName: "QrCode",
+    },
+  ],
+
+  VEHICLE_OWNER: [
+    {
+      id: "vehicle-portal",
+      label: "Fleet & Driver Portal",
+      href: "/partner/vehicle",
+      iconName: "Car",
+      exact: true,
+    },
+    {
+      id: "vehicle-trips",
+      label: "Assigned Manifests",
+      href: "/partner/vehicle#trips",
+      iconName: "Compass",
+    },
+    {
+      id: "vehicle-verify",
+      label: "Verify Guest Voucher",
+      href: "/verify",
+      iconName: "QrCode",
+    },
+  ],
+
+  INFLUENCER: [
+    {
+      id: "influencer-portal",
+      label: "Affiliate Dashboard",
+      href: "/influencer",
+      iconName: "Share2",
+      exact: true,
+    },
+    {
+      id: "influencer-links",
+      label: "Campaign Links & Codes",
+      href: "/influencer#links",
+      iconName: "Sparkles",
+    },
+    {
+      id: "influencer-payouts",
+      label: "Payout Ledger",
+      href: "/influencer#payouts",
+      iconName: "DollarSign",
+    },
+  ],
+
+  WEBSITE_MANAGER: [
+    {
+      id: "wm-overview",
+      label: "Dashboard Overview",
+      href: "/admin",
+      iconName: "Compass",
+      exact: true,
+    },
+    {
+      id: "wm-destinations",
+      label: "Destinations & Places",
+      href: "/admin/catalog/destinations",
+      iconName: "Building2",
+    },
+    {
+      id: "wm-vehicles",
+      label: "Vehicle Fleet & Seats",
+      href: "/admin/catalog/vehicles",
+      iconName: "Car",
+    },
+    {
+      id: "wm-railway",
+      label: "Railway Queue",
+      href: "/admin/railway",
+      iconName: "Train",
+    },
+    {
+      id: "wm-influencers",
+      label: "Influencer Management",
+      href: "/admin/influencers",
+      iconName: "Share2",
+    },
+    {
+      id: "wm-styleguide",
+      label: "Genesis Style Guide",
+      href: "/admin/styleguide",
+      iconName: "Sparkles",
+    },
+  ],
+
+  ADMIN: [
+    {
+      id: "admin-overview",
+      label: "Dashboard Overview",
+      href: "/admin",
+      iconName: "Compass",
+      exact: true,
+    },
+    {
+      id: "admin-destinations",
+      label: "Destinations & Places",
+      href: "/admin/catalog/destinations",
+      iconName: "Building2",
+    },
+    {
+      id: "admin-vehicles",
+      label: "Vehicle Fleet & Seats",
+      href: "/admin/catalog/vehicles",
+      iconName: "Car",
+    },
+    {
+      id: "admin-railway",
+      label: "Railway Queue",
+      href: "/admin/railway",
+      iconName: "Train",
+    },
+    {
+      id: "admin-influencers",
+      label: "Influencer Management",
+      href: "/admin/influencers",
+      iconName: "Share2",
+    },
+    {
+      id: "admin-finance",
+      label: "Finance & Payouts",
+      href: "/admin/finance",
+      iconName: "DollarSign",
+      adminOnly: true,
+    },
+    {
+      id: "admin-statistics",
+      label: "Revenue & Statistics",
+      href: "/admin/statistics",
+      iconName: "TrendingUp",
+      adminOnly: true,
+    },
+    {
+      id: "admin-cancellation",
+      label: "Cancellation Policy",
+      href: "/admin/settings/cancellation-policy",
+      iconName: "Sliders",
+      adminOnly: true,
+    },
+    {
+      id: "admin-hotel-view",
+      label: "Hotel Partner View",
+      href: "/partner/hotel",
+      iconName: "Building2",
+      adminOnly: true,
+    },
+    {
+      id: "admin-vehicle-view",
+      label: "Vehicle Partner View",
+      href: "/partner/vehicle",
+      iconName: "Car",
+      adminOnly: true,
+    },
+    {
+      id: "admin-styleguide",
+      label: "Genesis Style Guide",
+      href: "/admin/styleguide",
+      iconName: "Sparkles",
+    },
+  ],
+};
+
+/**
+ * Returns the complete array of allowed navigation items for a given role.
+ * Guarantees that every allowed option is present immediately without client clicks.
+ */
+export function getNavigationForRole(role: UserRole): NavItemConfig[] {
+  return ROLE_NAVIGATION_CONFIG[role] ?? [];
+}
+
+/**
+ * Returns allowed route paths for a given role.
+ */
+export function getAllowedRoutePathsForRole(role: UserRole): string[] {
+  const items = getNavigationForRole(role);
+  return items.map((i) => i.href.split("#")[0]);
+}
+
+/**
+ * Checks whether a given role is allowed to see and navigate to a target path.
+ */
+export function isNavigationAllowedForRole(role: UserRole, targetHref: string): boolean {
+  const cleanTarget = targetHref.split("#")[0].split("?")[0];
+
+  // Public items are always allowed
+  if (PUBLIC_NAV_ITEMS.some((p) => p.href === cleanTarget)) {
+    return true;
+  }
+
+  // Admin has access to all admin items
+  if (role === "ADMIN") {
+    return true;
+  }
+
+  // Website manager is blocked from admin-only routes
+  if (role === "WEBSITE_MANAGER") {
+    const adminOnlyPaths = [
+      "/admin/finance",
+      "/admin/statistics",
+      "/admin/settings",
+      "/admin/users",
+    ];
+    if (adminOnlyPaths.some((p) => cleanTarget.startsWith(p))) {
+      return false;
+    }
+  }
+
+  const allowedPaths = getAllowedRoutePathsForRole(role);
+  return allowedPaths.some((p) => cleanTarget === p || cleanTarget.startsWith(p + "/"));
+}

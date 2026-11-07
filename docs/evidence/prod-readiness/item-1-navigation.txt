@@ -1,0 +1,325 @@
+=== PEARLIANS PRODUCTION READINESS EVIDENCE: ITEM 1 (PR-G1, PR-G3, OI-A, DEAD LINKS) ===
+Date: 2026-11-07T16:25:24.980Z
+Branch: prod-readiness/phase-3
+
+--------------------------------------------------------------------------------
+COMMAND: npm run typecheck
+DESCRIPTION: TypeScript Strict Typecheck
+START: 2026-11-07T16:25:24.980Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 typecheck
+> tsc --noEmit
+
+
+--------------------------------------------------------------------------------
+COMMAND: npm run lint
+DESCRIPTION: ESLint Zero Warnings
+START: 2026-11-07T16:25:28.977Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 lint
+> eslint . --max-warnings 0
+
+
+--------------------------------------------------------------------------------
+COMMAND: npx vitest run tests/unit/navigation_and_progressive_enhancement.test.ts
+DESCRIPTION: Item 1 Navigation & OI-A Dedicated Vitest Suite
+START: 2026-11-07T16:25:35.969Z
+EXIT CODE: 0
+OUTPUT:
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+ [32m✓[39m tests/unit/navigation_and_progressive_enhancement.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 21:55:37
+[2m   Duration [22m 965ms[2m (import 58%, transform 30%, worker 6%, tests 5%)[22m
+
+
+--------------------------------------------------------------------------------
+COMMAND: npm test
+DESCRIPTION: Full Unit Test Suite (23 test files)
+START: 2026-11-07T16:25:38.963Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
+[22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=22.091ms | 30s Cache Hit (N=1000): avg=0.02455ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
+
+ [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 255[2mms[22m[39m
+ [32m✓[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 145[2mms[22m[39m
+[90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
+[22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
+
+ [32m✓[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 767[2mms[22m[39m
+ [32m✓[39m tests/unit/auth_and_security.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 96[2mms[22m[39m
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
+
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-health-inspect-token","x-nf-client-connection-ip"]
+
+ [32m✓[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 165[2mms[22m[39m
+ [32m✓[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32m✓[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 140[2mms[22m[39m
+ [32m✓[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
+[22m[39m
+⏳ [CHECK] Lint...
+✅ [PASS] Lint
+
+⏳ [CHECK] Unit Tests...
+
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
+[22m[39m
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: STAGING)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: STAGING)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+✅ [PASS] Target environment: STAGING
+✅ [PASS] Git branch verified: main
+✅ [PASS] Working tree clean.
+✅ [PASS] NETLIFY_SITE_ID verified: stg-test-site-01
+✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-07T16:25:44.309Z
+
+⏳ [CHECK] ESLint (max-warnings=0)...
+✅ [PASS] ESLint (max-warnings=0)
+
+⏳ [CHECK] TypeScript strict typecheck...
+✅ [PASS] TypeScript strict typecheck
+
+⏳ [CHECK] Vitest unit test suite...
+✅ [PASS] Vitest unit test suite
+
+⏳ [CHECK] Database schema and trigger tests...
+✅ [PASS] Database schema and trigger tests
+
+⏳ [CHECK] Next.js production build...
+✅ [PASS] Next.js production build
+
+🎉 ==================================================
+   ALL QUALITY GATES PASSED! READY FOR STAGING DEPLOY.
+==================================================
+
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+✅ [PASS] Target environment: PRODUCTION
+✅ [PASS] Git branch verified: main
+✅ [PASS] Working tree clean.
+✅ [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
+✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-07T16:25:44.310Z
+
+⏳ [CHECK] ESLint (max-warnings=0)...
+✅ [PASS] ESLint (max-warnings=0)
+
+⏳ [CHECK] TypeScript strict typecheck...
+✅ [PASS] TypeScript strict typecheck
+
+⏳ [CHECK] Vitest unit test suite...
+✅ [PASS] Vitest unit test suite
+
+⏳ [CHECK] Database schema and trigger tests...
+✅ [PASS] Database schema and trigger tests
+
+⏳ [CHECK] Next.js production build...
+✅ [PASS] Next.js production build
+
+🎉 ==================================================
+   ALL QUALITY GATES PASSED! READY FOR PRODUCTION DEPLOY.
+==================================================
+
+
+ [32m✓[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/server/env.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/navigation_and_progressive_enhancement.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m179 passed[39m[22m[90m (179)[39m
+[2m   Start at [22m 21:55:40
+[2m   Duration [22m 6.10s[2m (import 64%, tests 25%, worker 7%, transform 4%)[22m
+
+[2m    Isolate [22m [33m23 workers spawned[39m[2m · ~407ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~2.71s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+--------------------------------------------------------------------------------
+COMMAND: npm run test:db
+DESCRIPTION: PostgreSQL Database Schema & Trigger Suite
+START: 2026-11-07T16:25:46.219Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 test:db
+> vitest run supabase/tests
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+ [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
+[22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
+
+ [32m✓[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 394[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 21:55:47
+[2m   Duration [22m 1.46s[2m (tests 63%, import 25%, worker 6%, transform 5%)[22m
+
+
+--------------------------------------------------------------------------------
+COMMAND: npm run build
+DESCRIPTION: Next.js Production Build (All 35 routes)
+START: 2026-11-07T16:25:48.910Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 8.7s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/35) ...
+   Generating static pages (8/35) 
+   Generating static pages (17/35) 
+   Generating static pages (26/35) 
+ ✓ Generating static pages (35/35)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    3.11 kB         112 kB
+├ ○ /_not-found                            164 B         103 kB
+├ ○ /account                             4.24 kB         118 kB
+├ ƒ /account/tours/[id]                   8.8 kB         118 kB
+├ ƒ /account/tours/[id]/feedback         3.26 kB         241 kB
+├ ○ /admin                               3.88 kB         118 kB
+├ ○ /admin/catalog/destinations             1 kB         115 kB
+├ ○ /admin/catalog/vehicles              4.97 kB         119 kB
+├ ○ /admin/finance                       3.82 kB         118 kB
+├ ○ /admin/influencers                    3.1 kB         117 kB
+├ ○ /admin/railway                       3.29 kB         117 kB
+├ ○ /admin/settings/cancellation-policy  3.49 kB         117 kB
+├ ○ /admin/statistics                     2.8 kB         117 kB
+├ ○ /admin/styleguide                    4.31 kB         118 kB
+├ ƒ /api/account/manifest                  164 B         103 kB
+├ ƒ /api/admin/alerts                      164 B         103 kB
+├ ƒ /api/auth/bootstrap                    164 B         103 kB
+├ ƒ /api/auth/mfa                          164 B         103 kB
+├ ƒ /api/auth/session                      164 B         103 kB
+├ ƒ /api/checkout                          164 B         103 kB
+├ ƒ /api/health                            164 B         103 kB
+├ ƒ /api/vehicles                          164 B         103 kB
+├ ƒ /api/webhooks/payhere                  164 B         103 kB
+├ ○ /auth/sign-in                         5.7 kB         112 kB
+├ ○ /auth/sign-up                        5.65 kB         112 kB
+├ ○ /checkout                            7.22 kB         117 kB
+├ ○ /gallery                             6.49 kB         116 kB
+├ ○ /influencer                          3.62 kB         117 kB
+├ ○ /packages                            5.68 kB         119 kB
+├ ○ /partner/hotel                       5.64 kB         119 kB
+├ ○ /partner/vehicle                     8.42 kB         122 kB
+├ ƒ /places/[slug]                       7.96 kB         117 kB
+├ ○ /plan                                39.8 kB         157 kB
+├ ○ /policies                            4.14 kB         114 kB
+├ ƒ /r/[code]                              164 B         103 kB
+├ ○ /robots.txt                            164 B         103 kB
+├ ○ /sitemap.xml                           164 B         103 kB
+└ ƒ /verify/[ref]                        9.12 kB         247 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-dc3ddf72a1dc71a7.js      46.6 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js  54.2 kB
+  └ other shared chunks (total)          1.99 kB
+
+
+ƒ Middleware                             37.6 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+--------------------------------------------------------------------------------
+COMMAND: npm run test:e2e
+DESCRIPTION: Playwright E2E Test Suite (Mobile Chrome + Desktop Chrome)
+START: 2026-11-07T16:26:25.730Z
+EXIT CODE: 0
+OUTPUT:
+
+> pearlians@0.1.0 test:e2e
+> playwright test
+
+
+Running 12 tests using 1 worker
+
+  ok  1 [Mobile Chrome] › tests\e2e\journey.spec.ts:4:7 › Pearlians Core User Journeys & Production Readiness › 1. Home page loads with brand motifs, headings, and primary navigation (746ms)
+  ok  2 [Mobile Chrome] › tests\e2e\journey.spec.ts:20:7 › Pearlians Core User Journeys & Production Readiness › 2. Curated packages page allows filtering and launching builder (1.3s)
+  ok  3 [Mobile Chrome] › tests\e2e\journey.spec.ts:41:7 › Pearlians Core User Journeys & Production Readiness › 3. 5-Step Journey Builder calculates pricing and steps through to Review (1.1s)
+  -   4 [Mobile Chrome] › tests\e2e\journey.spec.ts:76:7 › Pearlians Core User Journeys & Production Readiness › 4. Checkout page validates consent, calculates totals, and books soft hold
+  ok  5 [Mobile Chrome] › tests\e2e\journey.spec.ts:136:7 › Pearlians Core User Journeys & Production Readiness › 5. Policies page displays dynamic cancellation tiers and privacy disclosures (620ms)
+  ok  6 [Mobile Chrome] › tests\e2e\journey.spec.ts:153:7 › Pearlians Core User Journeys & Production Readiness › 6. Voucher verification displays cryptographic RBAC masking (1.1s)
+  ok  7 [Desktop Chrome] › tests\e2e\journey.spec.ts:4:7 › Pearlians Core User Journeys & Production Readiness › 1. Home page loads with brand motifs, headings, and primary navigation (997ms)
+  ok  8 [Desktop Chrome] › tests\e2e\journey.spec.ts:20:7 › Pearlians Core User Journeys & Production Readiness › 2. Curated packages page allows filtering and launching builder (1.3s)
+  ok  9 [Desktop Chrome] › tests\e2e\journey.spec.ts:41:7 › Pearlians Core User Journeys & Production Readiness › 3. 5-Step Journey Builder calculates pricing and steps through to Review (1.1s)
+  -  10 [Desktop Chrome] › tests\e2e\journey.spec.ts:76:7 › Pearlians Core User Journeys & Production Readiness › 4. Checkout page validates consent, calculates totals, and books soft hold
+  ok 11 [Desktop Chrome] › tests\e2e\journey.spec.ts:136:7 › Pearlians Core User Journeys & Production Readiness › 5. Policies page displays dynamic cancellation tiers and privacy disclosures (607ms)
+  ok 12 [Desktop Chrome] › tests\e2e\journey.spec.ts:153:7 › Pearlians Core User Journeys & Production Readiness › 6. Voucher verification displays cryptographic RBAC masking (999ms)
+
+  2 skipped
+  10 passed (54.6s)
+

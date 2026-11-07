@@ -1,91 +1,14 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useBuilderStore } from "@/lib/builder/store";
 import { calculateTourPricing } from "@/lib/pricing";
 import { Sparkles, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
-
-interface CuratedPackage {
-  id: string;
-  title: string;
-  days: number;
-  nights: number;
-  category: "HERITAGE" | "WILDLIFE" | "COASTAL" | "CLASSIC";
-  description: string;
-  destinations: { id: string; name: string; routeOrderIndex: number; lat: number; lng: number }[];
-  highlights: string[];
-}
-
-const CURATED_PACKAGES: CuratedPackage[] = [
-  {
-    id: "pkg-cultural-triangle",
-    title: "7-Day Cultural Triangle & Hill Country",
-    days: 7,
-    nights: 6,
-    category: "HERITAGE",
-    description:
-      "Ascend the iconic Sigiriya Rock Citadel, explore the Sacred Temple of the Tooth in Kandy, and wind through misty Nuwara Eliya tea hills.",
-    destinations: [
-      { id: "dest-1", name: "Negombo & BIA", routeOrderIndex: 10, lat: 7.1801, lng: 79.8841 },
-      { id: "dest-2", name: "Sigiriya", routeOrderIndex: 20, lat: 7.957, lng: 80.7603 },
-      { id: "dest-3", name: "Kandy", routeOrderIndex: 40, lat: 7.2906, lng: 80.6337 },
-      { id: "dest-4", name: "Nuwara Eliya & Ella", routeOrderIndex: 50, lat: 6.9497, lng: 80.7891 },
-    ],
-    highlights: [
-      "Sigiriya Fortress Sunrise",
-      "Kandy Temple of the Tooth",
-      "Scenic Hill Country Train",
-      "Pure Ceylon Tea Factory Tasting",
-    ],
-  },
-  {
-    id: "pkg-wildlife-coast",
-    title: "10-Day Wildlife Safari & Southern Coast",
-    days: 10,
-    nights: 9,
-    category: "WILDLIFE",
-    description:
-      "Venture deep into Yala National Park for leopard tracking, ride the scenic mountain train, and unwind inside historic Galle Fort by the Indian Ocean.",
-    destinations: [
-      { id: "dest-1", name: "Negombo & BIA", routeOrderIndex: 10, lat: 7.1801, lng: 79.8841 },
-      { id: "dest-3", name: "Kandy", routeOrderIndex: 40, lat: 7.2906, lng: 80.6337 },
-      { id: "dest-4", name: "Nuwara Eliya & Ella", routeOrderIndex: 50, lat: 6.9497, lng: 80.7891 },
-      { id: "dest-5", name: "Yala National Park", routeOrderIndex: 70, lat: 6.3725, lng: 81.4074 },
-      { id: "dest-6", name: "Galle Fort", routeOrderIndex: 90, lat: 6.0535, lng: 80.221 },
-    ],
-    highlights: [
-      "Yala Leopard & Elephant Safari",
-      "Ella Nine Arch Bridge",
-      "Dutch Galle Fort Ramparts Walk",
-      "Mirissa Coastal Whales",
-    ],
-  },
-  {
-    id: "pkg-heritage-classic",
-    title: "5-Day Highlights of Sri Lanka",
-    days: 5,
-    nights: 4,
-    category: "CLASSIC",
-    description:
-      "The quintessential first-timer circuit connecting ancient royal kingdoms, cultural capitals, and pristine mountain valleys.",
-    destinations: [
-      { id: "dest-1", name: "Negombo & BIA", routeOrderIndex: 10, lat: 7.1801, lng: 79.8841 },
-      { id: "dest-2", name: "Sigiriya", routeOrderIndex: 20, lat: 7.957, lng: 80.7603 },
-      { id: "dest-3", name: "Kandy", routeOrderIndex: 40, lat: 7.2906, lng: 80.6337 },
-    ],
-    highlights: [
-      "Dambulla Royal Cave Temple",
-      "Sigiriya Lion Rock",
-      "Royal Botanical Gardens Peradeniya",
-      "Cultural Dance Performance",
-    ],
-  },
-];
+import { CURATED_PACKAGES, CuratedPackage } from "@/lib/packages/data";
 
 export default function PackagesPage() {
-  const router = useRouter();
   const store = useBuilderStore();
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
@@ -136,7 +59,6 @@ export default function PackagesPage() {
     pkg.destinations.forEach((d) => {
       store.addStop(d);
     });
-    router.push("/plan");
   };
 
   return (
@@ -164,16 +86,16 @@ export default function PackagesPage() {
             { id: "ALL", label: "All Circuits" },
             { id: "HERITAGE", label: "Cultural Heritage" },
             { id: "WILDLIFE", label: "Wildlife & Safari" },
-            { id: "CLASSIC", label: "Classic First-Timer" },
+            { id: "CLASSIC", label: "Classic Highlights" },
           ].map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all min-h-[44px] ${
                 selectedCategory === cat.id
                   ? "bg-ocean text-white shadow-sm"
-                  : "bg-surface border border-muted/25 text-muted hover:text-ink"
+                  : "bg-surface border border-muted/20 text-muted hover:text-ink"
               }`}
             >
               {cat.label}
@@ -181,10 +103,11 @@ export default function PackagesPage() {
           ))}
         </div>
 
-        {/* Package Cards Grid */}
+        {/* Package Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {filtered.map((pkg) => {
-            const livePrice = packagePrices[pkg.id] || 840;
+            const livePrice = packagePrices[pkg.id] || 0;
+
             return (
               <div
                 key={pkg.id}
@@ -236,14 +159,15 @@ export default function PackagesPage() {
                     </span>
                   </div>
 
-                  <button
-                    type="button"
+                  {/* Progressive Enhancement Real Link for Customize (OI-A) */}
+                  <Link
+                    href={`/plan?package=${pkg.id}`}
                     onClick={() => handleCustomize(pkg)}
-                    className="px-4 py-2.5 rounded-full bg-ocean text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
+                    className="px-4 py-2.5 rounded-full bg-ocean text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm min-h-[44px]"
                   >
                     <span>Customize</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             );

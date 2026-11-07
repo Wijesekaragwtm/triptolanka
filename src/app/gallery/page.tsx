@@ -137,7 +137,7 @@ export default function GalleryPage() {
               key={cat.id}
               type="button"
               onClick={() => setFilter(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all min-h-[44px] ${
                 filter === cat.id
                   ? "bg-ocean text-white shadow-sm"
                   : "bg-surface border border-muted/25 text-muted hover:text-ink"
@@ -196,33 +196,28 @@ export default function GalleryPage() {
                 <div className="p-6 border-t border-muted/15 bg-pearl/40 flex items-center justify-between">
                   <Link
                     href={`/places/${place.slug}`}
-                    className="text-xs font-semibold text-ink hover:text-ocean underline flex items-center gap-1"
+                    className="text-xs font-semibold text-ink hover:text-ocean underline flex items-center gap-1 min-h-[44px]"
                   >
                     <span>Read Guide</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
 
-                  <button
-                    type="button"
-                    onClick={() => handleAddToTour(place)}
-                    className={`px-4 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm ${
-                      isAlreadyAdded
-                        ? "bg-success/15 text-success border border-success/30 cursor-default"
-                        : "bg-ocean text-white hover:opacity-90"
-                    }`}
-                  >
-                    {isAlreadyAdded ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>In Your Tour</span>
-                      </>
-                    ) : (
-                      <>
-                        <Compass className="w-3.5 h-3.5" />
-                        <span>Add to Tour</span>
-                      </>
-                    )}
-                  </button>
+                  {/* Progressive Enhancement Real Link for Add to Tour (OI-A) */}
+                  {isAlreadyAdded ? (
+                    <span className="px-4 py-2 rounded-full text-xs font-semibold bg-success/15 text-success border border-success/30 flex items-center gap-1.5 min-h-[44px]">
+                      <Check className="w-3.5 h-3.5" />
+                      <span>In Your Tour</span>
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/plan?addDestination=${place.destinationStop.id}`}
+                      onClick={() => handleAddToTour(place)}
+                      className="px-4 py-2 rounded-full text-xs font-semibold bg-ocean text-white hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm min-h-[44px]"
+                    >
+                      <Compass className="w-3.5 h-3.5" />
+                      <span>Add to Tour</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             );

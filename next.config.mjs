@@ -8,7 +8,6 @@ if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     if (supabaseUrl.protocol === "https:" && supabaseUrl.hostname.endsWith(".supabase.co") && !supabaseUrl.hostname.startsWith("*")) {
       supabaseRemotePatterns.push({
         protocol: "https",
-        hostname: supabaseUrl.hostname,
         pathname: "/storage/v1/object/public/**",
       });
     }
@@ -57,6 +56,15 @@ const nextConfig = {
         pathname: "/**",
       },
     ],
+  },
+  async redirects() {
+    return [
+      {
+        source: "/builder",
+        destination: "/plan",
+        permanent: true,
+      },
+    ];
   },
 };
 

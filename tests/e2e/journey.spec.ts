@@ -29,8 +29,8 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
     await expect(page.getByText("7-Day Cultural Triangle & Hill Country")).toBeVisible();
     await expect(page.getByText("10-Day Wildlife Safari & Southern Coast")).toBeVisible();
 
-    // Click customize on the first package
-    const customizeButtons = page.getByRole("button", { name: /^Customize/i });
+    // Click customize on the first package (real link anchor per OI-A)
+    const customizeButtons = page.getByRole("link", { name: /^Customize/i });
     await customizeButtons.first().click();
 
     // Verify redirected to planner

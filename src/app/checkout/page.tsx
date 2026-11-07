@@ -40,6 +40,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<"CARD" | "WIRE" | "SPLIT">("CARD");
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [confirmedRef, setConfirmedRef] = useState("PEARL-2026-LK72");
   const [confirmedInvoice, setConfirmedInvoice] = useState<string | null>(null);
@@ -47,6 +48,7 @@ export default function CheckoutPage() {
   const [guestCheckoutToken, setGuestCheckoutToken] = useState<string | null>(null);
 
   useEffect(() => {
+    setIsHydrated(true);
     fetch("/api/checkout", { method: "GET" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -521,7 +523,7 @@ export default function CheckoutPage() {
           </div>
         </section>
 
-        {/* Consent Checkbox & Pay Action */}
+        {/* Consent Checkbox & Pay Action (OI-A Progressive Enhancement) */}
         <section className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
           <label className="flex items-start gap-3 cursor-pointer text-xs text-muted select-none">
             <input
@@ -549,13 +551,15 @@ export default function CheckoutPage() {
 
           <button
             type="button"
-            disabled={!consentAccepted || isProcessing}
+            disabled={!isHydrated || !consentAccepted || isProcessing}
             onClick={handlePay}
             className="w-full py-3.5 rounded-full bg-ocean text-pearl dark:text-ink font-semibold text-base shadow-md hover:opacity-95 disabled:opacity-40 transition-all flex items-center justify-center gap-2"
           >
             <ShieldCheck className="w-5 h-5" />
             <span>
-              {isProcessing
+              {!isHydrated
+                ? "Initializing Secure Payment Gateway..."
+                : isProcessing
                 ? "Recomputing Server Totals & Locking Inventory..."
                 : `Pay ${formatMoney(convertedDueNow, activeCurrency, "en-US", fx.decimals)} Now ($${pricing.amountDueNow.toLocaleString()} USD)`}
             </span>

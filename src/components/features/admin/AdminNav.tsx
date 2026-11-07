@@ -4,16 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import {
-  Compass,
-  DollarSign,
-  Train,
-  Sliders,
-  LogOut,
-  Building2,
-  Car,
-  Sparkles,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
+import { UserRole } from "@/lib/auth/session";
+import { getNavigationForRole } from "@/config/navigation";
+import { renderNavIconByName } from "@/components/layout/DashboardShell";
 
 interface AdminNavProps {
   role: "ADMIN" | "WEBSITE_MANAGER";
@@ -22,28 +16,16 @@ interface AdminNavProps {
 
 export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
   const router = useRouter();
-  const isAdmin = role === "ADMIN";
 
-  const navItems = [
-    { label: "Overview", href: "/admin", icon: Compass, show: true },
-    { label: "Style Guide", href: "/admin/styleguide", icon: Sparkles, show: true },
-    { label: "Destinations", href: "/admin/catalog/destinations", icon: Building2, show: true },
-    { label: "Vehicle Fleet & Seats", href: "/admin/catalog/vehicles", icon: Car, show: true },
-    { label: "Railway Queue", href: "/admin/railway", icon: Train, show: true },
-    {
-      label: "Cancellation Policy",
-      href: "/admin/settings/cancellation-policy",
-      icon: Sliders,
-      show: isAdmin,
-    },
-    { label: "Finance & Payouts", href: "/admin/finance", icon: DollarSign, show: isAdmin },
-    { label: "Hotel Partner View", href: "/partner/hotel", icon: Building2, show: isAdmin },
-    { label: "Vehicle Partner View", href: "/partner/vehicle", icon: Car, show: isAdmin },
-  ];
+  // Central role-based navigation config (PR-G1, PR-G3)
+  const navItems = getNavigationForRole(role as UserRole);
 
   const handleSignOut = async () => {
-    await fetch("/api/auth/session", { method: "DELETE" });
-    router.push("/auth/sign-in");
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } finally {
+      router.push("/auth/sign-in");
+    }
   };
 
   return (
@@ -61,26 +43,25 @@ export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
         </div>
 
         <nav aria-label="Admin navigation" className="space-y-1">
-          {navItems
-            .filter((item) => item.show)
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.label;
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-ocean text-white shadow-sm font-semibold"
-                      : "text-muted hover:bg-pearl hover:text-ink"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 text-ocean" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+          {navItems.map((item) => {
+            const isActive = activeTab === item.label;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all min-h-[44px] ${
+                  isActive
+                    ? "bg-ocean text-white shadow-sm font-semibold"
+                    : "text-muted hover:bg-pearl hover:text-ink"
+                }`}
+              >
+                <span className={isActive ? "text-white" : "text-ocean"}>
+                  {renderNavIconByName(item.iconName)}
+                </span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
 
@@ -88,7 +69,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
         <button
           type="button"
           onClick={handleSignOut}
-          className="flex items-center gap-3 text-sm text-muted hover:text-danger transition-all w-full text-left"
+          className="flex items-center gap-3 text-sm text-muted hover:text-danger transition-all w-full text-left py-2 min-h-[44px]"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign Out</span>
