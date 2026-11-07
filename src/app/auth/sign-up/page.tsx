@@ -18,7 +18,7 @@ import {
   Phone,
 } from "lucide-react";
 
-type AccountType = "TRAVELER" | "HOTEL_PARTNER" | "VEHICLE_PARTNER" | "INFLUENCER";
+type AccountType = "CUSTOMER" | "HOTEL_PARTNER" | "VEHICLE_PARTNER" | "INFLUENCER";
 
 interface AccountOption {
   type: AccountType;
@@ -30,7 +30,7 @@ interface AccountOption {
 
 const ACCOUNT_OPTIONS: AccountOption[] = [
   {
-    type: "TRAVELER",
+    type: "CUSTOMER",
     title: "Traveler / Guest",
     subtitle: "Custom-build bespoke multi-stop Sri Lanka tours with instant guaranteed pricing.",
     badge: "Instant Access",
@@ -60,7 +60,7 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
 ];
 
 export default function SignUpPage() {
-  const [selectedType, setSelectedType] = useState<AccountType>("TRAVELER");
+  const [selectedType, setSelectedType] = useState<AccountType>("CUSTOMER");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

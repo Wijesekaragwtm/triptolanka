@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { encryptPii } from "@/lib/security/crypto";
 import { createVoucherSignature } from "@/lib/voucher/qr-voucher";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
+import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
 const ManifestSubmissionSchema = z.object({
   bookingRef: z.string().min(3).max(64),
@@ -34,7 +36,7 @@ function getServerPiiKey(): string {
     ) {
       throw new Error("FATAL SECURITY VIOLATION (SEC-07): Missing PII_ENCRYPTION_KEY.");
     }
-    return "dev_pii_encryption_key_32bytes_long!";
+    return process.env.DEV_PII_ENCRYPTION_KEY || "dev-only-ephemeral-pii-key-000000";
   }
   return key;
 }
@@ -48,7 +50,7 @@ function getServerVoucherSecret(): string {
     ) {
       throw new Error("FATAL SECURITY VIOLATION (SEC-07): Missing QR_HMAC_SECRET_V1.");
     }
-    return "dev_qr_hmac_secret_v1_32bytes_long!";
+    return process.env.DEV_QR_HMAC_SECRET || "dev-only-ephemeral-qr-secret-0000";
   }
   return secret;
 }
@@ -74,6 +76,33 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(token);
+  if (!session) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication required to submit passport manifests." },
+      { status: 401 }
+    );
+  }
+
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid) {
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE", message: "Authentication database is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    const res = NextResponse.json(
+      {
+        error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED",
+        message: "User session is invalid or revoked.",
+      },
+      { status: activeCheck.httpStatus || 401 }
+    );
+    res.cookies.delete(SESSION_COOKIE_NAME);
+    return res;
+  }
   let body: unknown;
   try {
     body = await request.json();

@@ -17,6 +17,9 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     PAYHERE_MERCHANT_ID: "1211149",
     PAYHERE_MERCHANT_SECRET: "payhere-secret-key-value",
     PAYHERE_MODE: "live",
+    ADMIN_ALERT_EMAIL: "alerts@pearlians.com",
+    RESEND_API_KEY: "re_mock_test_key_12345",
+    EMAIL_FROM: "concierge@pearlians.com",
   };
 
   beforeEach(() => {
@@ -58,6 +61,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
       "SESSION_HMAC_SECRET",
       "PAYHERE_MERCHANT_ID",
       "PAYHERE_MERCHANT_SECRET",
+      "ADMIN_ALERT_EMAIL",
     ] as const;
 
     for (const missingKey of requiredKeys) {
@@ -65,6 +69,22 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
       delete envCopy[missingKey];
       expect(() => validateEnv(envCopy)).toThrowError(new RegExp(missingKey));
     }
+  });
+
+  it("throws FATAL error in production when PAYHERE_MODE is omitted or invalid (PAY-01)", () => {
+    const envCopy: NodeJS.ProcessEnv = { ...validProductionEnv };
+    delete envCopy.PAYHERE_MODE;
+    expect(() => validateEnv(envCopy)).toThrowError(/PAYHERE_MODE must be set explicitly/);
+  });
+
+  it("throws FATAL error in production when RESEND_API_KEY or EMAIL_FROM is missing with live payments (SYS-11)", () => {
+    const noResend: NodeJS.ProcessEnv = { ...validProductionEnv };
+    delete noResend.RESEND_API_KEY;
+    expect(() => validateEnv(noResend)).toThrowError(/RESEND_API_KEY is required/);
+
+    const noEmailFrom: NodeJS.ProcessEnv = { ...validProductionEnv };
+    delete noEmailFrom.EMAIL_FROM;
+    expect(() => validateEnv(noEmailFrom)).toThrowError(/EMAIL_FROM is required/);
   });
 
   it("throws FATAL error in production when FEATURE_STRIPE_ENABLED is true without Stripe secrets", () => {
@@ -83,5 +103,6 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(env.NODE_ENV).toBe("production");
     expect(env.ENABLE_LOCAL_PERSISTENCE_FALLBACK).toBe(false);
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://exampleproject.supabase.co");
+    expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@pearlians.com");
   });
 });

@@ -79,10 +79,20 @@ export const mockEmailAdapter = new ConsoleMockEmailAdapter();
 
 export function getEmailAdapter(): EmailAdapter {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "Pearlians Concierge <concierge@pearlians.com>";
+  const from = process.env.EMAIL_FROM;
   if (apiKey && apiKey.trim().length > 0) {
-    return new ResendEmailAdapter(apiKey, from);
+    return new ResendEmailAdapter(apiKey, from || "Pearlians <noreply@pearlians.com>");
   }
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE !== "phase-production-build"
+  ) {
+    throw new Error(
+      "FATAL SECURITY VIOLATION (SYS-11): Mock email adapter is strictly forbidden in production. Configure RESEND_API_KEY."
+    );
+  }
+
   return mockEmailAdapter;
 }
 
@@ -127,7 +137,7 @@ export async function sendAdminMismatchAlertEmail(params: {
   const safeReason = escapeHtml(params.reason);
   const safeDetails = escapeHtml(params.details);
 
-  const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "ops@pearlians.com";
+  const adminEmail = process.env.ADMIN_ALERT_EMAIL || process.env.ADMIN_BOOTSTRAP_EMAIL || "ops@pearlians.com";
   const subject = `[URGENT SECURITY ALERT] Payment Mismatch Detected: ${safeOrderId}`;
   const html = `
     <div style="font-family: sans-serif; color: #0F2329; max-width: 600px; margin: 0 auto; border: 1px solid #E11D48; border-radius: 8px; padding: 20px;">
@@ -151,5 +161,3 @@ export async function sendAdminMismatchAlertEmail(params: {
     text,
   });
 }
-
-

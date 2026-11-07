@@ -30,6 +30,8 @@ export default function AdminOverviewPage() {
       timestamp: string;
     }>
   >([]);
+  const [resolvingId, setResolvingId] = React.useState<string | null>(null);
+  const [reasonInput, setReasonInput] = React.useState<string>("");
 
   React.useEffect(() => {
     fetch("/api/admin/alerts")
@@ -41,6 +43,39 @@ export default function AdminOverviewPage() {
       })
       .catch(() => {});
   }, []);
+
+  const handleResolveAlert = async (
+    alertId: string,
+    action: "CONFIRM_MANUALLY" | "REFUND" | "DISMISS"
+  ) => {
+    if (!reasonInput || reasonInput.trim().length < 3) {
+      alert("A valid resolution reason (at least 3 characters) is required for forensic audit logging.");
+      return;
+    }
+
+    try {
+      const resp = await fetch("/api/admin/alerts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          alertId,
+          action,
+          reason: reasonInput.trim(),
+        }),
+      });
+
+      if (resp.ok) {
+        setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+        setResolvingId(null);
+        setReasonInput("");
+      } else {
+        const data = await resp.json();
+        alert(`Failed to resolve alert: ${data.message || data.error}`);
+      }
+    } catch {
+      alert("Network error while resolving alert.");
+    }
+  };
 
   const navItems = [
     { label: "Overview", href: "/admin", icon: <Compass className="w-4 h-4" /> },
@@ -78,22 +113,70 @@ export default function AdminOverviewPage() {
                 Urgent: {alerts.length} Payment Mismatch Alert{alerts.length > 1 ? "s" : ""} Requiring Operational Review
               </h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {alerts.map((alert) => (
                 <div
                   key={alert.id}
-                  className="p-3.5 rounded-2xl bg-surface/90 border border-rose-500/20 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm"
+                  className="p-3.5 rounded-2xl bg-surface/90 border border-rose-500/20 text-xs flex flex-col gap-2 shadow-sm"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-ink">{alert.orderId}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold text-[10px]">
-                      {alert.reason}
-                    </span>
-                    <span className="text-muted">{alert.details}</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-ink">{alert.orderId}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold text-[10px]">
+                        {alert.reason}
+                      </span>
+                      <span className="text-muted">{alert.details}</span>
+                    </div>
+                    {resolvingId !== alert.id && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-muted whitespace-nowrap">
+                          {new Date(alert.timestamp).toLocaleTimeString()}
+                        </span>
+                        <button
+                          onClick={() => { setResolvingId(alert.id); setReasonInput(""); }}
+                          className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold text-xs hover:bg-rose-500/30 transition-colors"
+                        >
+                          Resolve
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <span className="text-[11px] text-muted whitespace-nowrap">
-                    {new Date(alert.timestamp).toLocaleTimeString()}
-                  </span>
+
+                  {resolvingId === alert.id && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-rose-500/20">
+                      <input
+                        type="text"
+                        placeholder="Enter forensic resolution reason (e.g. Verified wire transfer receipt #8812)..."
+                        value={reasonInput}
+                        onChange={(e) => setReasonInput(e.target.value)}
+                        className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-surface border border-muted/30 text-xs text-ink"
+                      />
+                      <button
+                        onClick={() => handleResolveAlert(alert.id, "CONFIRM_MANUALLY")}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-medium text-xs hover:bg-emerald-700"
+                      >
+                        Confirm Manually
+                      </button>
+                      <button
+                        onClick={() => handleResolveAlert(alert.id, "REFUND")}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white font-medium text-xs hover:bg-amber-700"
+                      >
+                        Refund
+                      </button>
+                      <button
+                        onClick={() => handleResolveAlert(alert.id, "DISMISS")}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white font-medium text-xs hover:bg-rose-700"
+                      >
+                        Dismiss
+                      </button>
+                      <button
+                        onClick={() => { setResolvingId(null); setReasonInput(""); }}
+                        className="px-2 py-1.5 rounded-lg bg-muted/20 text-muted text-xs hover:bg-muted/30"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

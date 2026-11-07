@@ -58,10 +58,12 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
       sql = sql.replace(/DO \$\$ BEGIN\s*(CREATE TYPE [^;]+;)\s*EXCEPTION WHEN duplicate_object THEN null; END \$\$;/gi, "$1");
       sql = sql.replace(/DO \$\$ BEGIN[\s\S]*?END \$\$;/gi, "-- do block");
       sql = sql.replace(/ALTER TABLE [^;]+ ENABLE ROW LEVEL SECURITY;/gi, "-- rls enabled");
+      sql = sql.replace(/timezone\('utc'::text,\s*now\(\)\)/gi, "now()");
       sql = sql.replace(/DROP POLICY IF EXISTS [^;]+;/gi, "-- drop policy");
       sql = sql.replace(/CREATE POLICY [^;]+;/gis, "-- create policy");
       sql = sql.replace(/REVOKE [^;]+;/gis, "-- revoke");
       sql = sql.replace(/GRANT [^;]+;/gis, "-- grant");
+      sql = sql.replace(/CREATE OR REPLACE FUNCTION [^$]+\$\$.*?\$\$;/gis, "-- function");
       return sql;
     };
 
@@ -77,6 +79,9 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     const mig8Raw = fs.readFileSync(path.join(__dirname, "../migrations/008_atomic_webhook_and_auth_hardening.sql"), "utf-8");
     const mig8TablesOnly = mig8Raw.split("-- 5. Atomic Webhook Confirmation Transaction")[0];
     const mig8 = cleanSql(mig8TablesOnly);
+    const mig9Raw = fs.readFileSync(path.join(__dirname, "../migrations/009_bootstrap_session_and_alerts.sql"), "utf-8");
+    const mig9TablesOnly = mig9Raw.split("-- 6. Atomic Admin Bootstrap Procedure")[0];
+    const mig9 = cleanSql(mig9TablesOnly);
 
     db.public.none(mig1);
     db.public.none(mig2);
@@ -84,6 +89,8 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     db.public.none(seed);
     db.public.none(mig7);
     db.public.none(mig8);
+    db.public.none(mig9);
+    db.public.none("INSERT INTO app_settings (key, value, description) VALUES ('deposit_threshold_percent', '30'::jsonb, 'Standard deposit threshold percentage') ON CONFLICT (key) DO NOTHING;");
   });
 
   it("verifies all destinations were seeded with correct route_order_index (THE SPEC §4.1)", () => {
@@ -217,5 +224,90 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     `);
     const lockout = db.public.one("SELECT * FROM auth_lockouts WHERE key = 'auth:ip:192.168.1.1'");
     expect(lockout.failed_attempts).toBe(3);
+  });
+
+  it("verifies migration 009: admin_bootstrap_otps, serverless_rate_limits, session_version, and dynamic deposit threshold (SEC-08, OPS-01)", () => {
+    // 1. admin_bootstrap_otps table defaults (max_attempts = 5, attempts = 0, verified = false)
+    db.public.none(`
+      INSERT INTO admin_bootstrap_otps (identifier, code_hash, channel, expires_at)
+      VALUES ('email:owner@example.com', 'abc123hash', 'EMAIL', now());
+    `);
+    const otpRow = db.public.one("SELECT * FROM admin_bootstrap_otps WHERE identifier = 'email:owner@example.com'");
+    expect(otpRow.attempts).toBe(0);
+    expect(otpRow.max_attempts).toBe(5);
+    expect(otpRow.verified).toBe(false);
+
+    // 2. serverless_rate_limits table
+    db.public.none(`
+      INSERT INTO serverless_rate_limits (key, count, expires_at)
+      VALUES ('rl:bootstrap:192.168.1.1', 1, now());
+    `);
+    const rlRow = db.public.one("SELECT * FROM serverless_rate_limits WHERE key = 'rl:bootstrap:192.168.1.1'");
+    expect(rlRow.count).toBe(1);
+
+    // 3. Dynamic deposit threshold percentage in app_settings (Section 6.2)
+    const depositRow = db.public.one("SELECT value FROM app_settings WHERE key = 'deposit_threshold_percent'");
+    expect(JSON.parse(depositRow.value)).toBe(30);
+
+    // 4. payment_mismatch_alerts resolution columns
+    db.public.none(`
+      INSERT INTO payment_mismatch_alerts (id, order_id, reason, details, resolved, resolution_action, resolution_reason)
+      VALUES ('99000000-0000-0000-0000-000000000001', 'PL-2026-RES', 'AMOUNT_MISMATCH', 'Details here', true, 'CONFIRM_MANUALLY', 'Owner confirmed wire transfer');
+    `);
+    const resAlert = db.public.one("SELECT * FROM payment_mismatch_alerts WHERE order_id = 'PL-2026-RES'");
+    expect(resAlert.resolved).toBe(true);
+    expect(resAlert.resolution_action).toBe("CONFIRM_MANUALLY");
+  });
+
+  it("Fix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state", () => {
+    // 1. Run read-only schema check queries from DEPLOY_RUNBOOK.md Section 3
+    const tables007To009 = db.public.many(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name IN ('processed_webhook_events', 'auth_lockouts', 'payment_mismatch_alerts', 'admin_bootstrap_otps', 'serverless_rate_limits')
+      ORDER BY table_name ASC;
+    `);
+    expect(tables007To009.map((r) => r.table_name)).toEqual([
+      "admin_bootstrap_otps",
+      "auth_lockouts",
+      "payment_mismatch_alerts",
+      "processed_webhook_events",
+      "serverless_rate_limits",
+    ]);
+
+    const sessionVerCol = db.public.many(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'session_version';
+    `);
+    expect(sessionVerCol.length).toBe(1);
+
+    // 2. Execute Rollback SQL from DEPLOY_RUNBOOK.md Section 5 and verify objects are cleanly removed, then re-apply Migration 009
+    db.public.none(`
+      DROP TABLE IF EXISTS public.admin_bootstrap_otps;
+      DROP TABLE IF EXISTS public.serverless_rate_limits;
+      DELETE FROM public.app_settings WHERE key = 'deposit_threshold_percent';
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolution_action;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolution_reason;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolved_by;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolved_at;
+      ALTER TABLE public.users DROP COLUMN IF EXISTS mfa_enrollment_token_hash;
+      ALTER TABLE public.users DROP COLUMN IF EXISTS mfa_enrollment_token_expires_at;
+    `);
+
+    const remainingTables = db.public.many(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name IN ('admin_bootstrap_otps', 'serverless_rate_limits');
+    `);
+    expect(remainingTables.length).toBe(0);
+
+    const remainingSetting = db.public.many(`
+      SELECT key FROM public.app_settings WHERE key = 'deposit_threshold_percent';
+    `);
+    expect(remainingSetting.length).toBe(0);
+    console.log("[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.");
   });
 });

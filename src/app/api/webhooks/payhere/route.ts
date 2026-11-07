@@ -10,6 +10,8 @@ import {
   logAdminMismatchAlert,
 } from "@/lib/payments/webhook-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
+import { evaluateDepositThresholdCents } from "@/lib/pricing";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
 
@@ -27,7 +29,7 @@ let invoiceSequence = 1;
 
 export async function POST(request: NextRequest) {
   // Rate limit incoming webhook calls per IP to protect serverless gateway (PERF-01)
-  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(`webhook:ip:${clientIp}`, 120, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -67,7 +69,9 @@ export async function POST(request: NextRequest) {
     (process.env.NODE_ENV !== "production" ? "1211149" : "");
   const merchantSecret =
     process.env.PAYHERE_MERCHANT_SECRET ||
-    (process.env.NODE_ENV !== "production" ? "sandbox_merchant_secret_dev_only" : "");
+    (process.env.NODE_ENV !== "production"
+      ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret"
+      : "");
 
   // 1. Constant-time signature verification on raw body parameters (SEC-06, PAY-02)
   // On invalid signature: Return 401 with NO database write beyond rate limiting
@@ -205,18 +209,24 @@ export async function POST(request: NextRequest) {
           payment.status = "CAPTURED";
         }
         if (booking) {
-          // Payment type handling per THE SPEC (Deposit, Balance, Split-Share):
-          const totalTourCents = Math.round((booking.pricing.finalTourTotal || expectedAmountCents / 100) * 100);
-          const depositThresholdCents = Math.ceil(totalTourCents * 0.3);
-          
-          const currentPaidCents = (booking as any).paidAmountCents || 0;
-          const newPaidCents = currentPaidCents + receivedCents;
-          (booking as any).paidAmountCents = newPaidCents;
+          // SPEC Section 6.2 (Deposit & Balance Settlement Rules) and Section 12 (Foreign Exchange Conversion)
+          // Computed strictly via src/lib/pricing.ts (evaluateDepositThresholdCents)
+          const thresholdEval = evaluateDepositThresholdCents({
+            finalTourTotalUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
+            depositThresholdPercent: 30,
+            receivedAmountCents: receivedCents,
+            paymentCurrency: payload.payhere_currency,
+            exchangeRateLocked: payment?.exchangeRateLocked,
+            contractAmountUsdCents: payment?.contractAmountUsdCents,
+            previousPaidUsdCents: (booking as any).paidAmountCents || 0,
+          });
+
+          (booking as any).paidAmountCents = thresholdEval.cumulativePaidUsdCents;
 
           if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
             // Already locked/confirmed: keep status, balance payment updates balance only
-          } else if (newPaidCents >= depositThresholdCents) {
-            // Deposit threshold (30%) satisfied -> lock booking
+          } else if (thresholdEval.meetsDepositThreshold) {
+            // Deposit threshold (30%) satisfied in contract currency -> lock booking
             booking.status = "PAID_LOCKED";
           } else {
             // Under deposit threshold (e.g. partial split-share) -> remains DRAFT

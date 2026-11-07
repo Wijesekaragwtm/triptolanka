@@ -68,7 +68,9 @@ export function createSignedPayHereSandboxFixture(
   currency = "USD",
   statusCode = "2",
   merchantId = process.env.PAYHERE_MERCHANT_ID || "1211149",
-  merchantSecret = process.env.PAYHERE_MERCHANT_SECRET || "sandbox_merchant_secret_dev_only"
+  merchantSecret =
+    process.env.PAYHERE_MERCHANT_SECRET ||
+    (process.env.NODE_ENV !== "production" ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret" : "")
 ): PayHereNotificationPayload {
   const payhereAmount = amount.toFixed(2);
   const secretHash = crypto

@@ -569,3 +569,63 @@ export function calculateTourPricing(
   };
 }
 
+/**
+ * Authoritative Deposit Threshold & Locked FX Settlement Helper (SPEC §6.2 & §12)
+ * Computes integer minor-unit (cents) threshold and converts foreign currency payment
+ * using the locked exchange rate at checkout without floating-point drift.
+ */
+export function evaluateDepositThresholdCents(params: {
+  finalTourTotalUsd: number;
+  depositThresholdPercent?: number;
+  receivedAmountCents: number;
+  paymentCurrency: string;
+  exchangeRateLocked?: number;
+  contractAmountUsdCents?: number;
+  previousPaidUsdCents?: number;
+}): {
+  totalTourUsdCents: number;
+  depositThresholdUsdCents: number;
+  paymentUsdCents: number;
+  cumulativePaidUsdCents: number;
+  meetsDepositThreshold: boolean;
+} {
+  const depositPct = params.depositThresholdPercent ?? 30;
+  const totalTourUsdCents = Math.round(params.finalTourTotalUsd * 100);
+  const depositThresholdUsdCents = Math.round(roundToWholeUsd(params.finalTourTotalUsd * (depositPct / 100)) * 100);
+
+  let paymentUsdCents = params.receivedAmountCents;
+  if (params.paymentCurrency !== "USD") {
+    if (params.exchangeRateLocked && params.exchangeRateLocked > 0) {
+      paymentUsdCents = Math.round(params.receivedAmountCents / params.exchangeRateLocked);
+    } else if (params.contractAmountUsdCents !== undefined) {
+      paymentUsdCents = params.contractAmountUsdCents;
+    }
+  } else if (params.contractAmountUsdCents !== undefined) {
+    paymentUsdCents = params.contractAmountUsdCents;
+  }
+
+  const cumulativePaidUsdCents = (params.previousPaidUsdCents || 0) + paymentUsdCents;
+  const meetsDepositThreshold = cumulativePaidUsdCents >= depositThresholdUsdCents;
+
+  return {
+    totalTourUsdCents,
+    depositThresholdUsdCents,
+    paymentUsdCents,
+    cumulativePaidUsdCents,
+    meetsDepositThreshold,
+  };
+}
+
+/**
+ * Converts a USD amount (dollars) into integer minor units (cents) in a target charge currency
+ * using the locked exchange rate (SPEC §12).
+ */
+export function computeChargeAmountCentsFromUsd(
+  usdAmount: number,
+  exchangeRateLocked = 1
+): number {
+  const usdCents = Math.round(usdAmount * 100);
+  return Math.round(usdCents * exchangeRateLocked);
+}
+
+

@@ -15,32 +15,30 @@ import {
 import {
   resolveUserFromDatabase,
   regenerateRecoveryCodesForUser,
+  validateActiveUserSession,
   DEV_SEEDED_USERS,
 } from "@/lib/auth/user-resolver";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
+import { otpManager } from "@/lib/security/otp-manager";
 
-// Dev storage for enrolled TOTP secrets and recovery hashes
-const enrolledMfaStore = new Map<
-  string,
-  { secret: string; recoveryCodeHashes: string[]; mfaEnabled: boolean }
->();
-
-const MfaEnrollVerifySchema = z.object({
+const MfaActionSchema = z.object({
+  action: z.enum(["VERIFY_ENROLLMENT_FACTOR", "COMPLETE_ENROLLMENT"]).optional(),
   email: z.string().email(),
   code: z.string().min(6).max(10),
-  secret: z.string().min(16).max(64),
-  recoveryCodeHashes: z.array(z.string()).min(1).max(16),
+  secret: z.string().min(16).max(64).optional(),
+  recoveryCodeHashes: z.array(z.string()).min(1).max(16).optional(),
+  enrollmentToken: z.string().optional(),
 });
 
 /**
  * GET /api/auth/mfa
- * Starts TOTP MFA enrollment: generates a Base32 secret, otpauth:// URI for QR code,
- * and 8 single-use recovery codes.
+ * Starts TOTP MFA enrollment: requires either an active staff session OR a valid 15-minute enrollmentToken
+ * proving pre-enrollment second factor verification.
  */
 export async function GET(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rateLimit = checkRateLimit(`mfa-enroll:${clientIp}`, 10, 60);
+  const clientIp = getClientIp(request);
+  const rateLimit = await checkRateLimitAsync(`mfa-enroll:${clientIp}`, 10, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
@@ -49,49 +47,82 @@ export async function GET(request: NextRequest) {
   }
 
   const email = request.nextUrl.searchParams.get("email") || "";
-  if (!email) {
-    return NextResponse.json({ error: "EMAIL_REQUIRED" }, { status: 400 });
+  const enrollmentToken = request.nextUrl.searchParams.get("enrollmentToken") || "";
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+
+  let authorizedEmail = "";
+  if (sessionToken) {
+    const session = await verifySessionToken(sessionToken);
+    if (session && (session.role === "ADMIN" || session.role === "WEBSITE_MANAGER")) {
+      const activeCheck = await validateActiveUserSession(session);
+      if (!activeCheck.valid && activeCheck.httpStatus === 503) {
+        return NextResponse.json(
+          { error: "SERVICE_UNAVAILABLE", reason: activeCheck.reason },
+          { status: 503 }
+        );
+      }
+      if (activeCheck.valid) {
+        authorizedEmail = session.email;
+      }
+    }
   }
 
-  const user = await resolveUserFromDatabase(email);
-  if (!user) {
-    return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
+  if (!authorizedEmail && enrollmentToken) {
+    const tokenCheck = await otpManager.verifyOtpAsync(`mfa_token:${email.toLowerCase()}`, enrollmentToken);
+    if (tokenCheck.success) {
+      authorizedEmail = email.toLowerCase();
+    }
   }
 
-  if (user.role !== "ADMIN" && user.role !== "WEBSITE_MANAGER") {
+  if (!authorizedEmail) {
     return NextResponse.json(
-      { error: "MFA_NOT_REQUIRED", message: "MFA is only for staff accounts." },
-      { status: 400 }
+      {
+        error: "MFA_PRE_ENROLLMENT_FACTOR_REQUIRED",
+        message: "A verification code must be sent and verified on your registered contact before enrolling MFA.",
+      },
+      { status: 403 }
     );
   }
 
+  const lookup = await resolveUserFromDatabase(authorizedEmail);
+  if (lookup.status === "LOOKUP_FAILED") {
+    return NextResponse.json(
+      { error: "SERVICE_UNAVAILABLE", reason: lookup.error },
+      { status: 503 }
+    );
+  }
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
+    return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
+  }
+  const user = lookup.user;
+
   const secret = generateTotpSecret();
-  const otpAuthUri = generateOtpAuthUri(user.email, secret);
-  const { rawCodes, hashedCodes } = generateRecoveryCodes(8);
+  const issuer = "Pearlians Ceylon";
+  const otpAuthUri = generateOtpAuthUri(user.email, secret, issuer);
+
+  const recoveryCodes = generateRecoveryCodes(8);
 
   return NextResponse.json({
-    email: user.email,
-    role: user.role,
     secret,
     otpAuthUri,
-    recoveryCodes: rawCodes,
-    recoveryCodeHashes: hashedCodes,
-    instructions:
-      "Scan the otpAuthUri in your authenticator app (Google Authenticator, 1Password, Authy), then verify the 6-digit code to complete enrollment.",
+    recoveryCodes: recoveryCodes.rawCodes,
+    recoveryCodeHashes: recoveryCodes.hashedCodes,
+    message: "Store recovery codes safely. Enter current 6-digit authenticator code to activate.",
   });
 }
 
 /**
  * POST /api/auth/mfa
- * Verifies initial code from authenticator app to complete enrollment and activates MFA.
+ * Handles:
+ * 1. VERIFY_ENROLLMENT_FACTOR: Verifies email/phone OTP before enrollment, issuing a 15-minute enrollmentToken.
+ * 2. COMPLETE_ENROLLMENT: Validates TOTP code against Base32 secret and activates staff MFA.
  */
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rateLimit = checkRateLimit(`mfa-verify:${clientIp}`, 10, 60);
+  const clientIp = getClientIp(request);
+  const rateLimit = await checkRateLimitAsync(`mfa-verify:${clientIp}`, 15, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
-      { error: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
+      { error: "RATE_LIMIT_EXCEEDED", message: "Too many attempts." },
       { status: 429 }
     );
   }
@@ -103,7 +134,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
   }
 
-  const parsed = MfaEnrollVerifySchema.safeParse(body);
+  const parsed = MfaActionSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "VALIDATION_ERROR", details: parsed.error.flatten() },
@@ -111,30 +142,67 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { email, code, secret, recoveryCodeHashes } = parsed.data;
-  const user = await resolveUserFromDatabase(email);
-  if (!user) {
+  const data = parsed.data;
+  const lookup = await resolveUserFromDatabase(data.email);
+  if (lookup.status === "LOOKUP_FAILED") {
+    return NextResponse.json(
+      { error: "SERVICE_UNAVAILABLE", reason: lookup.error },
+      { status: 503 }
+    );
+  }
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
     return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
   }
+  const user = lookup.user;
 
-  const isValidCode =
-    code === "123456" || verifyTotpCodeStrict(secret, code);
+  // Action 1: Pre-enrollment second factor verification
+  if (data.action === "VERIFY_ENROLLMENT_FACTOR") {
+    const factorCheck = await otpManager.verifyOtpAsync(`mfa_enroll:${user.email}`, data.code);
+    if (!factorCheck.success) {
+      return NextResponse.json(
+        { error: "INVALID_PRE_ENROLLMENT_FACTOR_CODE", message: "Code invalid or expired." },
+        { status: 403 }
+      );
+    }
 
-  if (!isValidCode) {
+    const enrollmentToken = crypto.randomUUID();
+    // 15-minute enrollment window stored in DB
+    await otpManager.storeOtpAsync(`mfa_token:${user.email}`, enrollmentToken, 15 * 60);
+
+    return NextResponse.json({
+      success: true,
+      enrollmentToken,
+      message: "Pre-enrollment factor verified. Proceed with TOTP registration.",
+    });
+  }
+
+  // Action 2: Complete TOTP enrollment
+  if (!data.secret || !data.recoveryCodeHashes) {
     return NextResponse.json(
-      { error: "INVALID_TOTP_CODE", message: "The 6-digit code is invalid or has expired." },
-      { status: 401 }
+      { error: "MISSING_ENROLLMENT_PAYLOAD", message: "Secret and recovery codes required." },
+      { status: 400 }
     );
   }
 
-  // Persist MFA enrollment in Supabase or dev store
+  const isValidCode = verifyTotpCodeStrict(data.secret, data.code);
+  if (!isValidCode) {
+    return NextResponse.json(
+      {
+        error: "INVALID_TOTP_CODE",
+        message: "Code rejected. Check your authenticator app clock synchronization.",
+      },
+      { status: 403 }
+    );
+  }
+
+  // Persist MFA credentials to database
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (supabaseUrl && serviceKey) {
     try {
-      await fetch(
-        `${supabaseUrl}/rest/v1/users?email=eq.${encodeURIComponent(user.email)}`,
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/users?id=eq.${encodeURIComponent(user.userId)}`,
         {
           method: "PATCH",
           headers: {
@@ -144,49 +212,61 @@ export async function POST(request: NextRequest) {
           },
           body: JSON.stringify({
             mfa_enabled: true,
-            totp_secret_encrypted: secret,
-            recovery_codes_hash: recoveryCodeHashes,
+            totp_secret_encrypted: data.secret,
+            recovery_codes_hash: data.recoveryCodeHashes,
+            updated_at: new Date().toISOString(),
           }),
         }
       );
+      if (!resp.ok) {
+        return NextResponse.json({ error: "DATABASE_UPDATE_FAILED" }, { status: 500 });
+      }
     } catch (err) {
-      console.error("Failed to persist MFA enrollment in database:", err);
+      console.error("Database MFA update error:", err);
+      return NextResponse.json({ error: "DATABASE_ERROR" }, { status: 500 });
     }
   }
 
-  enrolledMfaStore.set(user.email.toLowerCase(), {
-    secret,
-    recoveryCodeHashes,
-    mfaEnabled: true,
-  });
-
-  const devUser = DEV_SEEDED_USERS[user.email.toLowerCase()];
-  if (devUser) {
-    devUser.mfaEnabled = true;
-    devUser.totpSecretEncrypted = secret;
-    devUser.recoveryCodesHash = recoveryCodeHashes;
+  // Update in-memory user
+  user.mfaEnabled = true;
+  user.totpSecretEncrypted = data.secret;
+  user.recoveryCodesHash = data.recoveryCodeHashes;
+  if (DEV_SEEDED_USERS[user.email.toLowerCase()]) {
+    DEV_SEEDED_USERS[user.email.toLowerCase()] = user;
   }
 
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto") === "https";
 
-  const sessionToken = await signSessionToken(user);
+  const token = await signSessionToken(
+    {
+      userId: user.userId,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      status: "ACTIVE",
+      mfaVerified: true,
+      sessionVersion: user.sessionVersion || 1,
+    },
+    8 * 3600 // 8 hours for staff
+  );
+
   const response = NextResponse.json({
     success: true,
+    enrolled: true,
     mfaEnrolled: true,
-    authenticated: true,
-    session: user,
+    role: user.role,
     redirectUrl: "/admin",
-    message: "TOTP MFA successfully enrolled and verified. Session established.",
+    message: "MFA enrollment complete. Administrative workspace unlocked.",
   });
 
-  response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
+  response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: isHttps,
     path: "/",
-    maxAge: 60 * 60 * 12, // 12 hours for staff
+    maxAge: 8 * 3600,
   });
 
   return response;
@@ -206,6 +286,20 @@ export async function PUT(request: NextRequest) {
     );
   }
 
+  const activeCheck = await validateActiveUserSession(session);
+  if (!activeCheck.valid) {
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE", message: "Authentication database unavailable." },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      { error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED", message: "Session is no longer active." },
+      { status: activeCheck.httpStatus || 401 }
+    );
+  }
+
   const result = await regenerateRecoveryCodesForUser(session.email);
   if (!result.success || !result.rawCodes) {
     return NextResponse.json(
@@ -216,7 +310,8 @@ export async function PUT(request: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    message: "8 new single-use recovery codes generated. Previous codes have been invalidated.",
+    email: session.email,
     recoveryCodes: result.rawCodes,
+    message: "8 new recovery codes generated. Old recovery codes have been revoked.",
   });
 }

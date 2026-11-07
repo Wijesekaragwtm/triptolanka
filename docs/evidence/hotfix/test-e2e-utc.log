@@ -1,0 +1,70 @@
+# EVIDENCE: test-e2e-utc
+# command: npm run test:e2e
+# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# TZ: UTC
+# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# git status --porcelain at start: 
+#   M .env.example
+#    M docs/DEPLOY_RUNBOOK.md
+#    M docs/PAYHERE_SPECS.md
+#    M playwright.config.ts
+#    M scripts/pre-deploy-check.mjs
+#    M src/app/api/account/manifest/route.ts
+#    M src/app/api/admin/alerts/route.ts
+#    M src/app/api/auth/bootstrap/route.ts
+#    M src/app/api/auth/mfa/route.ts
+#    M src/app/api/auth/session/route.ts
+#    M src/app/api/checkout/route.ts
+#    M src/app/api/vehicles/route.ts
+#    M src/app/api/webhooks/payhere/route.ts
+#    M src/app/checkout/page.tsx
+#    M src/lib/auth/bootstrap.ts
+#    M src/lib/auth/session.ts
+#    M src/lib/auth/user-resolver.ts
+#    M src/lib/payments/payhere.ts
+#    M src/lib/pricing.ts
+#    M src/lib/security/client-ip.ts
+#    M src/lib/security/otp-manager.ts
+#    M src/lib/security/rate-limit.ts
+#    M src/middleware.ts
+#    M supabase/migrations/009_bootstrap_session_and_alerts.sql
+#    M supabase/tests/schema_and_triggers.test.ts
+#    M tests/unit/admin_alerts.test.ts
+#    M tests/unit/admin_bootstrap_safety.test.ts
+#    M tests/unit/api_and_middleware.test.ts
+#    M tests/unit/auth_and_security.test.ts
+#    M tests/unit/auth_escalation_negative.test.ts
+#    M tests/unit/payhere_webhook.test.ts
+#   ?? docs/evidence/hotfix/
+#   ?? tests/unit/pre_deploy_check.test.ts
+#   ?? tests/unit/session_latency_benchmark.test.ts
+# started: 2026-11-07T05:37:15.893Z  ended: 2026-11-07T05:38:00.601Z
+# exit code: 0
+# ---------------- raw combined stdout+stderr ----------------
+
+> pearlians@0.1.0 test:e2e
+> playwright test
+
+
+Running 12 tests using 2 workers
+
+[1/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:4:7 › Pearlians Core User Journeys & Production Readiness › 1. Home page loads with brand motifs, headings, and primary navigation
+[2/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:20:7 › Pearlians Core User Journeys & Production Readiness › 2. Curated packages page allows filtering and launching builder
+[WebServer] (node:12236) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:38:7 › Pearlians Core User Journeys & Production Readiness › 3. 5-Step Journey Builder calculates pricing and steps through to Review
+[4/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:73:7 › Pearlians Core User Journeys & Production Readiness › 4. Checkout page validates consent, calculates totals, and books soft hold
+[5/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:103:7 › Pearlians Core User Journeys & Production Readiness › 5. Policies page displays dynamic cancellation tiers and privacy disclosures
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-88B6 reason=MERCHANT_MISMATCH details=Payment record and booking not found for orderId=PEARL-2026-88B6
+
+[6/12] [Mobile Chrome] › tests\e2e\journey.spec.ts:120:7 › Pearlians Core User Journeys & Production Readiness › 6. Voucher verification displays cryptographic RBAC masking
+[7/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:4:7 › Pearlians Core User Journeys & Production Readiness › 1. Home page loads with brand motifs, headings, and primary navigation
+[8/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:20:7 › Pearlians Core User Journeys & Production Readiness › 2. Curated packages page allows filtering and launching builder
+[9/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:73:7 › Pearlians Core User Journeys & Production Readiness › 4. Checkout page validates consent, calculates totals, and books soft hold
+[10/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:38:7 › Pearlians Core User Journeys & Production Readiness › 3. 5-Step Journey Builder calculates pricing and steps through to Review
+[11/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:103:7 › Pearlians Core User Journeys & Production Readiness › 5. Policies page displays dynamic cancellation tiers and privacy disclosures
+[12/12] [Desktop Chrome] › tests\e2e\journey.spec.ts:120:7 › Pearlians Core User Journeys & Production Readiness › 6. Voucher verification displays cryptographic RBAC masking
+  12 passed (42.4s)
+
+# ---------------- end (exit code 0) ----------------

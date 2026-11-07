@@ -1,0 +1,115 @@
+# EVIDENCE: build
+# command: npm run build
+# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# TZ: (inherited: unset, system Asia/Colombo)
+# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# git status --porcelain at start: 
+#   M .env.example
+#    M docs/DEPLOY_RUNBOOK.md
+#    M docs/PAYHERE_SPECS.md
+#    M playwright.config.ts
+#    M scripts/pre-deploy-check.mjs
+#    M src/app/api/account/manifest/route.ts
+#    M src/app/api/admin/alerts/route.ts
+#    M src/app/api/auth/bootstrap/route.ts
+#    M src/app/api/auth/mfa/route.ts
+#    M src/app/api/auth/session/route.ts
+#    M src/app/api/checkout/route.ts
+#    M src/app/api/vehicles/route.ts
+#    M src/app/api/webhooks/payhere/route.ts
+#    M src/app/auth/sign-in/page.tsx
+#    M src/app/checkout/page.tsx
+#    M src/lib/auth/bootstrap.ts
+#    M src/lib/auth/session.ts
+#    M src/lib/auth/user-resolver.ts
+#    M src/lib/payments/payhere.ts
+#    M src/lib/pricing.ts
+#    M src/lib/security/client-ip.ts
+#    M src/lib/security/otp-manager.ts
+#    M src/lib/security/rate-limit.ts
+#    M src/middleware.ts
+#    M supabase/migrations/009_bootstrap_session_and_alerts.sql
+#    M supabase/tests/schema_and_triggers.test.ts
+#    M tests/unit/admin_alerts.test.ts
+#    M tests/unit/admin_bootstrap_safety.test.ts
+#    M tests/unit/api_and_middleware.test.ts
+#    M tests/unit/auth_and_security.test.ts
+#    M tests/unit/auth_escalation_negative.test.ts
+#    M tests/unit/payhere_webhook.test.ts
+#   ?? docs/evidence/hotfix/
+#   ?? tests/unit/pre_deploy_check.test.ts
+#   ?? tests/unit/session_latency_benchmark.test.ts
+# started: 2026-11-07T05:45:11.717Z  ended: 2026-11-07T05:45:55.432Z
+# exit code: 0
+# ---------------- raw combined stdout+stderr ----------------
+
+> pearlians@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.28
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 7.4s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/34) ...
+(node:12320) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+   Generating static pages (8/34) 
+   Generating static pages (16/34) 
+   Generating static pages (25/34) 
+ ✓ Generating static pages (34/34)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    3.71 kB         110 kB
+├ ○ /_not-found                            164 B         103 kB
+├ ○ /account                              6.2 kB         115 kB
+├ ƒ /account/tours/[id]                  9.41 kB         116 kB
+├ ƒ /account/tours/[id]/feedback         3.26 kB         241 kB
+├ ○ /admin                               5.86 kB         115 kB
+├ ○ /admin/catalog/destinations            166 B         110 kB
+├ ○ /admin/catalog/vehicles              6.48 kB         116 kB
+├ ○ /admin/influencers                      5 kB         114 kB
+├ ○ /admin/railway                       5.15 kB         114 kB
+├ ○ /admin/settings/cancellation-policy  3.04 kB         113 kB
+├ ○ /admin/statistics                    4.63 kB         114 kB
+├ ○ /admin/styleguide                    6.04 kB         115 kB
+├ ƒ /api/account/manifest                  164 B         103 kB
+├ ƒ /api/admin/alerts                      164 B         103 kB
+├ ƒ /api/auth/bootstrap                    164 B         103 kB
+├ ƒ /api/auth/mfa                          164 B         103 kB
+├ ƒ /api/auth/session                      164 B         103 kB
+├ ƒ /api/checkout                          164 B         103 kB
+├ ƒ /api/health                            164 B         103 kB
+├ ƒ /api/vehicles                          164 B         103 kB
+├ ƒ /api/webhooks/payhere                  164 B         103 kB
+├ ○ /auth/sign-in                         5.7 kB         112 kB
+├ ○ /auth/sign-up                        5.65 kB         112 kB
+├ ○ /checkout                            7.18 kB         117 kB
+├ ○ /gallery                             7.17 kB         113 kB
+├ ○ /influencer                          5.59 kB         115 kB
+├ ○ /packages                            6.32 kB         116 kB
+├ ○ /partner/hotel                       7.16 kB         116 kB
+├ ○ /partner/vehicle                     10.2 kB         119 kB
+├ ƒ /places/[slug]                       8.85 kB         115 kB
+├ ○ /plan                                39.1 kB         157 kB
+├ ○ /policies                            4.58 kB         111 kB
+├ ƒ /r/[code]                              164 B         103 kB
+├ ○ /robots.txt                            164 B         103 kB
+├ ○ /sitemap.xml                           164 B         103 kB
+└ ƒ /verify/[ref]                        9.11 kB         247 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-dc3ddf72a1dc71a7.js      46.6 kB
+  ├ chunks/4bd1b696-f785427dddbba9fb.js  54.2 kB
+  └ other shared chunks (total)          1.99 kB
+
+
+ƒ Middleware                             37.5 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+# ---------------- end (exit code 0) ----------------

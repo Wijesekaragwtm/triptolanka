@@ -6,13 +6,15 @@ import {
   claimAdminBootstrap,
 } from "@/lib/auth/bootstrap";
 import { signSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
+import { validatePasswordPolicy } from "@/lib/security/password-policy";
 
 const BootstrapClaimSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(7).max(25),
   otpCode: z.string().min(6).max(10),
-  password: z.string().min(8).max(128).optional(),
+  password: z.string().min(12, "Password must be at least 12 characters.").max(128).optional(),
   fullName: z.string().min(1).max(80).optional(),
   role: z.unknown().optional(), // Captured to test forged role rejection
 });
@@ -29,9 +31,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-  const rateLimit = checkRateLimit(`bootstrap:${clientIp}`, 5, 300);
+  const clientIp = getClientIp(request);
+  const rateLimit = await checkRateLimitAsync(`bootstrap:${clientIp}`, 5, 300);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many bootstrap attempts." },
@@ -60,6 +61,17 @@ export async function POST(request: NextRequest) {
       { error: "VALIDATION_ERROR", details: parsed.error.flatten() },
       { status: 400 }
     );
+  }
+
+  // Password policy check (min 12 chars + common password blacklist)
+  if (parsed.data.password) {
+    const pwCheck = validatePasswordPolicy(parsed.data.password);
+    if (!pwCheck.valid) {
+      return NextResponse.json(
+        { error: "WEAK_PASSWORD", message: pwCheck.error },
+        { status: 400 }
+      );
+    }
   }
 
   const result = await claimAdminBootstrap(parsed.data);
