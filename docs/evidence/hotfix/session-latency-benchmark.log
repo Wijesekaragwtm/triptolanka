@@ -1,4 +1,4 @@
-# EVIDENCE: session-latency-benchmark
+﻿# EVIDENCE: session-latency-benchmark
 # command: npx vitest run tests/unit/session_latency_benchmark.test.ts
 # cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
@@ -46,7 +46,7 @@
 [90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
 [22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=18.949ms | 30s Cache Hit (N=1000): avg=0.01485ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
 
- [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 210[2mms[22m[39m
+ [32mâœ“[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 210[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
 [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
@@ -55,3 +55,4 @@
 
 
 # ---------------- end (exit code 0) ----------------
+

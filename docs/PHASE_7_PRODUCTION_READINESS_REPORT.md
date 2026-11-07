@@ -149,14 +149,14 @@ Following formal owner approval of the Phase 1 Production Audit Report and the *
 
 ## 5. Artifacts and Source Links
 
-- **Living Style Guide:** Accessible at [styleguide/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/admin/styleguide/page.tsx)
-- **Dynamic Vehicle Catalog Page:** Accessible at [vehicles/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/admin/catalog/vehicles/page.tsx)
-- **Chauffeur Fleet & Tourist Seats Portal:** Accessible at [vehicle/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/partner/vehicle/page.tsx)
-- **Hotel Partner Portal:** Accessible at [hotel/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/partner/hotel/page.tsx)
-- **Railway Ticket Operations Queue:** Accessible at [railway/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/admin/railway/page.tsx)
-- **Tourist Journey Planner & Stay/Ride:** Accessible at [plan/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/plan/page.tsx)
-- **Customer Tour Detail & Tourist Hub:** Accessible at [account/tours/[id]/page.tsx](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/src/app/account/tours/[id]/page.tsx)
-- **Decisions Log:** [DECISIONS.md](file:///C:/Users/G.W.Thushan%20Menaka/CeylonTours/docs/DECISIONS.md)
+- **Living Style Guide:** Accessible at [styleguide/page.tsx](file:///src/app/admin/styleguide/page.tsx)
+- **Dynamic Vehicle Catalog Page:** Accessible at [vehicles/page.tsx](file:///src/app/admin/catalog/vehicles/page.tsx)
+- **Chauffeur Fleet & Tourist Seats Portal:** Accessible at [vehicle/page.tsx](file:///src/app/partner/vehicle/page.tsx)
+- **Hotel Partner Portal:** Accessible at [hotel/page.tsx](file:///src/app/partner/hotel/page.tsx)
+- **Railway Ticket Operations Queue:** Accessible at [railway/page.tsx](file:///src/app/admin/railway/page.tsx)
+- **Tourist Journey Planner & Stay/Ride:** Accessible at [plan/page.tsx](file:///src/app/plan/page.tsx)
+- **Customer Tour Detail & Tourist Hub:** Accessible at [account/tours/[id]/page.tsx](file:///src/app/account/tours/[id]/page.tsx)
+- **Decisions Log:** [DECISIONS.md](file:///docs/DECISIONS.md)
 
 ---
 

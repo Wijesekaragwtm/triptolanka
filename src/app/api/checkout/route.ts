@@ -22,7 +22,8 @@ import {
 import {
   serverBookingsStore,
   serverPaymentsStore,
-  guestTokenBookingsMap,
+  claimGuestTokenBookingAsync,
+  getGuestTokenBookingAsync,
   type ServerBookingRecord,
 } from "@/lib/payments/store";
 
@@ -121,7 +122,7 @@ const PACKAGE_PRICING_CATALOG: Record<
 /**
  * GET /api/checkout
  * - When `?bookingRef=...` is passed: reads the booking draft only if the caller's session or
- *   guestCheckoutToken owns that exact booking (Hotfix-3 Item 7: guest token can only read its own booking).
+ *   guestCheckoutToken owns that exact booking (Hotfix-3 Item 7 & Hotfix-4 Item 4).
  * - Otherwise: issues a short-lived (15-minute), single-use signed guest checkout token.
  */
 export async function GET(request: NextRequest) {
@@ -129,9 +130,11 @@ export async function GET(request: NextRequest) {
   const headerGuestToken =
     request.headers.get("x-guest-checkout-token") ||
     request.cookies.get(GUEST_CHECKOUT_COOKIE_NAME)?.value;
+  const bookingRef = request.nextUrl.searchParams.get("bookingRef");
 
   const rlSubject = resolveRateLimitSubject(request, "checkout-token", 30, {
     tokenValue: sessionToken || headerGuestToken || null,
+    bookingRef: bookingRef || null,
     conservativeCap: 10,
   });
   const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
@@ -142,7 +145,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const bookingRef = request.nextUrl.searchParams.get("bookingRef");
   if (bookingRef) {
     const booking = serverBookingsStore.get(bookingRef);
     if (!booking) {
@@ -179,8 +181,22 @@ export async function GET(request: NextRequest) {
           { status: 401 }
         );
       }
-      const boundRef = guestTokenBookingsMap.get(guestVerified.guestId);
-      if (!booking.guestId || booking.guestId !== guestVerified.guestId || boundRef !== bookingRef) {
+      const lookup = await getGuestTokenBookingAsync(guestVerified.guestId);
+      if (lookup.status === "DATABASE_UNAVAILABLE") {
+        return NextResponse.json(
+          {
+            error: "SERVICE_UNAVAILABLE",
+            message: "Guest checkout claim table is unreachable. Failing closed.",
+          },
+          { status: 503 }
+        );
+      }
+      if (
+        lookup.status !== "FOUND" ||
+        !booking.guestId ||
+        booking.guestId !== guestVerified.guestId ||
+        lookup.boundBookingRef !== bookingRef
+      ) {
         return NextResponse.json(
           {
             error: "FORBIDDEN",
@@ -224,7 +240,10 @@ export async function POST(request: NextRequest) {
 
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const rawBodyToken =
-    body && typeof body === "object" && "guestCheckoutToken" in body && typeof (body as { guestCheckoutToken?: unknown }).guestCheckoutToken === "string"
+    body &&
+    typeof body === "object" &&
+    "guestCheckoutToken" in body &&
+    typeof (body as { guestCheckoutToken?: unknown }).guestCheckoutToken === "string"
       ? (body as { guestCheckoutToken: string }).guestCheckoutToken
       : null;
   const headerGuestToken =
@@ -254,13 +273,16 @@ export async function POST(request: NextRequest) {
 
   const input = parsed.data;
 
-  // Checkout authorization rule (Fix 2 & Hotfix-3 Item 7 & Item 8):
+  // Checkout authorization rule (Fix 2, Hotfix-3 Item 7 & 8, Hotfix-4 Item 4):
   // Requires EITHER an active session checked against the database (with bypassCache: true)
-  // OR a valid signed, single-use guest checkout token.
-  // Fails closed with 401 (if invalid/missing) or 503 (if database lookup fails).
+  // OR a valid signed, single-use guest checkout token claimed atomically in `guest_checkout_claims`.
+  // Fails closed with 401 (if invalid/missing), 403 (if token already used), or 503 (if database lookup/claim fails).
   let isAuthorizedCheckout = false;
   let ownerUserId: string | undefined;
   let verifiedGuestId: string | undefined;
+
+  const randomSuffix = crypto.randomBytes(2).toString("hex").toUpperCase();
+  const bookingRef = `PEARL-2026-${randomSuffix}`;
 
   if (sessionToken) {
     const session = await verifySessionToken(sessionToken);
@@ -307,18 +329,35 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
-    // Hotfix-3 Item 7: Single-use for draft creation (bound to one draft per guestId)
-    const existingBoundRef = guestTokenBookingsMap.get(guestVerified.guestId);
-    if (existingBoundRef) {
+
+    // Hotfix-4 Item 4: Atomic single-use claim in `public.guest_checkout_claims` (unique on guest_id).
+    // Fails closed with 503 when the table/database is unreachable.
+    const claimResult = await claimGuestTokenBookingAsync(
+      guestVerified.guestId,
+      bookingRef,
+      DEFAULT_GUEST_CHECKOUT_TTL_SECONDS
+    );
+
+    if (!claimResult.claimed) {
+      if (claimResult.reason === "DATABASE_UNAVAILABLE") {
+        return NextResponse.json(
+          {
+            error: "SERVICE_UNAVAILABLE",
+            message: "Guest checkout claim table is unreachable. Failing closed.",
+          },
+          { status: 503 }
+        );
+      }
       return NextResponse.json(
         {
           error: "GUEST_TOKEN_ALREADY_USED",
           message: "This guest checkout token has already been used to create a booking draft.",
-          boundBookingRef: existingBoundRef,
+          boundBookingRef: claimResult.boundBookingRef,
         },
         { status: 403 }
       );
     }
+
     isAuthorizedCheckout = true;
     verifiedGuestId = guestVerified.guestId;
   }
@@ -387,8 +426,6 @@ export async function POST(request: NextRequest) {
     }
   );
 
-  const randomSuffix = crypto.randomBytes(2).toString("hex").toUpperCase();
-  const bookingRef = `PEARL-2026-${randomSuffix}`;
   const holdExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
   const record: ServerBookingRecord = {
@@ -410,13 +447,6 @@ export async function POST(request: NextRequest) {
     if (oldest) serverBookingsStore.delete(oldest);
   }
   serverBookingsStore.set(bookingRef, record);
-  if (verifiedGuestId) {
-    if (guestTokenBookingsMap.size >= 1000) {
-      const oldestGuest = guestTokenBookingsMap.keys().next().value;
-      if (oldestGuest) guestTokenBookingsMap.delete(oldestGuest);
-    }
-    guestTokenBookingsMap.set(verifiedGuestId, bookingRef);
-  }
 
   const merchantId =
     process.env.PAYHERE_MERCHANT_ID ||

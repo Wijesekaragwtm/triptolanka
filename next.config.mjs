@@ -1,3 +1,5 @@
+import { execSync } from "child_process";
+
 /** @type {import('next').NextConfig} */
 const supabaseRemotePatterns = [];
 if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
@@ -15,9 +17,33 @@ if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
   }
 }
 
+let resolvedCommitSha =
+  process.env.NEXT_PUBLIC_BUILD_COMMIT_SHA ||
+  process.env.COMMIT_REF ||
+  process.env.GITHUB_SHA ||
+  "";
+
+if (!resolvedCommitSha) {
+  try {
+    resolvedCommitSha = execSync("git rev-parse --short HEAD", {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    resolvedCommitSha = "unknown";
+  }
+}
+
+const resolvedBuildTime =
+  process.env.NEXT_PUBLIC_BUILD_TIMESTAMP || new Date().toISOString();
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  env: {
+    NEXT_PUBLIC_BUILD_COMMIT_SHA: resolvedCommitSha,
+    NEXT_PUBLIC_BUILD_TIMESTAMP: resolvedBuildTime,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: false,

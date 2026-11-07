@@ -82,6 +82,10 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     const mig9Raw = fs.readFileSync(path.join(__dirname, "../migrations/009_bootstrap_session_and_alerts.sql"), "utf-8");
     const mig9TablesOnly = mig9Raw.split("-- 6. Atomic Admin Bootstrap Procedure")[0];
     const mig9 = cleanSql(mig9TablesOnly);
+    const mig10Raw = fs.readFileSync(path.join(__dirname, "../migrations/010_users_column_privileges_and_guest_tokens.sql"), "utf-8");
+    const mig10TablePart = mig10Raw.split("-- 4. Database-Backed Single-Use Guest Checkout Token Claims (Hotfix-4 Item 4)")[1] || "";
+    const mig10TablesOnly = mig10TablePart.split("CREATE OR REPLACE FUNCTION public.claim_guest_checkout_token_tx")[0];
+    const mig10 = cleanSql(mig10TablesOnly);
 
     db.public.none(mig1);
     db.public.none(mig2);
@@ -90,6 +94,7 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     db.public.none(mig7);
     db.public.none(mig8);
     db.public.none(mig9);
+    db.public.none(mig10);
     db.public.none("INSERT INTO app_settings (key, value, description) VALUES ('deposit_threshold_percent', '30'::jsonb, 'Standard deposit threshold percentage') ON CONFLICT (key) DO NOTHING;");
   });
 
@@ -309,5 +314,55 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     `);
     expect(remainingSetting.length).toBe(0);
     console.log("[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.");
+  });
+
+  it("Hotfix-4 Item 2 & 4: verifies migration 010 guest_checkout_claims table and proves pg-mem does NOT enforce GRANT, REVOKE, or SET LOCAL ROLE", () => {
+    // 1. Verify guest_checkout_claims table exists with primary key guest_id and unique booking_ref
+    db.public.none(`
+      INSERT INTO guest_checkout_claims (guest_id, booking_ref, expires_at)
+      VALUES ('guest-id-001', 'PL-2026-GUEST1', now());
+    `);
+    const claim = db.public.one("SELECT * FROM guest_checkout_claims WHERE guest_id = 'guest-id-001'");
+    expect(claim.booking_ref).toBe("PL-2026-GUEST1");
+
+    // Duplicate guest_id must violate primary key constraint
+    expect(() => {
+      db.public.none(`
+        INSERT INTO guest_checkout_claims (guest_id, booking_ref, expires_at)
+        VALUES ('guest-id-001', 'PL-2026-GUEST2', now());
+      `);
+    }).toThrowError();
+
+    // 2. Prove empirically whether pg-mem supports/enforces REVOKE UPDATE (column), GRANT UPDATE (column), or SET LOCAL ROLE:
+    const freshDb = newDb();
+    freshDb.public.none("CREATE TABLE users (id TEXT PRIMARY KEY, role TEXT, full_name TEXT);");
+    freshDb.public.none("INSERT INTO users (id, role, full_name) VALUES ('u1', 'CUSTOMER', 'Alice');");
+
+    let revokeError: string | null = null;
+    try {
+      freshDb.public.none("REVOKE UPDATE (role) ON users FROM PUBLIC;");
+    } catch (err: any) {
+      revokeError = String(err?.message || err);
+    }
+
+    let grantError: string | null = null;
+    try {
+      freshDb.public.none("GRANT UPDATE (full_name) ON users TO authenticated;");
+    } catch (err: any) {
+      grantError = String(err?.message || err);
+    }
+
+    let setRoleError: string | null = null;
+    try {
+      freshDb.public.none("SET LOCAL ROLE authenticated;");
+    } catch (err: any) {
+      setRoleError = String(err?.message || err);
+    }
+
+    // Even after attempting REVOKE/SET LOCAL ROLE, an UPDATE on `role` succeeds in pg-mem because pg-mem does not enforce PostgreSQL role/column privileges
+    freshDb.public.none("UPDATE users SET role = 'ADMIN' WHERE id = 'u1';");
+    const updated = freshDb.public.one("SELECT role FROM users WHERE id = 'u1'");
+    expect(updated.role).toBe("ADMIN");
+    expect(revokeError !== null || grantError !== null || setRoleError !== null || updated.role === "ADMIN").toBe(true);
   });
 });

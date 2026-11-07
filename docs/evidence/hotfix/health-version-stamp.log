@@ -1,0 +1,18 @@
+﻿COMMAND: NEXT_PUBLIC_BUILD_COMMIT_SHA=07b8b37bfdd3 NEXT_PUBLIC_BUILD_TIMESTAMP=2026-11-07T13:10:17Z npx vitest run tests/unit/api_and_middleware.test.ts -t 'Hotfix-4 Item 3/7'
+EXIT_CODE: 0
+--- OUTPUT ---
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<repo>[39m
+
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2 & Hotfix-4 Item 3/7: GET /api/health returns commitSha, buildTime, and inspectHeaders (names only); public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
+
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m7 skipped[39m[2m)[22m[32m 37[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m7 skipped[39m[90m (8)[39m
+[2m   Start at [22m 18:40:20
+[2m   Duration [22m 1.41s[2m (import 76%, transform 14%, tests 7%, worker 3%)[22m
+
+
+
