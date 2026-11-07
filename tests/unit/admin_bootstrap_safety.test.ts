@@ -500,4 +500,88 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     }
   });
+
+  // 15. Hotfix-5 Item 5: Mock OTP/Email adapters are refused in production, and bootstrap completes with email OTP verification alone when SMS is not used
+  it("Hotfix-5 Item 5: refuses MockSmsAdapter, MockWhatsAppAdapter, and ConsoleMockEmailAdapter in production, and completes bootstrap with email OTP verification alone (phoneOtpCode omitted)", async () => {
+    const { MockSmsAdapter, MockWhatsAppAdapter } = await import("@/lib/security/otp-manager");
+    const { getEmailAdapter } = await import("@/lib/notifications/email");
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevResendKey = process.env.RESEND_API_KEY;
+    const prevEmailFrom = process.env.EMAIL_FROM;
+    try {
+      (process.env as any).NODE_ENV = "production";
+      delete process.env.RESEND_API_KEY;
+      delete process.env.EMAIL_FROM;
+      delete process.env.TWILIO_ACCOUNT_SID;
+      delete process.env.TWILIO_AUTH_TOKEN;
+      delete process.env.TWILIO_FROM_PHONE;
+
+      // 1) Mock adapters throw FATAL SECURITY VIOLATION in production
+      expect(() => new MockSmsAdapter()).toThrow(/FATAL SECURITY VIOLATION \(SYS-06\)/);
+      expect(() => new MockWhatsAppAdapter()).toThrow(/FATAL SECURITY VIOLATION \(SYS-06\)/);
+      expect(() => getEmailAdapter()).toThrow(/FATAL SECURITY VIOLATION \(SYS-11\)/);
+
+      // 2) Bootstrap completes in production with email OTP verification alone (phoneOtpCode omitted -> p_phone_code: null)
+      process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+      process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+      process.env.RESEND_API_KEY = "re_test_live_key";
+      process.env.EMAIL_FROM = "bookings@pearlians.com";
+      process.env.SESSION_HMAC_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+      let capturedRpcBody: any = null;
+      vi.spyOn(global, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.toString();
+        const method = init?.method || "GET";
+
+        if (url.includes("/rest/v1/rpc/check_and_increment_rate_limit")) {
+          return new Response(JSON.stringify({ allowed: true, remaining: 4, reset_seconds: 300 }), { status: 200 });
+        }
+        if (url.includes("/rest/v1/users?role=eq.ADMIN")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (url.includes("/auth/v1/admin/users") && method === "POST") {
+          return new Response(JSON.stringify({ id: "auth-email-only-001" }), { status: 200 });
+        }
+        if (url.includes("/rest/v1/rpc/claim_admin_bootstrap_tx")) {
+          capturedRpcBody = init?.body ? JSON.parse(String(init.body)) : null;
+          return new Response(JSON.stringify({ success: true, user_id: "usr-admin-email-only-001" }), { status: 200 });
+        }
+        return new Response(JSON.stringify({}), { status: 200 });
+      });
+
+      const req = new NextRequest("http://localhost:3000/api/auth/bootstrap", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-nf-client-connection-ip": "198.51.100.42",
+        },
+        body: JSON.stringify({
+          email: "owner.bootstrap@pearlians.com",
+          phone: "+94771234567",
+          otpCode: "849201",
+          // phoneOtpCode intentionally omitted: email verification alone
+          password: "CeylonEmerald2026!#",
+        }),
+      });
+
+      const res = await bootstrapPost(req);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.success).toBe(true);
+      expect(body.adminUser.userId).toBe("usr-admin-email-only-001");
+      expect(capturedRpcBody).toBeDefined();
+      expect(capturedRpcBody.p_email_code).toBe("849201");
+      expect(capturedRpcBody.p_phone_code).toBeNull();
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+      if (prevResendKey !== undefined) process.env.RESEND_API_KEY = prevResendKey;
+      else delete process.env.RESEND_API_KEY;
+      if (prevEmailFrom !== undefined) process.env.EMAIL_FROM = prevEmailFrom;
+      else delete process.env.EMAIL_FROM;
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.SESSION_HMAC_SECRET;
+    }
+  });
 });

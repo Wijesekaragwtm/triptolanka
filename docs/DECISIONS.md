@@ -126,8 +126,8 @@ This document tracks technical and architectural decisions, dependency choices, 
 ---
 
 ### DEC-012: Pass-Through Statutory Tax Exemption (FIND-15 / E3) & Profit Guard Floor (E4)
-- **Date:** 2026-11-04
-- **Status:** IMPLEMENTED & VERIFIED (Golden Vectors G21, G22)
+- **Date:** 2026-11-04 (Approved by Owner: 2026-11-07)
+- **Status:** OWNER-APPROVED, IMPLEMENTED & VERIFIED (Golden Vectors G21, G22)
 - **Context:** Wildlife park permits (DWC) and archaeological entrance tickets (CCF) cannot be discounted by promotional percentages (e.g. 15% group discounts) without creating operational deficits. Additionally, stacked traveler discounts could erode platform margins below sustainable thresholds.
 - **Decision:**
   1. Statutory permits (`statutoryPermitsTotal`) are strictly exempt from promotional group discounts and voucher code deductions in `src/lib/pricing.ts`. Government fees are passed through 100% intact.

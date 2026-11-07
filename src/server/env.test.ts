@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { validateEnv } from "./env";
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { validateEnv, ENV_VARIABLE_CATALOG } from "./env";
+import { validateStagingTarget, MIGRATION_LEDGER } from "../../scripts/verify-staging-postgres.mjs";
 
 describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
   const originalEnv = process.env;
@@ -104,5 +108,128 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(env.ENABLE_LOCAL_PERSISTENCE_FALLBACK).toBe(false);
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://exampleproject.supabase.co");
     expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@pearlians.com");
+  });
+
+  it("Hotfix-5 Item 1: enforces exact agreement across ENV_VARIABLE_CATALOG (env.ts), .env.example, and docs/DEPLOY_RUNBOOK.md", () => {
+    const repoRoot = path.resolve(__dirname, "../..");
+    const catalogNames = ENV_VARIABLE_CATALOG.map((e) => e.name);
+
+    // 1. Parse .env.example variable names
+    const envExampleRaw = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf-8");
+    const envExampleNames = envExampleRaw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !l.startsWith("#"))
+      .map((l) => l.split("=")[0].trim());
+
+    expect(envExampleNames).toEqual(catalogNames);
+
+    // 2. Parse docs/DEPLOY_RUNBOOK.md table between ENV_CATALOG_TABLE_START and ENV_CATALOG_TABLE_END
+    const runbookRaw = fs.readFileSync(path.join(repoRoot, "docs/DEPLOY_RUNBOOK.md"), "utf-8");
+    const tableMatch = runbookRaw.match(
+      /<!-- ENV_CATALOG_TABLE_START -->([\s\S]*?)<!-- ENV_CATALOG_TABLE_END -->/
+    );
+    expect(tableMatch).not.toBeNull();
+
+    const tableRows = tableMatch![1]
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith("| `"));
+
+    const runbookEntries = tableRows.map((row) => {
+      const cells = row
+        .split("|")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      return {
+        name: cells[0].replace(/`/g, ""),
+        required: cells[1].replace(/`/g, ""),
+        lifecycle: cells[2].replace(/`/g, ""),
+        environments: cells[3].replace(/`/g, ""),
+      };
+    });
+
+    expect(runbookEntries).toEqual(
+      ENV_VARIABLE_CATALOG.map((e) => ({
+        name: e.name,
+        required: e.required,
+        lifecycle: e.lifecycle,
+        environments: e.environments,
+      }))
+    );
+
+    // 3. Ensure legacy duplicate alias names are absent from all three
+    for (const forbiddenAlias of [
+      "PAYHERE_SANDBOX",
+      "PAYHERE_SECRET",
+      "RESEND_FROM_EMAIL",
+      "VOUCHER_SIGNING_SECRET",
+      "OTP_PROVIDER",
+      "TEXTLK_API_KEY",
+    ]) {
+      expect(catalogNames).not.toContain(forbiddenAlias);
+      expect(envExampleNames).not.toContain(forbiddenAlias);
+    }
+  });
+
+  it("Hotfix-5 Item 2 & 3: verifies migration checksum ledger and staging script safety guards (STAGING_CONFIRM & prod host refusal)", () => {
+    const repoRoot = path.resolve(__dirname, "../..");
+
+    // 1. Verify every migration in MIGRATION_LEDGER matches its on-disk SHA-256
+    const actualFiles = fs
+      .readdirSync(path.join(repoRoot, "supabase/migrations"))
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((f) => `supabase/migrations/${f}`);
+    expect(MIGRATION_LEDGER.map((m) => m.file)).toEqual(actualFiles);
+
+    for (const entry of MIGRATION_LEDGER) {
+      const rawSql = fs.readFileSync(path.join(repoRoot, entry.file), "utf-8");
+      const actualSha = crypto.createHash("sha256").update(rawSql).digest("hex");
+      expect(actualSha).toBe(entry.sha256);
+    }
+
+    // 2. Verify validateStagingTarget safety rules
+    // Missing STAGING_CONFIRM -> refuses
+    expect(
+      validateStagingTarget({
+        NODE_ENV: "test",
+        DATABASE_URL: "postgresql://postgres.stgref123:secret@aws-0-ap-south-1.pooler.supabase.com:5432/postgres",
+      }).ok
+    ).toBe(false);
+
+    // STAGING_CONFIRM not present in DATABASE_URL -> refuses
+    expect(
+      validateStagingTarget({
+        NODE_ENV: "test",
+        STAGING_CONFIRM: "stgref123",
+        DATABASE_URL: "postgresql://postgres.otherref999:secret@aws-0-ap-south-1.pooler.supabase.com:5432/postgres",
+      }).ok
+    ).toBe(false);
+
+    // Production ref or host -> refuses even if STAGING_CONFIRM matches
+    expect(
+      validateStagingTarget({
+        NODE_ENV: "test",
+        STAGING_CONFIRM: "pearlians-prod-ref",
+        DATABASE_URL: "postgresql://postgres.pearlians-prod-ref:secret@db.pearlians-prod-ref.supabase.co:5432/postgres",
+      }).ok
+    ).toBe(false);
+
+    // Valid staging ref present in DATABASE_URL -> succeeds and never exposes password in targetSummary
+    const validTarget = validateStagingTarget({
+      NODE_ENV: "test",
+      STAGING_CONFIRM: "stgsubaref01",
+      DATABASE_URL:
+        "postgresql://postgres.stgsubaref01:TopSecretDbPass999!@aws-0-ap-south-1.pooler.supabase.com:5432/postgres",
+    });
+    expect(validTarget.ok).toBe(true);
+    expect(validTarget.targetSummary).toEqual({
+      host: "aws-0-ap-south-1.pooler.supabase.com",
+      port: "5432",
+      database: "postgres",
+      projectRef: "stgsubaref01",
+    });
+    expect(JSON.stringify(validTarget.targetSummary)).not.toContain("TopSecretDbPass999!");
   });
 });

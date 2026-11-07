@@ -8,10 +8,14 @@
 > [!IMPORTANT]
 > **Non-Negotiable Migration Rule:** Database migrations (`001` through `010`) are **strictly append-only**. Never edit a migration file that may already have been applied to any environment. Any new column grant, `REVOKE`, trigger, table, or RPC change must be added in a new higher-numbered migration file.
 
+> [!WARNING]
+> **High-Risk First Server-Side Deploy Warning:** The live site `pearlians.netlify.app` (`a4815b8a-9e18-4ef2-a23f-63552905718a`) currently serves an old static prototype (`7ddedbc...` from `Wijesekaragwtm/udawalawe-safari`) with **0 serverless functions and 0 edge functions**. The first deploy of this ERP codebase will be the **first server-side deploy on Netlify** (`@netlify/plugin-nextjs`, 8 dynamic API route handlers, 4 dynamic SSR routes, and 1 Next.js Edge Middleware). Treat this cutover as high-risk and complete the dedicated staging verification in Section 10 before touching production.
+
 ---
 
-## 0. Authoritative Netlify Site Inventory (Verified via Netlify MCP API)
+## 0. Authoritative Netlify Site Inventory & Pre-Remote Security Hygiene
 
+### 0.1 Netlify Sites (Verified via Read-Only Project & Deploy Summaries)
 All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`):
 
 | Site Name | Site ID | Primary URL | Repo Link / Commit URL | `deploy_source` | Latest Deploy ID |
@@ -20,69 +24,97 @@ All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`)
 | `thushann` | `ade522b3-137e-44c9-9fbb-59daea3cb6c3` | `https://thushann.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6ae81c636f975cfc969ab0f1` (published `2026-11-02T05:16:45.286Z`) |
 | `resilient-khapse-d08dea` | `eb883096-1980-4682-afc6-cd901a73402d` | `https://resilient-khapse-d08dea.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6ae81c638ee70136e9f03705` (published `2026-11-02T05:16:07.004Z`) |
 
-> **Correction Note:** The ID `ad7c1880-08c5-4209-8696-ef40a361a7cf` and deploy ID `69f8479c2cd160fd1ab3ca4a` referenced in an earlier summary do **not** exist in Netlify (`get-project` returns HTTP `404`). The authoritative site serving `pearlians.netlify.app` is **`a4815b8a-9e18-4ef2-a23f-63552905718a`**. `scripts/pre-deploy-check.mjs` refuses to run unless `NETLIFY_SITE_ID=a4815b8a-9e18-4ef2-a23f-63552905718a`.
+### 0.2 Legacy GitHub Repository & Key Rotation Audit (`Hotfix-5 Item 8`)
+- **Action Required (`NEEDS OWNER INPUT`):** The legacy GitHub repository `https://github.com/Wijesekaragwtm/udawalawe-safari` (referenced by the historical Netlify uploads above) **must be checked by the owner** for:
+  1. **Repository Visibility:** Confirm whether `Wijesekaragwtm/udawalawe-safari` is public or private, and make it private or archive it if no longer needed.
+  2. **Committed Secrets / `.env` History:** Inspect its commit history for any committed `.env` files, Supabase keys, PayHere secrets, or API tokens.
+  3. **Strict Non-Reuse & Rotation:** **Never reuse** any cryptographic secret, API key, or database credential from the old prototype repository. Rotate any key found in that repository immediately.
+
+### 0.3 Git History Hygiene Before Adding Any Remote (`Hotfix-5 Item 9`)
+- This local repository currently has **no git remote** configured (`git remote -v` is empty), and the current working tree has **zero** occurrences of the local Windows username.
+- However, three earlier local commits (`036a6c5`, `5bee1e8`, `4b24ffe`) contain the Windows account name in file path strings inside historical report/log files.
+- **Mandatory Pre-Remote Gate (`NEEDS OWNER INPUT`):** Before adding any `git remote` or pushing this repository to GitHub/GitLab, the owner must decide whether to leave local history as-is (for a private repo) or scrub the Windows username from git history using `git filter-repo --replace-text`.
 
 ---
 
-## 1. Strict Execution Sequence
+## 1. Authoritative Environment Variable Catalog (`Hotfix-5 Item 1`)
 
-To prevent schema mismatch and runtime downtime, execute every production deployment in this exact order:
+This table is the **single source of truth** synchronized with `ENV_VARIABLE_CATALOG` in `src/server/env.ts` and `.env.example` (enforced by automated test in `src/server/env.test.ts`).
 
-1. **BACK UP DATABASE:** Create a manual database backup/snapshot in Supabase Dashboard before executing any DDL.
-2. **INSPECT EXISTING PRODUCTION SCHEMA (READ-ONLY):** Run `scripts/inspect-production-schema.sql` in the Supabase SQL Editor to list which objects from migrations `001` to `010` already exist (tables, views, columns, functions, policies, triggers, and column privileges on `public.users`).
-3. **APPLY UNAPPLIED MIGRATIONS:** Apply unapplied migrations sequentially (`001` through `010`, specifically `007_processed_webhook_events.sql`, `008_atomic_webhook_and_auth_hardening.sql`, `009_bootstrap_session_and_alerts.sql`, and `010_users_column_privileges_and_guest_tokens.sql`) in Supabase SQL Editor.
-4. **VERIFY DATABASE OBJECTS:** Re-run `scripts/inspect-production-schema.sql` and the assertion block (Section 3) to prove all required tables, columns, indexes, triggers, column privileges, and RPC functions exist.
-5. **VERIFY APPLICATION QUALITY GATES:** Export `NETLIFY_SITE_ID=a4815b8a-9e18-4ef2-a23f-63552905718a` and run `npm run pre-deploy` on a clean `main` branch.
-6. **DEPLOY APPLICATION:** Trigger deployment via Netlify CLI (`npx netlify deploy --build --prod --site a4815b8a-9e18-4ef2-a23f-63552905718a`).
-7. **VERIFY DEPLOYED COMMIT & HEADERS:** Call `GET /api/health?inspectHeaders=1` on the deployed URL and verify `commitSha`, `buildTime`, and `hasNetlifyClientIpHeader: true`.
-8. **POST-BOOTSTRAP HARDENING:** Once the owner creates the initial ADMIN account, immediately remove `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PHONE` from Netlify environment variables.
+<!-- ENV_CATALOG_TABLE_START -->
+| Variable Name | Requirement | Lifecycle | Environments | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `NODE_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Execution mode: development, test, or production. |
+| `SITE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Server-side canonical origin URL (defaults to NEXT_PUBLIC_SITE_URL or http://localhost:3000). |
+| `NEXT_PUBLIC_SITE_URL` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Public canonical site URL embedded in metadata and PayHere return/notify URLs. |
+| `ENABLE_LOCAL_PERSISTENCE_FALLBACK` | `OPTIONAL` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Enables local persistence fallback in dev/test; strictly forbidden (fatal error) in production. |
+| `NEXT_PUBLIC_BUILD_COMMIT_SHA` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Git commit SHA stamped at build time into GET /api/health. |
+| `NEXT_PUBLIC_BUILD_TIMESTAMP` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | ISO-8601 UTC build timestamp stamped at build time into GET /api/health. |
+| `HEALTH_INSPECT_SECRET` | `OPTIONAL` | `RUNTIME_ONLY` | `PREVIEW_ONLY` | Secret token (>= 16 chars) required via x-health-inspect-token header to enable GET /api/health?inspectHeaders=1 in production/staging; remove after header check. |
+| `NEXT_PUBLIC_SUPABASE_URL` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Supabase project HTTPS URL (used by server REST/Auth calls and next/image remotePatterns). |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Supabase anonymous public API key. |
+| `SUPABASE_SERVICE_ROLE_KEY` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Supabase service_role secret key for server-only RPCs and Auth Admin API. |
+| `DATABASE_URL` | `OPTIONAL` | `SCRIPT_ONLY` | `PROD_AND_PREVIEW` | Direct/pooler PostgreSQL connection string for CLI migration/verification scripts (use session pooler port 5432 if network lacks IPv6). |
+| `SESSION_HMAC_SECRET` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | 32+ byte HMAC-SHA256 secret for signing session cookies. |
+| `GUEST_CHECKOUT_HMAC_SECRET` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Optional dedicated HMAC key for guest checkout tokens (derives domain-separated key from SESSION_HMAC_SECRET if unset). |
+| `PII_ENCRYPTION_KEY` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | 32+ byte AES-256-GCM secret key for encrypting passport/NIC numbers and TOTP secrets (do not rotate once data is stored). |
+| `QR_HMAC_SECRET_V1` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Canonical HMAC-SHA256 secret for signing QR vouchers and A4 confirmation letters. |
+| `ADMIN_BOOTSTRAP_EMAIL` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Owner email required for one-time initial ADMIN bootstrap; remove after bootstrap completes. |
+| `ADMIN_BOOTSTRAP_PHONE` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Owner phone number required for one-time initial ADMIN bootstrap; remove after bootstrap completes. |
+| `ADMIN_ALERT_EMAIL` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Recipient email address for forensic and payment mismatch security alerts. |
+| `PAYHERE_MERCHANT_ID` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | PayHere Merchant ID (Sandbox Merchant ID in preview, Live Merchant ID in production). |
+| `PAYHERE_MERCHANT_SECRET` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Canonical PayHere Merchant Secret used to sign checkout hashes and verify IPN md5sig. |
+| `PAYHERE_MODE` | `REQUIRED_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Canonical PayHere environment selector: 'sandbox' (preview/staging) or 'live' (production). No default in production. |
+| `FEATURE_STRIPE_ENABLED` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Set to 'true' to enable Stripe payment gateway. |
+| `STRIPE_SECRET_KEY` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Required when FEATURE_STRIPE_ENABLED=true. |
+| `STRIPE_WEBHOOK_SECRET` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Required when FEATURE_STRIPE_ENABLED=true. |
+| `OSRM_BASE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | OSRM routing API base URL (defaults to https://router.project-osrm.org). |
+| `RESEND_API_KEY` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Resend transactional email API key (required in production when PAYHERE_MODE=live and for bootstrap email OTP). |
+| `EMAIL_FROM` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Canonical verified sender email address for Resend (required in production when PAYHERE_MODE=live). |
+| `TWILIO_ACCOUNT_SID` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Optional Twilio Account SID for real production SMS OTP dispatch. |
+| `TWILIO_AUTH_TOKEN` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Optional Twilio Auth Token for real production SMS OTP dispatch. |
+| `TWILIO_FROM_PHONE` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Optional Twilio sender phone number for real production SMS OTP dispatch. |
+| `NETLIFY_SITE_ID` | `PLATFORM_OR_SCRIPT` | `SCRIPT_ONLY` | `PROD_ONLY` | Required by scripts/pre-deploy-check.mjs (must equal a4815b8a-9e18-4ef2-a23f-63552905718a). |
+| `STAGING_CONFIRM` | `PLATFORM_OR_SCRIPT` | `SCRIPT_ONLY` | `PREVIEW_ONLY` | Required by scripts/verify-staging-postgres.mjs; must match the staging Supabase project ref in DATABASE_URL. |
+| `DEV_TEST_PASSWORD` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production test password override. |
+| `DEV_TEST_TOTP_SECRET` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production test TOTP secret override. |
+| `DEV_TEST_OTP_CODE` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production deterministic OTP override (impossible in production). |
+| `DEV_SESSION_HMAC_SECRET` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production session HMAC secret fallback. |
+| `DEV_PII_ENCRYPTION_KEY` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production PII encryption key fallback. |
+| `DEV_QR_HMAC_SECRET` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production QR HMAC secret fallback. |
+| `DEV_OTP_HMAC_SECRET` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production OTP HMAC secret fallback. |
+| `DEV_PAYHERE_SECRET` | `DEV_TEST_ONLY` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Non-production PayHere sandbox secret fallback. |
+<!-- ENV_CATALOG_TABLE_END -->
 
 ---
 
-## 2. Production Database Migrations (Sequential Order)
+## 2. Production Database Migrations & Checksum Ledger (`Hotfix-5 Item 2`)
 
-Apply the exact migration files in `supabase/migrations/` in this sequence:
+See `docs/PRODUCTION_DB_PLAN.md` for full **Path A** (new project) and **Path B** (existing project with data) execution procedures.
 
-### Migration 007: `007_processed_webhook_events.sql`
-- Creates table `processed_webhook_events` (`id UUID PRIMARY KEY`, `provider TEXT NOT NULL`, `event_id TEXT NOT NULL`, `payload_hash TEXT NOT NULL`, `received_at TIMESTAMPTZ`, `processed_at TIMESTAMPTZ`, `status TEXT DEFAULT 'SUCCESS' NOT NULL`).
-- Creates unique index `idx_webhook_provider_event ON processed_webhook_events(provider, event_id)` to enforce idempotency per `(provider, event_id)`.
-- Enables Row Level Security (`ALTER TABLE processed_webhook_events ENABLE ROW LEVEL SECURITY`) and creates policy `"Deny all public access to processed_webhook_events" FOR ALL TO public USING (false)` so only the server `service_role` can read or write.
-
-### Migration 008: `008_atomic_webhook_and_auth_hardening.sql`
-- Adds `'BLOCKED'` to enum `user_status` and `'INFLUENCER'` to enum `user_role` (`ADD VALUE IF NOT EXISTS`).
-- Adds staff MFA columns on `users`: `mfa_enabled BOOLEAN DEFAULT FALSE NOT NULL`, `totp_secret_encrypted TEXT`, and `recovery_codes_hash TEXT[] DEFAULT '{}'::text[] NOT NULL`.
-- Creates table `auth_lockouts` (`key TEXT PRIMARY KEY`, `failed_attempts INT`, `locked_until TIMESTAMPTZ`, `updated_at TIMESTAMPTZ`), enables RLS, revokes `PUBLIC, anon, authenticated`, and grants `ALL` to `service_role`.
-- Creates table `payment_mismatch_alerts` (`id UUID PRIMARY KEY`, `order_id TEXT NOT NULL`, `reason TEXT NOT NULL`, `details TEXT NOT NULL`, `resolved BOOLEAN DEFAULT FALSE NOT NULL`, `created_at TIMESTAMPTZ`), creates index `idx_payment_mismatch_order`, enables RLS, revokes `PUBLIC, anon, authenticated`, and grants `ALL` to `service_role`.
-- Creates `SECURITY DEFINER` function `confirm_payhere_webhook_tx` which checks `processed_webhook_events` for idempotency, locks `public.payments` and `public.tours` `FOR UPDATE`, verifies currency and exact minor units, inserts/updates `processed_webhook_events` as `'RECEIVED'`, transitions `tours.status` to `'PAID_LOCKED'` when cumulative paid meets the 30% threshold, marks payment `'CAPTURED'`, increments `invoice_counters`, inserts into `invoices`, and marks the webhook event `'PROCESSED'`. Revokes execution from `PUBLIC, anon, authenticated` and grants `EXECUTE` to `service_role`.
-
-### Migration 009: `009_bootstrap_session_and_alerts.sql`
-- Alters `public.users` to add `session_version INTEGER NOT NULL DEFAULT 1`, `mfa_enrollment_token_hash TEXT`, and `mfa_enrollment_token_expires_at TIMESTAMPTZ`.
-- Creates table `public.admin_bootstrap_otps` (`id UUID PRIMARY KEY`, `identifier TEXT`, `code_hash TEXT`, `channel TEXT CHECK (channel IN ('EMAIL', 'SMS'))`, `expires_at TIMESTAMPTZ`, `attempts INTEGER DEFAULT 0`, `max_attempts INTEGER DEFAULT 5`, `verified BOOLEAN DEFAULT false`, `created_at`, `updated_at`) with index `idx_bootstrap_otps_identifier`, RLS enabled, and access restricted to `service_role`.
-- Creates table `public.serverless_rate_limits` (`key TEXT PRIMARY KEY`, `count INTEGER DEFAULT 1`, `window_start TIMESTAMPTZ`, `expires_at TIMESTAMPTZ`) with index `idx_rate_limits_exp`, RLS enabled, and access restricted to `service_role`.
-- Creates RPC function `public.check_and_increment_rate_limit(p_key TEXT, p_max_requests INT, p_window_seconds INT)` with 1% probabilistic cleanup (`IF random() < 0.01`) and `FOR UPDATE` row locking, plus deterministic cleanup function `public.cleanup_expired_rate_limits() RETURNS INT`.
-- Alters `public.payment_mismatch_alerts` to add `resolution_action TEXT`, `resolution_reason TEXT`, `resolved_by UUID REFERENCES public.users(id)`, and `resolved_at TIMESTAMPTZ`.
-- Inserts `'deposit_threshold_percent'` (`'30'::jsonb`) into `public.app_settings` (`ON CONFLICT (key) DO NOTHING`).
-- Creates RPC function `public.claim_admin_bootstrap_tx(p_email TEXT, p_phone TEXT, p_full_name TEXT, p_email_code TEXT, p_phone_code TEXT DEFAULT NULL)` (no password hash parameter; passwords are set exclusively via Supabase Auth Admin API after the DB lock succeeds) using `pg_advisory_xact_lock(hashtext('pearlians_admin_bootstrap_mutex'))`.
-- Replaces `public.confirm_payhere_webhook_tx` so it reads `deposit_threshold_percent` dynamically from `public.app_settings` and evaluates cumulative USD cents (`v_total_paid_usd_cents >= v_deposit_threshold_cents`).
-
-### Migration 010: `010_users_column_privileges_and_guest_tokens.sql`
-- Replaces policy `users_update_own` on `public.users` with explicit `USING (auth.uid() = id) WITH CHECK (auth.uid() = id)`.
-- Executes `REVOKE UPDATE ON public.users FROM PUBLIC, anon, authenticated;` and `GRANT UPDATE (full_name, phone, passport_or_nic_encrypted, preferred_language, updated_at) ON public.users TO authenticated;` so column-level privilege checks block `authenticated` users from updating `role`, `status`, `mfa_enabled`, `totp_secret_encrypted`, `recovery_codes_hash`, `session_version`, `mfa_enrollment_token_hash`, `mfa_enrollment_token_expires_at`, `linked_hotel_id`, or `linked_vehicle_id`.
-- Creates defense-in-depth trigger `users_protect_sensitive_columns` (`public.trg_users_protect_sensitive_columns()`) on `public.users` which raises `INSUFFICIENT_PRIVILEGE: Modifying sensitive user security columns is restricted` if a non-admin caller attempts to modify any sensitive column.
-- Creates table `public.guest_checkout_claims` (`guest_id TEXT PRIMARY KEY`, `booking_ref TEXT UNIQUE NOT NULL`, `created_at TIMESTAMPTZ`, `expires_at TIMESTAMPTZ`), enables RLS, and restricts access to `service_role`.
-- Creates atomic RPC function `public.claim_guest_checkout_token_tx(p_guest_id TEXT, p_booking_ref TEXT, p_ttl_seconds INT DEFAULT 900)` which enforces single-use guest checkout token claims in PostgreSQL across all serverless instances.
+| Order | File in `supabase/migrations/` | SHA-256 Checksum | One-Line Summary (from SQL Header) |
+| :--- | :--- | :--- | :--- |
+| `001` | `001_initial_schema.sql` | `3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde` | `PEARLIANS DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES` |
+| `002` | `002_blueprint_tables.sql` | `3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae` | `PEARLIANS DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES` |
+| `003` | `003_triggers_views_procedures.sql` | `a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4` | `PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES` |
+| `004` | `004_rls_policies.sql` | `934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248` | `PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
+| `005` | `005_security_hardening.sql` | `9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392` | `PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING` |
+| `006` | `006_v2_marketplace.sql` | `61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe` | `Migration 006: Pearlians V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)` |
+| `007` | `007_processed_webhook_events.sql` | `42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
+| `008` | `008_atomic_webhook_and_auth_hardening.sql` | `a21fa99eb5cf5069a3ff4c986993c0cb87f1f834a25c5a0ae7d52b8` *(full: `a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8`)* | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
+| `009` | `009_bootstrap_session_and_alerts.sql` | `cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |
+| `010` | `010_users_column_privileges_and_guest_tokens.sql` | `71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111` | `Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding` |
 
 ---
 
-## 3. Read-Only SQL Inspection & Check Queries (Migrations 001 to 010)
+## 3. Read-Only SQL Inspection & Pre-Deploy Assertion Query
 
-1. **Full Inventory Inspection (`001`–`010`):** Run `scripts/inspect-production-schema.sql` in the Supabase SQL Editor. It executes pure read-only `SELECT` queries against `information_schema` and `pg_catalog` to report every table, view, column, function, policy, trigger, and column-level privilege on `public.users` across migrations `001` to `010`.
+1. **Full Inventory Inspection (`001`–`010`):** Run `scripts/inspect-production-schema.sql` in the Supabase SQL Editor. It executes pure read-only `SELECT` queries against `information_schema` and `pg_catalog` to report every table, view, column, function, policy, trigger, column-level privilege on `public.users`, and migration ledger table across migrations `001` to `010`.
 2. **Strict Pre-Deploy Assertion Block (`007`–`010`):** Run this SQL block in the Supabase SQL Editor before deploying application code:
 
 ```sql
 DO $$
 BEGIN
-  -- 1. Check processed_webhook_events (007)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables 
     WHERE table_schema = 'public' AND table_name = 'processed_webhook_events'
@@ -90,7 +122,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 007 FAILURE: public.processed_webhook_events table is missing!';
   END IF;
 
-  -- 2. Check auth_lockouts & payment_mismatch_alerts (008)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables 
     WHERE table_schema = 'public' AND table_name = 'auth_lockouts'
@@ -105,7 +136,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 008 FAILURE: public.payment_mismatch_alerts table is missing!';
   END IF;
 
-  -- 3. Check users.session_version column (009)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns 
     WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'session_version'
@@ -113,7 +143,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 009 FAILURE: users.session_version column is missing!';
   END IF;
 
-  -- 4. Check admin_bootstrap_otps table (009)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables 
     WHERE table_schema = 'public' AND table_name = 'admin_bootstrap_otps'
@@ -121,7 +150,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 009 FAILURE: public.admin_bootstrap_otps table is missing!';
   END IF;
 
-  -- 5. Check serverless_rate_limits table and index (009)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables 
     WHERE table_schema = 'public' AND table_name = 'serverless_rate_limits'
@@ -129,7 +157,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 009 FAILURE: public.serverless_rate_limits table is missing!';
   END IF;
 
-  -- 6. Check guest_checkout_claims table and trigger (010)
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables 
     WHERE table_schema = 'public' AND table_name = 'guest_checkout_claims'
@@ -144,7 +171,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 010 FAILURE: trigger users_protect_sensitive_columns on public.users is missing!';
   END IF;
 
-  -- 7. Check RPC functions (008, 009, 010)
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc WHERE proname = 'confirm_payhere_webhook_tx'
   ) THEN
@@ -175,7 +201,6 @@ BEGIN
     RAISE EXCEPTION 'MIGRATION 010 FAILURE: claim_guest_checkout_token_tx function is missing!';
   END IF;
 
-  -- 8. Check app_settings seed for deposit_threshold_percent (009)
   IF NOT EXISTS (
     SELECT 1 FROM public.app_settings WHERE key = 'deposit_threshold_percent'
   ) THEN
@@ -190,51 +215,45 @@ SELECT 'Migrations 007, 008, 009, and 010 verified successfully' AS verification
 
 ## 4. Application Behavior if Migrations Are Missing
 
-If application code is deployed while Migration 009 (or 007/008) has not been applied:
-- **Session Validation:** When `validateActiveUserSession` queries `users?select=...,session_version`, Supabase REST API returns HTTP 400 (`column users.session_version does not exist`). `resolveUserByEmailOrId` returns `{ status: "LOOKUP_FAILED", error: "DB_HTTP_400" }` and `validateActiveUserSession` fails closed with HTTP `503 Service Unavailable` across **all** roles (`ADMIN`, `WEBSITE_MANAGER`, `CUSTOMER`, `HOTEL_OWNER`, `VEHICLE_OWNER`, `INFLUENCER`).
-- **Admin Bootstrap:** `POST /api/auth/bootstrap` calls RPC `claim_admin_bootstrap_tx`. If missing, the API fails closed with HTTP 403.
-- **Rate Limiting:** In production, `checkRateLimitAsync` fails closed (returns `success: false`, HTTP 429) if `check_and_increment_rate_limit` is missing or unreachable.
-- **PayHere Webhook:** If `processed_webhook_events` or `confirm_payhere_webhook_tx` returns HTTP 404, `executeAtomicWebhookConfirmation` throws `FAIL_CLOSED_WEBHOOK_TABLE_MISSING` and returns HTTP 500 so PayHere retries once the migration is applied.
+- **Session Validation:** Queries `users?select=...,session_version`; if missing, fails closed with HTTP `503 Service Unavailable`.
+- **Admin Bootstrap:** Calls `claim_admin_bootstrap_tx`; if missing, fails closed with HTTP `403`.
+- **Rate Limiting:** Calls `check_and_increment_rate_limit`; if missing in production, fails closed with HTTP `429`.
+- **Guest Checkout Claims:** Calls `claim_guest_checkout_token_tx` and `guest_checkout_claims`; if missing or unreachable, fails closed with HTTP `503`.
+- **PayHere Webhook:** Calls `confirm_payhere_webhook_tx`; if missing, returns HTTP `500` so PayHere retries after migration is applied.
 
 ---
 
 ## 5. Rollback Procedures
 
-If a rollback of Migration 009 is required:
+If a rollback of Migration `010` and `009` is required:
 ```sql
--- 1. Remove Migration 009 RPC functions and trigger
-DROP TRIGGER IF EXISTS trg_users_protect_sensitive_columns ON public.users;
-DROP FUNCTION IF EXISTS public.fn_protect_user_sensitive_columns();
+-- Rollback Migration 010 objects
+DROP FUNCTION IF EXISTS public.claim_guest_checkout_token_tx(TEXT, TEXT, INT);
+DROP TABLE IF EXISTS public.guest_checkout_claims;
+DROP TRIGGER IF EXISTS users_protect_sensitive_columns ON public.users;
+DROP FUNCTION IF EXISTS public.trg_users_protect_sensitive_columns();
+GRANT UPDATE ON public.users TO authenticated;
+
+-- Rollback Migration 009 objects
 DROP FUNCTION IF EXISTS public.claim_admin_bootstrap_tx(TEXT, TEXT, TEXT, TEXT, TEXT);
 DROP FUNCTION IF EXISTS public.check_and_increment_rate_limit(TEXT, INT, INT);
 DROP FUNCTION IF EXISTS public.cleanup_expired_rate_limits();
-
--- 2. Drop Migration 009 rate limit and OTP tables
 DROP TABLE IF EXISTS public.admin_bootstrap_otps;
 DROP TABLE IF EXISTS public.serverless_rate_limits;
-
--- 3. Delete seeded app_settings row
 DELETE FROM public.app_settings WHERE key = 'deposit_threshold_percent';
-
--- 4. Drop Migration 009 columns on payment_mismatch_alerts and users
 ALTER TABLE public.payment_mismatch_alerts
   DROP COLUMN IF EXISTS resolution_action,
   DROP COLUMN IF EXISTS resolution_reason,
   DROP COLUMN IF EXISTS resolved_by,
   DROP COLUMN IF EXISTS resolved_at;
-
 ALTER TABLE public.users
   DROP COLUMN IF EXISTS mfa_enrollment_token_hash,
   DROP COLUMN IF EXISTS mfa_enrollment_token_expires_at;
--- Note: users.session_version (DEFAULT 1) can be retained or dropped with:
--- ALTER TABLE public.users DROP COLUMN IF EXISTS session_version;
 ```
 
 ---
 
 ## 6. Pre-Deployment Quality Gate Check
-
-Before deploying, verify that all automated gates pass on a clean working tree from `main` with `NETLIFY_SITE_ID` set to the expected site ID:
 
 ```bash
 git checkout main
@@ -242,111 +261,107 @@ export NETLIFY_SITE_ID=a4815b8a-9e18-4ef2-a23f-63552905718a
 npm run pre-deploy
 ```
 
-The script strictly enforces:
-1. Active branch must be `main` (fails on any other branch).
-2. Working tree must be 100% clean (fails on uncommitted or untracked files).
-3. `NETLIFY_SITE_ID` must match `a4815b8a-9e18-4ef2-a23f-63552905718a`.
-4. `npm run lint` passes with `--max-warnings 0`.
-5. `npm run typecheck` passes with zero diagnostics.
-6. `npm test` unit test suite passes 100%.
-7. `npm run test:db` PostgreSQL schema and trigger tests pass 100%.
-8. `npm run build` production Next.js build succeeds with zero errors.
+---
 
+## 7. Session Cache Policy & Staging Latency Measurement
+
+- **Admin & Money Actions Bypass Cache (`bypassCache: true`, 0ms Revocation Delay):** All `/admin/*`, `/api/admin/*`, `/api/auth/mfa`, `/api/auth/bootstrap`, `/api/checkout`, and `POST /api/vehicles` bypass the cache.
+- **Non-Admin / Non-Money Read Routes (30-Second Cache):** `/account`, `/partner/*`, and `/influencer/*` use a 30s cache keyed to `(userId, session_version)`.
+- **Staging Latency Verification:** Measure real Supabase REST lookup latency on the staging deployment (`GET /api/auth/session` with an active staff session) before production launch.
 
 ---
 
-## 7. Session Cache Policy & Staging Latency Measurement (Hotfix-3 Item 8)
+## 8. Real PostgreSQL Staging Verification Suite (`Hotfix-5 Item 3`)
 
-- **Admin & Money Actions Bypass Cache (`bypassCache: true`, 0ms Revocation Delay):**
-  - All `/admin/*` pages, `/api/admin/*` endpoints (including alert listing and resolution), `/api/auth/mfa`, `/api/auth/bootstrap`, `/api/checkout`, and `POST /api/vehicles` pass `{ bypassCache: true }` to `validateActiveUserSession` so role changes, account blocks, and `session_version` increments take effect immediately (0ms delay).
-- **Non-Admin / Non-Money Read Routes (30-Second Cache):**
-  - Customer and partner read routes (`/account`, `/partner/*`, `/influencer/*`) use a 30-second in-memory cache keyed to `(userId, session_version)`.
-  - On the same serverless instance, `invalidateUserCache()` evicts the entry immediately (0ms delay). Across separate serverless instances, the maximum revocation propagation delay for non-admin/non-money read routes is **up to 30 seconds**.
-- **Staging Latency Verification:**
-  - The local unit test (`tests/unit/session_latency_benchmark.test.ts`) is a **synthetic benchmark** using an in-process mocked `fetch` with a 15ms simulated RTT.
-  - Before production launch, measure real end-to-end Supabase REST lookup latency on the staging deployment (`GET /api/auth/session` with an active staff session) to confirm p50/p95 round-trip time between Netlify Functions and the Supabase region.
-
----
-
-## 8. Real PostgreSQL Staging Verification Suite (Hotfix-3 Item 5 & Hotfix-4 Item 2)
-
-Local `npm run test:db` runs against `pg-mem@3.0.14` (an in-memory SQL AST emulator), which verifies table DDL, check constraints, and masked views, while stripping PL/pgSQL RPC bodies, `pg_advisory_xact_lock`, `GRANT`/`REVOKE`/`SET LOCAL ROLE`, and PostgreSQL Row-Level Security (RLS).
-
-Before deploying to production, run `scripts/verify-staging-postgres.mjs` against your staging Supabase PostgreSQL database (`STAGING_DATABASE_URL`) to verify migrations `001`–`010`, advisory lock concurrency, atomic webhook RPC rollback, forged `UPDATE` rejection on `role`/`status`/`mfa_enabled`/`session_version` as `SET LOCAL ROLE authenticated`, rate-limit RPC + cleanup, and parallel single-use `claim_guest_checkout_token_tx` race protection on a real PostgreSQL engine:
+`scripts/verify-staging-postgres.mjs` enforces strict staging safety guards:
+1. Refuses to run unless `STAGING_CONFIRM` is set to the staging Supabase project ref (minimum 6 chars) **and** `DATABASE_URL` contains that exact ref.
+2. Refuses if the host, database, username, or `STAGING_CONFIRM` matches any production pattern (`prod`, `production`, `live`).
+3. Prints only `host`, `port`, `database`, and `projectRef` (never the connection string or password).
+4. Cleans up all test rows in a `finally` block.
+5. **IPv6 / Pooler Note:** Supabase direct hosts (`db.<ref>.supabase.co:5432`) are IPv6-only by default. If your network lacks IPv6, use the **Supabase Session Pooler** connection string (`postgresql://postgres.<ref>:[PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres`).
 
 ```bash
-STAGING_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.[STAGING-PROJECT-REF].supabase.co:5432/postgres" \
+STAGING_CONFIRM="<staging-project-ref>" \
+DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres" \
   node scripts/verify-staging-postgres.mjs
 ```
 
 ---
 
-## 9. Client IP Header & Degraded Rate-Limit Mode Residual Risk (Hotfix-4 Item 3)
+## 9. Client IP Header, Gated `inspectHeaders`, & Degraded Rate-Limit Mode (`Hotfix-5 Item 4`)
 
-- **Primary Platform Header:** On Netlify Serverless/Edge Functions, Netlify injects `x-nf-client-connection-ip` with the TCP client IP (Netlify Docs: *Request headers — `x-nf-client-connection-ip`*, `https://docs.netlify.com/edge-functions/api/#request-headers`). In production, `getClientIp()` in `src/lib/security/client-ip.ts` trusts **only** `x-nf-client-connection-ip` and refuses spoofable `x-forwarded-for` and `x-real-ip`.
-- **Staging Header Inspection:** Call `GET /api/health?inspectHeaders=1` on a Netlify preview deploy to inspect `observedHeaderNames` (sorted lowercase header **names** only, never values) and confirm `hasNetlifyClientIpHeader: true`.
-- **Degraded Mode (When `x-nf-client-connection-ip` Is Missing in Production):**
-  1. Increments `getDegradedMissingIpCount()` and emits a structured warning `[DEGRADED RATE-LIMIT ALERT] endpoint=<prefix> count=<n> mode=<ACCOUNT|TOKEN|BOOKING_REF|ANON_SURGE_CAP> headerNames=[...]`.
-  2. Isolates callers by account identifier (`<endpoint>:acct:<email/id>`), token hash (`<endpoint>:tok:<sha256>`), or booking reference (`<endpoint>:ref:<bookingRef>`) whenever one is present, applying `conservativeCap`.
-  3. For completely anonymous requests that carry no account identifier, token, or booking reference (e.g., `POST /api/auth/checkout-token`), applies a bounded endpoint surge cap (`<endpoint>:degraded_anon_surge_cap`).
-  4. **Documented Residual Risk:** If `x-nf-client-connection-ip` is ever absent in production, authenticated/identified callers (`ACCOUNT`, `TOKEN`, `BOOKING_REF`) remain isolated per identifier, **but** a single anonymous actor can exhaust the shared anonymous surge cap (`<endpoint>:degraded_anon_surge_cap`) for other anonymous callers on that endpoint until the rate-limit window resets. Therefore, `hasNetlifyClientIpHeader: true` on `GET /api/health?inspectHeaders=1` is a mandatory staging gate before production cutover.
+- **Normal `GET /api/health` Response:** Returns **only** `{ status: "ok", commitSha, buildTime }` and nothing else.
+- **Gated `GET /api/health?inspectHeaders=1`:**
+  - In production (`NODE_ENV=production`), `?inspectHeaders=1` is **disabled by default (`403 FORBIDDEN`)** unless `HEALTH_INSPECT_SECRET` (minimum 16 chars) is set in the environment **and** passed in the `x-health-inspect-token` request header (verified in constant time).
+  - Never returns header values (returns sorted lowercase header names only).
+  - **Mandatory Post-Check Cleanup:** Immediately unset/remove `HEALTH_INSPECT_SECRET` from the staging/production environment once the `x-nf-client-connection-ip` header check is complete.
+- **Degraded Mode Residual Risk:** If `x-nf-client-connection-ip` is missing in production, identified callers (`ACCOUNT`, `TOKEN`, `BOOKING_REF`) remain isolated per identifier, while anonymous callers share `<endpoint>:degraded_anon_surge_cap` for that window.
 
 ---
 
-## 10. Consolidated Staging Pack Checklist (Hotfix-4 Item 9)
+## 10. Staging Environment Plan & Consolidated Checklist (`Hotfix-5 Items 5, 6 & 9`)
 
-Execute and check off each step in order before any production deploy. Steps requiring owner credentials or dashboard access are marked `NEEDS OWNER INPUT` / `NEEDS STAGING RUN`:
+### 10.1 Staging Architecture & First Server-Side Deploy Risk Analysis (`Hotfix-5 Item 6`)
+1. **CLI Draft Deploy Context:**
+   - Per Netlify CLI documentation (`https://docs.netlify.com/cli/get-started/`, read `2026-11-07`), running `netlify deploy --build --context deploy-preview` (without `--prod`) builds and uploads a draft preview using the `deploy-preview` environment variable context, whereas `netlify deploy --build` without `--context` defaults to the CLI's default context (`production` or `dev` depending on CLI version — marked **`LIKELY`**).
+2. **Recommendation — Separate Public Staging Site:**
+   - Because `pearlians.netlify.app` is the live domain, we strongly recommend creating or using a **separate public Netlify staging site** (with its own staging Supabase project and zero production secrets) rather than relying on context separation inside the production site.
+   - **Critical Webhook Constraint (Verified from Netlify Access Control docs, `https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/`, read `2026-11-07`):** *"Third-party webhooks (Slack, Stripe, etc.) cannot reach a private project — receiving webhooks requires the project to be public."* Enabling Netlify site-wide Password Protection or Private/Team-SSO project visibility on staging (such as `requiresSSOTeamLogin: true` currently on `thushann` and `resilient-khapse-d08dea`) **will block PayHere's server-to-server `notify_url` IPN POST with HTTP 401**. The staging site must have **Public** visibility while using `PAYHERE_MODE=sandbox` and staging-only credentials.
+3. **Requirements & Risks for the First Server-Side Deploy on Netlify:**
+   - **Plugin & Runtime:** `netlify.toml` specifies `command = "npm run build"`, `publish = ".next"`, and `[[plugins]] package = "@netlify/plugin-nextjs"` (OpenNext v5 adapter for Next.js 15.5.28).
+   - **Serverless Functions Provisioned (8 API routes + 4 dynamic pages):** `/api/account/manifest`, `/api/admin/alerts`, `/api/auth/bootstrap`, `/api/auth/mfa`, `/api/auth/session`, `/api/checkout`, `/api/health`, `/api/vehicles`, `/api/webhooks/payhere`, plus `/account/tours/[id]`, `/account/tours/[id]/feedback`, `/places/[slug]`, `/verify/[ref]`.
+   - **Edge Function Provisioned (Middleware):** `src/middleware.ts` compiles to `37.6 kB` (`build.log` line 75) and runs on Deno at the Netlify Edge. It uses Web Crypto (`crypto.subtle`) and `fetch` — zero Node-only modules are imported by `src/middleware.ts`.
+   - **Identified Risks to Verify on Staging:**
+     1. *Environment Variable Scope:* Runtime secrets (`SUPABASE_SERVICE_ROLE_KEY`, `SESSION_HMAC_SECRET`, `PII_ENCRYPTION_KEY`, `QR_HMAC_SECRET_V1`, `PAYHERE_MERCHANT_SECRET`, `RESEND_API_KEY`) must be set in the Netlify UI/API with both **Builds** and **Functions** scopes (variables in `netlify.toml` are not visible to Functions/Edge at runtime).
+     2. *Cold-Start & Region RTT:* Netlify Functions default to `us-east-1` unless configured; measure RTT to the Supabase region via Step 6 below.
 
-- [ ] **Step 1 — Create Staging Supabase Project (`NEEDS OWNER INPUT`):**
-  - Create a dedicated staging project in the Supabase Dashboard (separate from production).
-  - Copy `STAGING_DATABASE_URL` (Direct Postgres URI, port `5432`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`.
-- [ ] **Step 2 — Apply Migrations `001`–`010` & Run Real-Postgres Verification (`NEEDS STAGING RUN`):**
+### 10.2 Consolidated Staging Checklist
+- [ ] **Step 1 — Create Separate Staging Supabase Project (`NEEDS OWNER INPUT`):**
+  - Copy `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the **Session Pooler** `DATABASE_URL` (port `5432`), plus the staging project ref (`<staging-ref>`).
+- [ ] **Step 2 — Apply Migrations `001`–`010` & Run Safe Real-Postgres Verification (`NEEDS STAGING RUN`):**
   - Run:
     ```bash
-    STAGING_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.[STAGING-REF].supabase.co:5432/postgres" \
+    STAGING_CONFIRM="<staging-ref>" \
+    DATABASE_URL="postgresql://postgres.<staging-ref>:[PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres" \
       node scripts/verify-staging-postgres.mjs
     ```
-  - **Expected Output:**
-    - `[1/7] Applying migrations 001 through 010 and seed.sql...` (`OK: 001` through `010` + `seed.sql`)
-    - `[2/7] Testing parallel claim_admin_bootstrap_tx (pg_advisory_xact_lock)...` -> `OK: Parallel bootstrap returned [ 'BOOTSTRAP_LOCKED', 'CREATED' ]`
-    - `[3/7] Testing parallel duplicate confirm_payhere_webhook_tx...` -> `OK: Parallel webhook returned [ 'ALREADY_PROCESSED', 'CONFIRMED' ]`
-    - `[4/7] Testing confirm_payhere_webhook_tx rollback on exception...` -> `OK: Webhook failure rolled back cleanly`
-    - `[5/7] Testing column-level REVOKE UPDATE and trigger protection on public.users...` -> `OK: Forged UPDATE on role, status, mfa_enabled, and session_version all rejected.`
-    - `[6/7] Testing check_and_increment_rate_limit and cleanup_expired_rate_limits...` -> `OK: Rate limit RPC enforced max_requests=2 and cleanup deleted expired rows.`
-    - `[7/7] Testing parallel single-use claim_guest_checkout_token_tx race...` -> `OK: Parallel guest token claim returned [ 'ALREADY_USED', 'CLAIMED' ]`
-    - `ALL REAL-POSTGRES STAGING VERIFICATIONS PASSED.`
-- [ ] **Step 3 — Configure Exact Preview-Context Environment Variables (`NEEDS OWNER INPUT`):**
-  - Set the following in Netlify Deploy Preview context:
+  - Confirm output prints `[TARGET] host=... projectRef=<staging-ref> (password redacted)`, applies/verifies `001`–`010` in `public.schema_migrations_ledger`, passes Tests 1–6, and prints `[CLEANUP] All staging verification test rows removed cleanly.`
+- [ ] **Step 3 — Configure Staging Environment Variables (Using Canonical Names Only) (`NEEDS OWNER INPUT`):**
+  - Set on the public staging Netlify site (or `deploy-preview` context):
+    - `NODE_ENV=production`
+    - `NEXT_PUBLIC_SITE_URL` / `SITE_URL` (`https://<staging-site>.netlify.app`)
     - `NEXT_PUBLIC_SUPABASE_URL`
     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
     - `SUPABASE_SERVICE_ROLE_KEY`
-    - `DATABASE_URL`
-    - `SESSION_HMAC_SECRET` (minimum 32 bytes)
-    - `PII_ENCRYPTION_KEY` (minimum 32 bytes)
-    - `VOUCHER_SIGNING_SECRET` (minimum 32 bytes)
-    - `PAYHERE_MERCHANT_ID` (PayHere Sandbox Merchant ID)
-    - `PAYHERE_MERCHANT_SECRET` (PayHere Sandbox Secret)
-    - `PAYHERE_SANDBOX=true`
-    - `RESEND_API_KEY`
-    - `RESEND_FROM_EMAIL`
+    - `SESSION_HMAC_SECRET` (32+ bytes)
+    - `PII_ENCRYPTION_KEY` (32+ bytes)
+    - `QR_HMAC_SECRET_V1` (32+ bytes)
     - `ADMIN_BOOTSTRAP_EMAIL`
     - `ADMIN_BOOTSTRAP_PHONE`
-    - `OTP_PROVIDER=TEXTLK` (and `TEXTLK_API_KEY`, `TEXTLK_SENDER_ID` if SMS/WhatsApp OTP is enabled)
-    - `NEXT_PUBLIC_SITE_URL` / `SITE_URL` (preview URL)
-- [ ] **Step 4 — Deploy Preview (`NEEDS OWNER INPUT`):**
-  - Deploy a non-production preview (`npx netlify deploy --build --site a4815b8a-9e18-4ef2-a23f-63552905718a` without `--prod`).
-- [ ] **Step 5 — Verify Version Stamp & Request Header Names (`NEEDS STAGING RUN`):**
-  - Request `GET https://<preview-url>/api/health?inspectHeaders=1`.
-  - Confirm `commitSha` matches `git rev-parse HEAD`, `buildTime` is populated, `hasNetlifyClientIpHeader` is `true`, `observedHeaderNames` contains `"x-nf-client-connection-ip"`, and `degradedMissingIpCount` is `0`.
+    - `ADMIN_ALERT_EMAIL`
+    - `PAYHERE_MERCHANT_ID` (PayHere Sandbox Merchant ID)
+    - `PAYHERE_MERCHANT_SECRET` (PayHere Sandbox Secret)
+    - `PAYHERE_MODE=sandbox`
+    - `RESEND_API_KEY`
+    - `EMAIL_FROM`
+    - `HEALTH_INSPECT_SECRET` (temporary 16+ char secret for Step 5)
+    - *(Optional if Twilio SMS is used)* `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_PHONE`
+- [ ] **Step 4 — Deploy Staging Preview (`NEEDS OWNER INPUT`):**
+  - Deploy to the public staging site (or `npx netlify deploy --build --context deploy-preview`).
+- [ ] **Step 5 — Verify Version Stamp & Gated Request Header Inspection (`NEEDS STAGING RUN`):**
+  1. Call `GET https://<staging-url>/api/health` -> confirm response has **only** `{ status: "ok", commitSha, buildTime }`.
+  2. Call `GET https://<staging-url>/api/health?inspectHeaders=1` **without** token -> confirm HTTP `403 FORBIDDEN`.
+  3. Call `GET https://<staging-url>/api/health?inspectHeaders=1` with header `x-health-inspect-token: <HEALTH_INSPECT_SECRET>` -> confirm `hasNetlifyClientIpHeader: true`, `observedHeaderNames` contains `"x-nf-client-connection-ip"`, and `degradedMissingIpCount: 0`.
+  4. **Immediately remove `HEALTH_INSPECT_SECRET`** from the environment after this check (`NEEDS OWNER INPUT`).
 - [ ] **Step 6 — Measure Real Session Validation Latency (`NEEDS STAGING RUN`):**
-  - Measure 20 requests to `GET https://<preview-url>/api/auth/session` with an active staff cookie (`bypassCache: true`) and confirm p50/p95 Supabase REST lookup latency.
+  - Measure 20 requests to `GET https://<staging-url>/api/auth/session` with an active staff session (`bypassCache: true`).
 - [ ] **Step 7 — Verify Resend Sending Domain (`NEEDS OWNER INPUT`):**
-  - Confirm SPF/DKIM records for `RESEND_FROM_EMAIL` are `Verified` in the Resend Dashboard and test email delivery to `ADMIN_BOOTSTRAP_EMAIL`.
-- [ ] **Step 8 — First Admin Bootstrap & MFA Enrollment (`NEEDS STAGING RUN`):**
-  - Complete `POST /api/auth/bootstrap` (`action: "SEND_PROOF"` -> `action: "CLAIM"`), set initial password via Supabase Auth Admin API, complete TOTP MFA enrollment (`POST /api/auth/mfa`), and verify first login (`POST /api/auth/session`).
+  - Confirm SPF/DKIM records for `EMAIL_FROM` are `Verified` in Resend Dashboard.
+- [ ] **Step 8 — First Admin Bootstrap (Email-Only OTP Supported) & MFA Enrollment (`NEEDS STAGING RUN`):**
+  - Send email OTP to `ADMIN_BOOTSTRAP_EMAIL`, complete `POST /api/auth/bootstrap` with email `otpCode` alone (no `phoneOtpCode` required unless SMS is also tested), set password via Supabase Auth Admin API, and complete TOTP MFA enrollment (`POST /api/auth/mfa`).
 - [ ] **Step 9 — Verify Recovery-Code Login & Regeneration (`NEEDS STAGING RUN`):**
-  - Log in using one of the 8 single-use recovery codes (`mode: "STAFF_LOGIN"` with `recoveryCode`), verify that re-using the same recovery code fails, and test recovery-code regeneration.
+  - Log in with one of the 8 single-use recovery codes, confirm replay is rejected, and regenerate codes.
 - [ ] **Step 10 — Execute Real PayHere Sandbox Payment & IPN (`NEEDS STAGING RUN`):**
-  - Create a guest checkout draft (`POST /api/checkout`), complete a PayHere Sandbox payment, verify PayHere IPN delivery to `POST /api/webhooks/payhere`, and confirm in Supabase that `processed_webhook_events.status = 'PROCESSED'`, `payments.status = 'CAPTURED'`, `tours.status = 'PAID_LOCKED'`, and an `invoices` row is issued.
+  - Complete a PayHere Sandbox checkout and confirm PayHere's IPN reaches `POST /api/webhooks/payhere` (public staging URL, not blocked by SSO/password) and transitions `processed_webhook_events.status = 'PROCESSED'`, `payments.status = 'CAPTURED'`, `tours.status = 'PAID_LOCKED'`, and issues an `invoices` row.
 - [ ] **Step 11 — Post-Staging Cleanup (`NEEDS OWNER INPUT`):**
-  - Remove `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PHONE` after bootstrap verification, and wipe test bookings/tokens in staging if re-running.
+  - Remove `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PHONE`, and `HEALTH_INSPECT_SECRET`.

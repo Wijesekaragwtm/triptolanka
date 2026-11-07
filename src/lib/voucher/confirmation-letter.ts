@@ -1,4 +1,4 @@
-/**
+﻿/**
  * WS6: Official Tour Confirmation Letter Generator & Sanitizer (A4 Branded Document)
  * Generates structured data for printable/downloadable A4 confirmation letter.
  * 
@@ -164,7 +164,7 @@ export function assertNoForbiddenPII(data: Record<string, unknown>): void {
  */
 export function generateConfirmationLetterData(
   input: ConfirmationLetterInput,
-  secretKey: string = process.env.VOUCHER_SIGNING_SECRET || "dev-pearlians-voucher-key-2026"
+  secretKey: string = process.env.QR_HMAC_SECRET_V1 || "dev-pearlians-voucher-key-2026"
 ): ConfirmationLetterData {
   // 1. Compute honest status wording (WS6 requirement)
   const isConfirmed = input.allPartnersConfirmed;
