@@ -185,8 +185,18 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
 
     for (const entry of MIGRATION_LEDGER) {
       const rawSql = fs.readFileSync(path.join(repoRoot, entry.file), "utf-8");
-      const actualSha = crypto.createHash("sha256").update(rawSql).digest("hex");
-      expect(actualSha).toBe(entry.sha256);
+      // 1. Verify LF-normalized hash matches canonical ledger
+      const lfNormalized = rawSql.replace(/\r\n/g, "\n");
+      const actualShaLf = crypto.createHash("sha256").update(lfNormalized).digest("hex");
+      expect(actualShaLf).toBe(entry.sha256);
+
+      // 2. Explicitly test that CRLF copy also hashes to the same canonical ledger hash when normalized
+      const crlfCopy = lfNormalized.replace(/\n/g, "\r\n");
+      const actualShaCrlf = crypto
+        .createHash("sha256")
+        .update(crlfCopy.replace(/\r\n/g, "\n"))
+        .digest("hex");
+      expect(actualShaCrlf).toBe(entry.sha256);
     }
 
     // 2. Verify validateStagingTarget safety rules

@@ -316,8 +316,9 @@ DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-so
      2. *Cold-Start & Region RTT:* Netlify Functions default to `us-east-1` unless configured; measure RTT to the Supabase region via Step 6 below.
 
 ### 10.2 Consolidated Staging Checklist
-- [ ] **Step 1 — Create Separate Staging Supabase Project (`NEEDS OWNER INPUT`):**
-  - Copy `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the **Session Pooler** `DATABASE_URL` (port `5432`), plus the staging project ref (`<staging-ref>`).
+- [ ] **Step 1 — Create Separate Public Staging Netlify Site & Staging Supabase Project (`NEEDS OWNER INPUT`):**
+  - Create a **separate public Netlify site** (e.g. `pearlians-staging` with its own `STAGING_NETLIFY_SITE_ID`).
+  - Create a **separate staging Supabase project** and copy `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, the **Session Pooler** `DATABASE_URL` (port `5432`), and the project ref (`<staging-ref>`).
 - [ ] **Step 2 — Apply Migrations `001`–`010` & Run Safe Real-Postgres Verification (`NEEDS STAGING RUN`):**
   - Run:
     ```bash
@@ -325,9 +326,13 @@ DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-so
     DATABASE_URL="postgresql://postgres.<staging-ref>:[PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres" \
       node scripts/verify-staging-postgres.mjs
     ```
-  - Confirm output prints `[TARGET] host=... projectRef=<staging-ref> (password redacted)`, applies/verifies `001`–`010` in `public.schema_migrations_ledger`, passes Tests 1–6, and prints `[CLEANUP] All staging verification test rows removed cleanly.`
-- [ ] **Step 3 — Configure Staging Environment Variables (Using Canonical Names Only) (`NEEDS OWNER INPUT`):**
-  - Set on the public staging Netlify site (or `deploy-preview` context):
+  - Confirm output prints `[TARGET] host=... projectRef=<staging-ref> (password redacted)`, applies/verifies `001`–`010` in `public.schema_migrations_ledger` (with LF-normalized checksums), passes Tests 1–6, and prints `[CLEANUP] All staging verification test rows removed cleanly.`
+- [ ] **Step 3 — Configure Staging Environment Variables on Dedicated Staging Netlify Site (`NEEDS OWNER INPUT`):**
+  - **Deploy Context Invariant (Netlify CLI docs, `https://docs.netlify.com/cli/get-started/`, read 2026-11-07):**
+    - Running `npx netlify deploy --build --prod --site <staging-site-id>` builds and deploys to the staging site using the **Production** context for that site.
+    - Running `npx netlify deploy --build --context deploy-preview --site <staging-site-id>` uses the **Deploy Previews** context.
+    - **Requirement:** In the Netlify dashboard under **Site Configuration > Environment Variables** on the dedicated staging site, set the staging variables with scope **All deploys** (or across both `Production` and `Deploy Previews` contexts) so that CLI builds in any mode resolve all required variables.
+  - Set the staging variables:
     - `NODE_ENV=production`
     - `NEXT_PUBLIC_SITE_URL` / `SITE_URL` (`https://<staging-site>.netlify.app`)
     - `NEXT_PUBLIC_SUPABASE_URL`
@@ -346,8 +351,25 @@ DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-so
     - `EMAIL_FROM`
     - `HEALTH_INSPECT_SECRET` (temporary 16+ char secret for Step 5)
     - *(Optional if Twilio SMS is used)* `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_PHONE`
-- [ ] **Step 4 — Deploy Staging Preview (`NEEDS OWNER INPUT`):**
-  - Deploy to the public staging site (or `npx netlify deploy --build --context deploy-preview`).
+- [ ] **Step 4 — Run Staging Pre-Deploy Safety Check & Deploy Staging (`NEEDS OWNER INPUT`):**
+  - Run the staging pre-deploy gate:
+    ```bash
+    STAGING_NETLIFY_SITE_ID="<staging-site-id>" \
+    NETLIFY_SITE_ID="<staging-site-id>" \
+      npm run pre-deploy:staging
+    ```
+    *(Confirms active branch is main, tree is clean, NETLIFY_SITE_ID matches STAGING_NETLIFY_SITE_ID and strictly refuses production site ID collision, then runs all gates).*
+  - Deploy to the dedicated public staging site:
+    ```bash
+    npx netlify deploy --build --prod --site "<staging-site-id>"
+    ```
+    *(Or draft preview: `npx netlify deploy --build --context deploy-preview --site "<staging-site-id>"`).*
+- [ ] **Step 4b — Run E2E Test Suite Against Deployed Staging URL (`NEEDS STAGING RUN`, OI-B):**
+  - Run:
+    ```bash
+    E2E_BASE_URL="https://<staging-site>.netlify.app" npm run test:e2e
+    ```
+    *(Spawns no local webserver; executes all user journeys against the deployed staging site; enables the checkout journey with the PayHere portal step manual).*
 - [ ] **Step 5 — Verify Version Stamp & Gated Request Header Inspection (`NEEDS STAGING RUN`):**
   1. Call `GET https://<staging-url>/api/health` -> confirm response has **only** `{ status: "ok", commitSha, buildTime }`.
   2. Call `GET https://<staging-url>/api/health?inspectHeaders=1` **without** token -> confirm HTTP `403 FORBIDDEN`.
