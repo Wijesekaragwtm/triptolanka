@@ -50,7 +50,7 @@ export const MIGRATION_LEDGER = [
   },
   {
     file: "supabase/migrations/004_rls_policies.sql",
-    sha256: "934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248",
+    sha256: "4e36beab692a83ee968fd6d8d9f707ceeeee5902da50c92fefc7092184459a5f",
     summary: "PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES",
   },
   {
@@ -65,22 +65,22 @@ export const MIGRATION_LEDGER = [
   },
   {
     file: "supabase/migrations/007_processed_webhook_events.sql",
-    sha256: "42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed",
+    sha256: "7f6d4b9f2d945153454e100b508d0057ee3e37f38feb859d058d519783271386",
     summary: "Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security",
   },
   {
     file: "supabase/migrations/008_atomic_webhook_and_auth_hardening.sql",
-    sha256: "a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8",
+    sha256: "c6dd587de3349b3f2fd0b566b5f6a4f25e795f67de5bbdc4bc8cc65f8f242390",
     summary: "Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence",
   },
   {
     file: "supabase/migrations/009_bootstrap_session_and_alerts.sql",
-    sha256: "cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771",
+    sha256: "02004f91b08d38e99e6c4757388165688d1785d2856419d2bf85fce9aac56525",
     summary: "Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution",
   },
   {
     file: "supabase/migrations/010_users_column_privileges_and_guest_tokens.sql",
-    sha256: "71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111",
+    sha256: "b7c252a5b14d5530b26735b796751d7223684e538928b988fb530d201f3a540a",
     summary: "Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding",
   },
 ];
@@ -219,7 +219,7 @@ async function runStagingVerification() {
         throw new Error(`Missing migration file: ${entry.file}`);
       }
       const sql = fs.readFileSync(fullPath, "utf-8");
-      const actualSha256 = crypto.createHash("sha256").update(sql).digest("hex");
+      const actualSha256 = crypto.createHash("sha256").update(sql.replace(/\r\n/g, "\n")).digest("hex");
       if (actualSha256 !== entry.sha256) {
         throw new Error(
           `APPEND-ONLY MIGRATION VIOLATION: ${entry.file} checksum mismatch (expected ${entry.sha256}, got ${actualSha256}).`

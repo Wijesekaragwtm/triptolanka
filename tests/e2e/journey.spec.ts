@@ -76,13 +76,23 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
   test("4. Checkout page validates consent, calculates totals, and books soft hold", async ({
     page,
   }) => {
-    // A production build (NODE_ENV=production) fails closed on checkout by design: it requires the
-    // Netlify client-IP header and the database rate-limit RPC (Supabase). Without a real database
-    // this journey cannot complete, so it only runs against the dev server (E2E_SERVER=dev) and must
-    // be verified against the staging deployment (OPEN_ITEMS OI-001). This skip is explicit, never silent.
+    // When targeting a deployed staging URL (E2E_BASE_URL targeting staging or non-localhost)
+    // or running on dev server (E2E_SERVER=dev), checkout is enabled (OI-B).
+    // In local production build without a database (localhost production build), checkout fails closed
+    // by design (no Supabase DB / missing Netlify IP header; OI-001) and is explicitly skipped.
+    const externalUrl = process.env.E2E_BASE_URL || process.env.PLAYWRIGHT_TEST_BASE_URL || "";
+    const isLocalhost = externalUrl.includes("localhost") || externalUrl.includes("127.0.0.1");
+    const isStaging = Boolean(
+      process.env.E2E_TARGET === "staging" ||
+      externalUrl.includes("netlify.app") ||
+      externalUrl.includes("staging") ||
+      (externalUrl && !isLocalhost)
+    );
+    const isDevServer = process.env.E2E_SERVER === "dev";
+
     test.skip(
-      process.env.E2E_SERVER !== "dev",
-      "Checkout journey needs a database-backed production environment; run with E2E_SERVER=dev or on staging."
+      !isStaging && !isDevServer,
+      "Checkout journey requires a database-backed environment; run with E2E_SERVER=dev or target deployed staging via E2E_BASE_URL."
     );
     await page.goto("/checkout");
     // Wait for hydration before interacting (SSR markup is visible before handlers attach).
@@ -106,11 +116,21 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
     // Execute checkout
     await payButton.click();
 
-    // Successful booking confirmation screen
-    await expect(page.getByRole("heading", { name: "Booking Confirmed!" })).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
+    // On dev server and sandbox staging: booking auto-confirms with booking ref.
+    // If staging redirects to the external PayHere gateway URL: verify gateway reached and mark payment manual (OI-B).
+    const confirmedHeading = page.getByRole("heading", { name: "Booking Confirmed!" });
+    const isGatewayRedirect = await Promise.race([
+      confirmedHeading.waitFor({ timeout: 10000 }).then(() => false).catch(() => true),
+      page.waitForURL(/payhere\.lk/i, { timeout: 10000 }).then(() => true).catch(() => false),
+    ]);
+
+    if (isGatewayRedirect && page.url().includes("payhere.lk")) {
+      // PayHere payment gateway reached: marked as manual payment step on staging (OI-B)
+      expect(page.url()).toMatch(/payhere\.lk/i);
+    } else {
+      await expect(confirmedHeading).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
+    }
   });
 
   test("5. Policies page displays dynamic cancellation tiers and privacy disclosures", async ({

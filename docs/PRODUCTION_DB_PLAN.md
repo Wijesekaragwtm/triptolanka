@@ -18,13 +18,13 @@ Migrations are **strictly append-only**. Every migration file, its exact SHA-256
 | `001` | `001_initial_schema.sql` | `3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde` | `PEARLIANS DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES` |
 | `002` | `002_blueprint_tables.sql` | `3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae` | `PEARLIANS DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES` |
 | `003` | `003_triggers_views_procedures.sql` | `a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4` | `PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES` |
-| `004` | `004_rls_policies.sql` | `934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248` | `PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
+| `004` | `004_rls_policies.sql` | `4e36beab692a83ee968fd6d8d9f707ceeeee5902da50c92fefc7092184459a5f` | `PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
 | `005` | `005_security_hardening.sql` | `9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392` | `PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING` |
 | `006` | `006_v2_marketplace.sql` | `61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe` | `Migration 006: Pearlians V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)` |
-| `007` | `007_processed_webhook_events.sql` | `42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
-| `008` | `008_atomic_webhook_and_auth_hardening.sql` | `a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8` | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
-| `009` | `009_bootstrap_session_and_alerts.sql` | `cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |
-| `010` | `010_users_column_privileges_and_guest_tokens.sql` | `71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111` | `Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding` |
+| `007` | `007_processed_webhook_events.sql` | `7f6d4b9f2d945153454e100b508d0057ee3e37f38feb859d058d519783271386` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
+| `008` | `008_atomic_webhook_and_auth_hardening.sql` | `c6dd587de3349b3f2fd0b566b5f6a4f25e795f67de5bbdc4bc8cc65f8f242390` | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
+| `009` | `009_bootstrap_session_and_alerts.sql` | `02004f91b08d38e99e6c4757388165688d1785d2856419d2bf85fce9aac56525` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |
+| `010` | `010_users_column_privileges_and_guest_tokens.sql` | `b7c252a5b14d5530b26735b796751d7223684e538928b988fb530d201f3a540a` | `Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding` |
 
 ---
 
@@ -65,13 +65,13 @@ Use **Path A** if no production Supabase database has been created yet (or if an
      ('supabase/migrations/001_initial_schema.sql', '3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde'),
      ('supabase/migrations/002_blueprint_tables.sql', '3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae'),
      ('supabase/migrations/003_triggers_views_procedures.sql', 'a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4'),
-     ('supabase/migrations/004_rls_policies.sql', '934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248'),
+     ('supabase/migrations/004_rls_policies.sql', '4e36beab692a83ee968fd6d8d9f707ceeeee5902da50c92fefc7092184459a5f'),
      ('supabase/migrations/005_security_hardening.sql', '9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392'),
      ('supabase/migrations/006_v2_marketplace.sql', '61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe'),
-     ('supabase/migrations/007_processed_webhook_events.sql', '42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed'),
-     ('supabase/migrations/008_atomic_webhook_and_auth_hardening.sql', 'a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8'),
-     ('supabase/migrations/009_bootstrap_session_and_alerts.sql', 'cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771'),
-     ('supabase/migrations/010_users_column_privileges_and_guest_tokens.sql', '71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111')
+     ('supabase/migrations/007_processed_webhook_events.sql', '7f6d4b9f2d945153454e100b508d0057ee3e37f38feb859d058d519783271386'),
+     ('supabase/migrations/008_atomic_webhook_and_auth_hardening.sql', 'c6dd587de3349b3f2fd0b566b5f6a4f25e795f67de5bbdc4bc8cc65f8f242390'),
+     ('supabase/migrations/009_bootstrap_session_and_alerts.sql', '02004f91b08d38e99e6c4757388165688d1785d2856419d2bf85fce9aac56525'),
+     ('supabase/migrations/010_users_column_privileges_and_guest_tokens.sql', 'b7c252a5b14d5530b26735b796751d7223684e538928b988fb530d201f3a540a')
    ON CONFLICT (filename) DO NOTHING;
    ```
 

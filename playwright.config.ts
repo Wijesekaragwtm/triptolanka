@@ -1,11 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * E2E server mode (Hotfix-5 review item 2):
- *  - E2E_SERVER=prod (default): `next build` then `next start` (production build, NODE_ENV=production).
- *  - E2E_SERVER=dev: `next dev` (kept only to reproduce the dev-server baseline).
- * Retries are always 0 so a failure is never masked.
+ * Playwright E2E Configuration (OI-B & chore/staging-prep):
+ * - If E2E_BASE_URL (or PLAYWRIGHT_TEST_BASE_URL) is set:
+ *   Playwright targets that deployed URL directly; webServer is undefined (no local server started).
+ * - Otherwise, Playwright starts a local server:
+ *   - E2E_SERVER=dev: `npm run dev`
+ *   - E2E_SERVER=prod (default): `npm run build && npm run start`
+ * Retries are strictly 0 across all modes so failures are never masked.
  */
+const externalBaseUrl = process.env.E2E_BASE_URL || process.env.PLAYWRIGHT_TEST_BASE_URL;
 const serverMode = process.env.E2E_SERVER === "dev" ? "dev" : "prod";
 
 export default defineConfig({
@@ -16,7 +20,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL || "http://localhost:3000",
+    baseURL: externalBaseUrl || "http://localhost:3000",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
@@ -31,10 +35,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: serverMode === "dev" ? "npm run dev" : "npm run build && npm run start",
-    url: "http://localhost:3000",
-    reuseExistingServer: false,
-    timeout: serverMode === "dev" ? 120 * 1000 : 600 * 1000,
-  },
+  webServer: externalBaseUrl
+    ? undefined
+    : {
+        command: serverMode === "dev" ? "npm run dev" : "npm run build && npm run start",
+        url: "http://localhost:3000",
+        reuseExistingServer: false,
+        timeout: serverMode === "dev" ? 120 * 1000 : 600 * 1000,
+      },
 });

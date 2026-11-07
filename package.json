@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:db": "vitest run supabase/tests",
     "test:e2e": "playwright test",
-    "pre-deploy": "node scripts/pre-deploy-check.mjs"
+    "pre-deploy": "node scripts/pre-deploy-check.mjs",
+    "pre-deploy:staging": "node scripts/pre-deploy-check.mjs --target staging"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.2",
