@@ -3,6 +3,8 @@
  * Generates Schema.org compliant JSON-LD for TouristTrip, Organization, and Breadcrumbs.
  */
 
+import { getSiteUrl } from "./config";
+
 export interface OrganizationSchema {
   '@context': 'https://schema.org';
   '@type': 'TravelAgency';
@@ -42,12 +44,13 @@ export interface TouristTripSchema {
 }
 
 export function generateOrganizationJsonLd(): OrganizationSchema {
+  const siteUrl = getSiteUrl();
   return {
     '@context': 'https://schema.org',
     '@type': 'TravelAgency',
     name: 'Pearlians',
-    url: 'https://pearlians.lk',
-    logo: 'https://pearlians.lk/images/logo.png',
+    url: siteUrl,
+    logo: `${siteUrl}/images/logo.png`,
     description: 'Premier Destination Management Company (DMC) crafting bespoke private chauffeur journeys across Sri Lanka.',
     telephone: '+94 11 234 5678',
     address: {

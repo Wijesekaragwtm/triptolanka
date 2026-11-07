@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import { generateOrganizationJsonLd } from "@/lib/seo/metadata";
+import { getSiteUrl } from "@/lib/seo/config";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import "./globals.css";
 
@@ -17,7 +18,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://pearlians.lk"),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "Pearlians | Sri Lanka Bespoke Tour Engine & DMC",
     template: "%s | Pearlians Sri Lanka",

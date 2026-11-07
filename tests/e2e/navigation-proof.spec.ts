@@ -288,7 +288,7 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     await expect(moreSheet).not.toBeVisible();
   });
 
-  test("7. Public header asserted on public routes; verified absent on dashboard routes", async ({ page }, testInfo) => {
+  test("7. Public header asserted on public routes; verified absent on dashboard routes", async ({ page }, _testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     const publicRoutes = ["/", "/packages", "/places/sigiriya", "/gallery", "/policies"];
