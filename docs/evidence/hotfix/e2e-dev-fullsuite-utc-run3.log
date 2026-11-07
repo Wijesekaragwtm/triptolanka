@@ -1,0 +1,73 @@
+﻿Command: TZ=UTC E2E_SERVER=dev playwright test (fresh server)
+Exit Code: 1
+Timestamp: 2026-11-07T19:28:28.2865445+05:30
+--- RAW OUTPUT ---
+
+Running 12 tests using 2 workers
+
+node.exe : [WebServer] (node:10508) ExperimentalWarning: localStorage is not available because --localstorage-file was 
+not provided.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (8.5s)
+  x   1 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (13.5s)
+  ok  3 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:38:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (9.0s)
+  ok  5 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:111:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (6.4s)
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-4F8D reason=MERCHANT_MISMATCH details=Payment record and 
+booking not found for orderId=PEARL-2026-4F8D
+  ok  4 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (14.0s)
+  ok  6 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:128:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (11.4s)
+  ok  7 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (3.3s)
+  ok  8 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:38:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (5.1s)
+  ok  9 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (5.3s)
+  ok 11 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:111:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (3.0s)
+  ok 10 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (4.3s)
+  ok 12 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:128:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (3.6s)
+
+
+  1) [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/plan/
+    Received string:  "http://localhost:3000/packages"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        11 ├ù locator resolved to <html lang="en" class="__variable_482ce5 __variable_855f89">ΓÇª</html>
+           - unexpected value "http://localhost:3000/packages"
+
+
+      33 |
+      34 |     // Verify redirected to planner
+    > 35 |     await expect(page).toHaveURL(/\/plan/);
+         |                        ^
+      36 |   });
+      37 |
+      38 |   test("3. 5-Step Journey Builder calculates pricing and steps through to Review", async ({
+        at <repo>\tests\e2e\journey.spec.ts:35:24
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-dev-fullsuite-artifacts\run3\journey-Pearlians-Core-Use-2bcf2-ering-and-launching-builder-Mobile-Chrome\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: docs\evidence\hotfix\e2e-dev-fullsuite-artifacts\run3\journey-Pearlians-Core-Use-2bcf2-ering-and-launching-builder-Mobile-Chrome\error-context.md
+
+    attachment #3: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-dev-fullsuite-artifacts\run3\journey-Pearlians-Core-Use-2bcf2-ering-and-launching-builder-Mobile-Chrome\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\evidence\hotfix\e2e-dev-fullsuite-artifacts\run3\journey-Pearlians-Core-Use-2bcf2-ering-and-launching-builder-Mobile-Chrome\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  1 failed
+    [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder 
+  11 passed (1.1m)
+

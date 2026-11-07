@@ -1,0 +1,212 @@
+﻿Command: TZ=UTC playwright test (prod build) --repeat-each 3
+Exit Code: 1
+Timestamp: 2026-11-07T19:24:05.6860097+05:30
+--- RAW OUTPUT ---
+node.exe : [WebServer] (node:8492) ExperimentalWarning: localStorage is not available because --localstorage-file was 
+not provided.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:11424) ExperimentalWarning: localStorage is not available because --localstorage-file was not 
+provided.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 2 workers
+
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=1 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=2 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=3 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout count=4 mode=ANONYMOUS_SURGE_CAP headerNames=["accept","accep
+t-encoding","accept-language","connection","content-length","content-security-policy","content-type","host","origin","p
+ermissions-policy","referer","referrer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","se
+c-fetch-mode","sec-fetch-site","strict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-f
+orwarded-host","x-forwarded-port","x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=5 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout count=6 mode=ANONYMOUS_SURGE_CAP headerNames=["accept","accep
+t-encoding","accept-language","connection","content-length","content-security-policy","content-type","host","origin","p
+ermissions-policy","referer","referrer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","se
+c-fetch-mode","sec-fetch-site","strict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-f
+orwarded-host","x-forwarded-port","x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+  x  2 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (11.6s)
+  x  1 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (12.4s)
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=7 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout-token count=8 mode=ANONYMOUS_SURGE_CAP headerNames=["accept",
+"accept-encoding","accept-language","connection","content-security-policy","host","permissions-policy","referer","refer
+rer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","sec-fetch-mode","sec-fetch-site","str
+ict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-forwarded-host","x-forwarded-port","
+x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+[WebServer] [SECURITY WARNING] Missing x-nf-client-connection-ip header in production; refusing spoofable 
+X-Forwarded-For fallback.
+[WebServer] [DEGRADED RATE-LIMIT ALERT] endpoint=checkout count=9 mode=ANONYMOUS_SURGE_CAP headerNames=["accept","accep
+t-encoding","accept-language","connection","content-length","content-security-policy","content-type","host","origin","p
+ermissions-policy","referer","referrer-policy","sec-ch-ua","sec-ch-ua-mobile","sec-ch-ua-platform","sec-fetch-dest","se
+c-fetch-mode","sec-fetch-site","strict-transport-security","user-agent","x-content-type-options","x-forwarded-for","x-f
+orwarded-host","x-forwarded-port","x-forwarded-proto","x-frame-options","x-xss-protection"]
+[WebServer] Database rate limit RPC unconfigured in production; failing closed.
+  x  3 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (11.3s)
+
+
+  1) [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Booking Confirmed!' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Booking Confirmed!' }) with timeout 10000ms
+      - waiting for getByRole('heading', { name: 'Booking Confirmed!' })
+
+
+       95 |
+       96 |     // Successful booking confirmation screen
+    >  97 |     await expect(page.getByRole("heading", { name: "Booking Confirmed!" })).toBeVisible({
+          |                                                                             ^
+       98 |       timeout: 10000,
+       99 |     });
+      100 |     await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
+        at <repo>\tests\e2e\journey.spec.ts:97:77
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome\error-context.md
+
+    attachment #3: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  2) [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Booking Confirmed!' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Booking Confirmed!' }) with timeout 10000ms
+      - waiting for getByRole('heading', { name: 'Booking Confirmed!' })
+
+
+       95 |
+       96 |     // Successful booking confirmation screen
+    >  97 |     await expect(page.getByRole("heading", { name: "Booking Confirmed!" })).toBeVisible({
+          |                                                                             ^
+       98 |       timeout: 10000,
+       99 |     });
+      100 |     await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
+        at <repo>\tests\e2e\journey.spec.ts:97:77
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat1\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat1\error-context.md
+
+    attachment #3: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat1\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat1\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  3) [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Booking Confirmed!' })
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Booking Confirmed!' }) with timeout 10000ms
+      - waiting for getByRole('heading', { name: 'Booking Confirmed!' })
+
+
+       95 |
+       96 |     // Successful booking confirmation screen
+    >  97 |     await expect(page.getByRole("heading", { name: "Booking Confirmed!" })).toBeVisible({
+          |                                                                             ^
+       98 |       timeout: 10000,
+       99 |     });
+      100 |     await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
+        at <repo>\tests\e2e\journey.spec.ts:97:77
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat2\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat2\error-context.md
+
+    attachment #3: trace (application/zip) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat2\trace.zip
+    Usage:
+
+        npx playwright show-trace docs\evidence\hotfix\e2e-prod-probe-artifacts\journey-Pearlians-Core-Use-63894--totals-and-books-soft-hold-Mobile-Chrome-repeat2\trace.zip
+
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+  3 failed
+    [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+    [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+    [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:73:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold 
+

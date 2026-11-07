@@ -1,0 +1,33 @@
+﻿Command: TZ=UTC E2E_SERVER=dev playwright test (fresh server, after hydration wait)
+Exit Code: 0
+Timestamp: 2026-11-07T19:40:26.1821838+05:30
+--- RAW OUTPUT ---
+
+Running 12 tests using 2 workers
+
+node.exe : [WebServer] (node:5772) ExperimentalWarning: localStorage is not available because --localstorage-file was 
+not provided.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (4.5s)
+  ok  2 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (9.5s)
+  ok  3 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:40:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (7.3s)
+  ok  5 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:115:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (4.0s)
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-A964 reason=MERCHANT_MISMATCH details=Payment record and 
+booking not found for orderId=PEARL-2026-A964
+  ok  4 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:75:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (13.5s)
+  ok  6 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:132:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (8.6s)
+  ok  7 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (2.6s)
+  ok  8 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (4.7s)
+  ok  9 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:40:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (4.2s)
+  ok 11 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:115:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (2.9s)
+  ok 10 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:75:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (4.3s)
+  ok 12 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:132:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (2.5s)
+
+  12 passed (47.4s)
+

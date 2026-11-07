@@ -1,0 +1,43 @@
+﻿Command: TZ=UTC E2E_SERVER=dev npx playwright test tests/e2e/journey.spec.ts -g 'Checkout page validates' --project 'Mobile Chrome' --repeat-each 20 --output docs/evidence/hotfix/e2e-final-repeat20-artifacts
+Exit Code: 0
+Timestamp: 2026-11-07T19:51:09.6496164+05:30
+--- RAW OUTPUT ---
+
+Running 20 tests using 2 workers
+
+node.exe : [WebServer] (node:13992) ExperimentalWarning: localStorage is not available because --localstorage-file was 
+not provided.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-9195 reason=MERCHANT_MISMATCH details=Payment record and 
+booking not found for orderId=PEARL-2026-9195
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-FC77 reason=MERCHANT_MISMATCH details=Payment record and 
+booking not found for orderId=PEARL-2026-FC77
+  ok  1 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (9.9s)
+  ok  2 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (10.0s)
+  ok  3 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.4s)
+  ok  4 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.0s)
+  ok  5 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.1s)
+  ok  6 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.9s)
+  ok  8 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.0s)
+  ok  7 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.8s)
+  ok  9 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.3s)
+  ok 10 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.9s)
+  ok 11 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.7s)
+  ok 12 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.4s)
+  ok 13 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.6s)
+  ok 14 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.1s)
+  ok 15 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.7s)
+  ok 16 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.7s)
+  ok 17 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (3.8s)
+  ok 18 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.9s)
+  ok 19 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.5s)
+  ok 20 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.0s)
+
+  20 passed (1.0m)
+
