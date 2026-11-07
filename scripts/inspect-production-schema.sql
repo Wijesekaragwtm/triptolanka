@@ -206,3 +206,18 @@ WHERE table_schema = 'public'
   AND table_name = 'users'
   AND grantee IN ('anon', 'authenticated', 'service_role', 'PUBLIC')
 ORDER BY grantee, privilege_type, column_name;
+
+-- 8. Migration Ledger & Supabase CLI Migration History (if present)
+SELECT
+  'public.schema_migrations_ledger' AS ledger_table,
+  CASE WHEN EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'schema_migrations_ledger'
+  ) THEN 'PRESENT' ELSE 'NOT_CREATED_YET' END AS status
+UNION ALL
+SELECT
+  'supabase_migrations.schema_migrations' AS ledger_table,
+  CASE WHEN EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'supabase_migrations' AND table_name = 'schema_migrations'
+  ) THEN 'PRESENT' ELSE 'NOT_CREATED_YET' END AS status;

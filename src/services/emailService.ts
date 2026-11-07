@@ -29,7 +29,6 @@ export class EmailService {
     html: string
   ): Promise<EmailDispatchResult> {
     const resendApiKey = process.env.RESEND_API_KEY;
-    const sendgridApiKey = process.env.SENDGRID_API_KEY;
 
     // 1. Resend Provider
     if (resendApiKey) {
@@ -56,31 +55,7 @@ export class EmailService {
       }
     }
 
-    // 2. SendGrid Provider
-    if (sendgridApiKey) {
-      try {
-        const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${sendgridApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            personalizations: [{ to: [{ email: to }] }],
-            from: { email: this.fromEmail, name: "Pearlians Luxury Safaris" },
-            subject,
-            content: [{ type: "text/html", value: html }],
-          }),
-        });
-        if (response.ok) {
-          return { success: true, provider: "sendgrid" };
-        }
-      } catch (err: unknown) {
-        console.error("[EmailService] SendGrid dispatch failed:", err);
-      }
-    }
-
-    // 3. Local Development Console Fallback
+    // 2. Local Development Console Fallback
     console.log(
       `[EmailService:DEV_CONSOLE] To: ${to} | Subject: "${subject}" | Provider: console_dev`
     );

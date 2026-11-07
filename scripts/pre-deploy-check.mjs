@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 /**
  * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9, Hotfix-3 Item 1, Hotfix-4 Item 7)
  *

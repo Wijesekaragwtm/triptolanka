@@ -468,17 +468,21 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     expect(postJson.passengers[0].encryptedLength).toBeGreaterThan(32);
   });
 
-  // HOTFIX-3 ITEM 2: Public routes never fail with 401 or 503 on a bad/expired/deleted/lookup-failed session;
-  // authenticated routes keep fail-closed rules.
-  it("Hotfix-3 Item 2 & Hotfix-4 Item 3/7: GET /api/health returns commitSha, buildTime, and inspectHeaders (names only); public routes treat bad sessions as guest (200 OK)", async () => {
+  // HOTFIX-3 ITEM 2, HOTFIX-4 ITEM 3/7 & HOTFIX-5 ITEM 4:
+  // - Normal GET /api/health returns ONLY { status, commitSha, buildTime }
+  // - GET /api/health?inspectHeaders=1 is gated in production by HEALTH_INSPECT_SECRET + x-health-inspect-token and returns header NAMES only (never values)
+  // - Public routes never fail with 401 or 503 on a bad/expired/deleted/lookup-failed session; authenticated routes keep fail-closed rules.
+  it("Hotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)", async () => {
     const healthRes = await healthGet(new NextRequest("http://localhost:3000/api/health"));
     expect(healthRes.status).toBe(200);
     const healthBody = await healthRes.json();
+    expect(Object.keys(healthBody).sort()).toEqual(["buildTime", "commitSha", "status"]);
+    expect(healthBody.status).toBe("ok");
     expect(typeof healthBody.commitSha).toBe("string");
     expect(healthBody.commitSha.length).toBeGreaterThan(0);
     expect(typeof healthBody.buildTime).toBe("string");
 
-    // Verify GET /api/health?inspectHeaders=1 returns header NAMES only and never header values
+    // Verify GET /api/health?inspectHeaders=1 in non-production returns header NAMES only and never header values
     const inspectRes = await healthGet(
       new NextRequest("http://localhost:3000/api/health?inspectHeaders=1", {
         headers: {
@@ -494,6 +498,54 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     expect(inspectBody.hasNetlifyClientIpHeader).toBe(true);
     expect(JSON.stringify(inspectBody)).not.toContain("198.51.100.77");
     expect(JSON.stringify(inspectBody)).not.toContain("top-secret-token-value");
+
+    // Hotfix-5 Item 4: In NODE_ENV=production, ?inspectHeaders=1 is disabled (403) unless HEALTH_INSPECT_SECRET is set and matched via x-health-inspect-token
+    const prevNodeEnv = process.env.NODE_ENV;
+    try {
+      (process.env as any).NODE_ENV = "production";
+      delete process.env.HEALTH_INSPECT_SECRET;
+
+      // 1) Production without HEALTH_INSPECT_SECRET -> 403 FORBIDDEN
+      const prodDisabledRes = await healthGet(
+        new NextRequest("http://localhost:3000/api/health?inspectHeaders=1", {
+          headers: { "x-nf-client-connection-ip": "198.51.100.77" },
+        })
+      );
+      expect(prodDisabledRes.status).toBe(403);
+
+      // 2) Production with HEALTH_INSPECT_SECRET set, but missing or wrong x-health-inspect-token -> 403 FORBIDDEN
+      process.env.HEALTH_INSPECT_SECRET = "staging-inspect-secret-16chars!";
+      const prodWrongTokenRes = await healthGet(
+        new NextRequest("http://localhost:3000/api/health?inspectHeaders=1", {
+          headers: {
+            "x-nf-client-connection-ip": "198.51.100.77",
+            "x-health-inspect-token": "wrong-token-value-16chars!",
+          },
+        })
+      );
+      expect(prodWrongTokenRes.status).toBe(403);
+
+      // 3) Production with matching x-health-inspect-token -> 200 OK (header names only, never values, including token value)
+      const prodValidTokenRes = await healthGet(
+        new NextRequest("http://localhost:3000/api/health?inspectHeaders=1", {
+          headers: {
+            "x-nf-client-connection-ip": "198.51.100.77",
+            "x-health-inspect-token": "staging-inspect-secret-16chars!",
+            authorization: "Bearer top-secret-token-value",
+          },
+        })
+      );
+      expect(prodValidTokenRes.status).toBe(200);
+      const prodInspectBody = await prodValidTokenRes.json();
+      expect(prodInspectBody.observedHeaderNames).toContain("x-nf-client-connection-ip");
+      expect(prodInspectBody.observedHeaderNames).toContain("x-health-inspect-token");
+      expect(JSON.stringify(prodInspectBody)).not.toContain("198.51.100.77");
+      expect(JSON.stringify(prodInspectBody)).not.toContain("staging-inspect-secret-16chars!");
+      expect(JSON.stringify(prodInspectBody)).not.toContain("top-secret-token-value");
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+      delete process.env.HEALTH_INSPECT_SECRET;
+    }
 
     // 1. Public route with invalid/forged session cookie -> 200 OK & clears cookie
     const invalidCookieReq = new NextRequest("http://localhost:3000/api/vehicles", {

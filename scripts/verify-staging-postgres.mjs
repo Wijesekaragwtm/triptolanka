@@ -1,120 +1,283 @@
-#!/usr/bin/env node
 /**
- * Real PostgreSQL / Staging Database Verification Suite (Hotfix-4 Items 1, 2 & 4)
+ * Real PostgreSQL / Staging Database Verification Suite (Hotfix-5 Items 2 & 3)
  *
- * Why this script exists:
- * Local `npm run test:db` runs on `pg-mem@3.0.14` (an in-memory SQL AST emulator), which tests
- * table DDL, CHECK/UNIQUE constraints, and view projections, but DOES NOT enforce PostgreSQL
- * `GRANT`, `REVOKE`, `SET ROLE`, `ENABLE ROW LEVEL SECURITY` / `CREATE POLICY`, PL/pgSQL RPC
- * execution, or `pg_advisory_xact_lock`.
+ * Safety Invariants (Hotfix-5 Item 3):
+ * 1. Refuses to run unless `STAGING_CONFIRM` is set to the non-empty staging project ref (minimum 6 chars)
+ *    AND `DATABASE_URL` (or `STAGING_DATABASE_URL`) contains that exact `STAGING_CONFIRM` ref.
+ * 2. Refuses unconditionally if the connection hostname, username, database name, or `STAGING_CONFIRM`
+ *    matches any production pattern (`prod`, `production`, `live`, `main-db`, `pearlians-prod`).
+ * 3. Prints ONLY the target hostname, port, database name, and matched `STAGING_CONFIRM` ref —
+ *    NEVER logs the connection string, username credentials, or password.
+ * 4. Records applied migrations in `public.schema_migrations_ledger` (filename + SHA-256 checksum)
+ *    and verifies that previously applied migrations have not been altered (append-only enforcement).
+ * 5. Runs all test writes using tagged `stg-verify-*` identifiers inside transactions/savepoints
+ *    where possible and deterministically cleans up every test fixture in a `finally` block.
  *
- * This script connects to a real PostgreSQL instance (`STAGING_DATABASE_URL`, e.g., a staging
- * Supabase Postgres project or local PostgreSQL 15+), applies migrations `001` through `010`,
- * and proves against the real Postgres engine:
- *   1. Parallel `claim_admin_bootstrap_tx` calls across 2 concurrent `pg.Pool` connections
- *      (`pg_advisory_xact_lock` serializes them; exactly 1 succeeds and 1 raises `ADMIN_ALREADY_EXISTS`).
- *   2. Parallel duplicate `confirm_payhere_webhook_tx` calls across 2 concurrent connections
- *      (row lock + `processed_webhook_events` idempotency; 1 confirms, 1 returns `ALREADY_PROCESSED`).
- *   3. Atomic transaction rollback on `confirm_payhere_webhook_tx` when an exception occurs midway
- *      (neither `processed_webhook_events` nor `tours` is left in a half-committed state).
- *   4. Forged UPDATE of `role`, `status`, `mfa_enabled`, and `session_version` on `public.users`
- *      by role `authenticated` (`SET LOCAL ROLE authenticated`) — MUST FAIL, while updating
- *      `full_name` succeeds.
- *   5. Serverless rate-limit RPC (`check_and_increment_rate_limit`) and deterministic cleanup
- *      function (`cleanup_expired_rate_limits`).
- *   6. Parallel `claim_guest_checkout_token_tx` race test across 2 concurrent connections for the
- *      same `guest_id` (unique constraint ensures 1 returns `claimed: true` and 1 returns
- *      `claimed: false, reason: 'GUEST_TOKEN_ALREADY_USED'`).
+ * Note on IPv4 / IPv6 Connectivity:
+ * Supabase direct database hosts (`db.<project-ref>.supabase.co:5432`) resolve to IPv6 by default.
+ * If the machine or CI runner has no IPv6 connectivity, use the Supabase Session Pooler connection string
+ * (`postgresql://postgres.<project-ref>:[PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres`).
  *
  * Usage:
- *   STAGING_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.[STAGING-REF].supabase.co:5432/postgres" \
+ *   STAGING_CONFIRM="<staging-project-ref>" \
+ *   DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres" \
  *     node scripts/verify-staging-postgres.mjs
  */
 
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { fileURLToPath } from "url";
 import pg from "pg";
 
 const { Pool } = pg;
 
-const dbUrl = process.env.STAGING_DATABASE_URL;
-if (!dbUrl) {
-  console.error(
-    "[FAIL] STAGING_DATABASE_URL is required.\n" +
-      "Usage: STAGING_DATABASE_URL=\"postgresql://postgres:...\" node scripts/verify-staging-postgres.mjs"
-  );
-  process.exit(1);
-}
-
-if (/production|prod/i.test(dbUrl) && process.env.ALLOW_STAGING_SCRIPT !== "true") {
-  console.error("[FAIL] Refusing to run verification tests against a URL that looks like production.");
-  process.exit(1);
-}
-
-const pool = new Pool({
-  connectionString: dbUrl,
-  max: 5,
-});
-
-export const MIGRATION_FILES = [
-  "supabase/migrations/001_initial_schema.sql",
-  "supabase/migrations/002_blueprint_tables.sql",
-  "supabase/migrations/003_triggers_views_procedures.sql",
-  "supabase/migrations/004_rls_policies.sql",
-  "supabase/migrations/005_security_hardening.sql",
-  "supabase/migrations/006_v2_marketplace.sql",
-  "supabase/migrations/007_processed_webhook_events.sql",
-  "supabase/migrations/008_atomic_webhook_and_auth_hardening.sql",
-  "supabase/migrations/009_bootstrap_session_and_alerts.sql",
-  "supabase/migrations/010_users_column_privileges_and_guest_tokens.sql",
+export const MIGRATION_LEDGER = [
+  {
+    file: "supabase/migrations/001_initial_schema.sql",
+    sha256: "3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde",
+    summary: "PEARLIANS DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES",
+  },
+  {
+    file: "supabase/migrations/002_blueprint_tables.sql",
+    sha256: "3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae",
+    summary: "PEARLIANS DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES",
+  },
+  {
+    file: "supabase/migrations/003_triggers_views_procedures.sql",
+    sha256: "a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4",
+    summary: "PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES",
+  },
+  {
+    file: "supabase/migrations/004_rls_policies.sql",
+    sha256: "934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248",
+    summary: "PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES",
+  },
+  {
+    file: "supabase/migrations/005_security_hardening.sql",
+    sha256: "9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392",
+    summary: "PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING",
+  },
+  {
+    file: "supabase/migrations/006_v2_marketplace.sql",
+    sha256: "61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe",
+    summary: "Migration 006: Pearlians V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)",
+  },
+  {
+    file: "supabase/migrations/007_processed_webhook_events.sql",
+    sha256: "42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed",
+    summary: "Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security",
+  },
+  {
+    file: "supabase/migrations/008_atomic_webhook_and_auth_hardening.sql",
+    sha256: "a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8",
+    summary: "Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence",
+  },
+  {
+    file: "supabase/migrations/009_bootstrap_session_and_alerts.sql",
+    sha256: "cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771",
+    summary: "Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution",
+  },
+  {
+    file: "supabase/migrations/010_users_column_privileges_and_guest_tokens.sql",
+    sha256: "71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111",
+    summary: "Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding",
+  },
 ];
 
-async function main() {
-  console.log("=== PEARLIANS REAL POSTGRESQL VERIFICATION SUITE (HOTFIX-4 ITEMS 1, 2 & 4) ===");
+export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);
 
-  // 1. Apply migrations 001 to 010
-  const setupClient = await pool.connect();
+const PRODUCTION_REF_OR_HOST_PATTERN = /(^|[-_./])(prod|production|live|main-db|pearlians-prod)([-_./]|$)/i;
+
+/**
+ * Validates staging safety guards without ever logging credentials or raw connection strings.
+ */
+export function validateStagingTarget(env = process.env) {
+  const stagingConfirm = (env.STAGING_CONFIRM || "").trim();
+  const rawUrl = (env.DATABASE_URL || env.STAGING_DATABASE_URL || "").trim();
+
+  if (!stagingConfirm || stagingConfirm.length < 6) {
+    return {
+      ok: false,
+      error:
+        "Refusing to run: STAGING_CONFIRM must be set to the staging Supabase project ref (at least 6 characters).",
+    };
+  }
+
+  if (PRODUCTION_REF_OR_HOST_PATTERN.test(stagingConfirm)) {
+    return {
+      ok: false,
+      error:
+        "Refusing to run: STAGING_CONFIRM matches a production identifier pattern ('prod', 'production', 'live').",
+    };
+  }
+
+  if (!rawUrl) {
+    return {
+      ok: false,
+      error:
+        "Refusing to run: DATABASE_URL is required (use the Supabase Session Pooler URI if the network has no IPv6).",
+    };
+  }
+
+  let parsedUrl;
   try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return {
+      ok: false,
+      error: "Refusing to run: DATABASE_URL is not a valid PostgreSQL URI.",
+    };
+  }
+
+  const host = parsedUrl.hostname || "";
+  const port = parsedUrl.port || "5432";
+  const dbName = (parsedUrl.pathname || "/postgres").replace(/^\//, "") || "postgres";
+  const username = decodeURIComponent(parsedUrl.username || "");
+
+  // Check for production indicators in host, username, or database name (never inspect password for regex false positives)
+  if (
+    PRODUCTION_REF_OR_HOST_PATTERN.test(host) ||
+    PRODUCTION_REF_OR_HOST_PATTERN.test(username) ||
+    PRODUCTION_REF_OR_HOST_PATTERN.test(dbName)
+  ) {
+    return {
+      ok: false,
+      error: `Refusing to run: Target database host (${host}) or database (${dbName}) matches a production identifier pattern.`,
+    };
+  }
+
+  // Ensure the non-password portion of the URL (host, username, or dbName) contains STAGING_CONFIRM
+  const safeTargetIdentity = `${username}@${host}:${port}/${dbName}`;
+  if (!safeTargetIdentity.includes(stagingConfirm)) {
+    return {
+      ok: false,
+      error: `Refusing to run: DATABASE_URL target (${host}) does not contain STAGING_CONFIRM ref ('${stagingConfirm}').`,
+    };
+  }
+
+  return {
+    ok: true,
+    connectionString: rawUrl,
+    targetSummary: {
+      host,
+      port,
+      database: dbName,
+      projectRef: stagingConfirm,
+    },
+  };
+}
+
+async function runStagingVerification() {
+  const guard = validateStagingTarget(process.env);
+  if (!guard.ok) {
+    console.error(`[FAIL] ${guard.error}`);
+    console.error(
+      "Note: If your network lacks IPv6, use the Supabase Session Pooler connection string (port 5432) for your staging project."
+    );
+    process.exit(1);
+  }
+
+  console.log("=== PEARLIANS REAL POSTGRESQL STAGING VERIFICATION SUITE ===");
+  console.log(
+    `[TARGET] host=${guard.targetSummary.host}:${guard.targetSummary.port} database=${guard.targetSummary.database} projectRef=${guard.targetSummary.projectRef} (password redacted)`
+  );
+
+  const pool = new Pool({
+    connectionString: guard.connectionString,
+    max: 5,
+  });
+
+  const setupClient = await pool.connect();
+  const runTag = `stg-verify-${Date.now()}`;
+  const bootstrapEmail = `bootstrap-${runTag}@staging-test.pearlians.com`;
+  const customerEmail = `cust-${runTag}@staging-test.pearlians.com`;
+  const customerId = crypto.randomUUID();
+  const tourId = crypto.randomUUID();
+  const paymentId = crypto.randomUUID();
+  const orderId = `PEARL-STG-${Date.now()}`;
+  const eventId = `payhere-stg-evt-${Date.now()}`;
+  const rlKey = `stg-rl-${Date.now()}`;
+  const expiredKey = `stg-rl-expired-${Date.now()}`;
+  const raceGuestId = `guest-stg-race-${Date.now()}`;
+  let createdAdminId = null;
+
+  try {
+    // 1. Create schema_migrations_ledger table and apply migrations 001..010 in order exactly once
     await setupClient.query("CREATE EXTENSION IF NOT EXISTS pgcrypto;");
-    for (const relPath of MIGRATION_FILES) {
-      const fullPath = path.resolve(process.cwd(), relPath);
+    await setupClient.query(`
+      CREATE TABLE IF NOT EXISTS public.schema_migrations_ledger (
+        filename TEXT PRIMARY KEY,
+        sha256 TEXT NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+      );
+    `);
+
+    for (const entry of MIGRATION_LEDGER) {
+      const fullPath = path.resolve(process.cwd(), entry.file);
       if (!fs.existsSync(fullPath)) {
-        throw new Error(`Missing migration file: ${relPath}`);
+        throw new Error(`Missing migration file: ${entry.file}`);
       }
       const sql = fs.readFileSync(fullPath, "utf-8");
-      console.log(`[MIGRATION] Applying ${relPath}...`);
-      await setupClient.query(sql);
-    }
-    console.log("[PASS] Migrations 001 through 010 applied cleanly.");
+      const actualSha256 = crypto.createHash("sha256").update(sql).digest("hex");
+      if (actualSha256 !== entry.sha256) {
+        throw new Error(
+          `APPEND-ONLY MIGRATION VIOLATION: ${entry.file} checksum mismatch (expected ${entry.sha256}, got ${actualSha256}).`
+        );
+      }
 
-    // Clean test fixtures before running concurrency and RLS tests
-    await setupClient.query(
-      "DELETE FROM public.users WHERE email LIKE '%@staging-test.pearlians.com' OR role = 'ADMIN';"
+      const existing = await setupClient.query(
+        "SELECT sha256 FROM public.schema_migrations_ledger WHERE filename = $1",
+        [entry.file]
+      );
+
+      if (existing.rowCount > 0) {
+        if (existing.rows[0].sha256 !== actualSha256) {
+          throw new Error(
+            `DRIFT DETECTED: ${entry.file} was already applied with sha256=${existing.rows[0].sha256}, but local file has sha256=${actualSha256}.`
+          );
+        }
+        console.log(`[MIGRATION] Skipping ${entry.file} (already applied & checksum verified).`);
+      } else {
+        console.log(`[MIGRATION] Applying ${entry.file} (sha256=${actualSha256.slice(0, 12)}...)...`);
+        await setupClient.query(sql);
+        await setupClient.query(
+          "INSERT INTO public.schema_migrations_ledger (filename, sha256) VALUES ($1, $2)",
+          [entry.file, actualSha256]
+        );
+      }
+    }
+    console.log("[PASS] Migrations 001 through 010 verified and recorded in public.schema_migrations_ledger.");
+
+    // Ensure no pre-existing ADMIN blocks the bootstrap concurrency test
+    const existingAdminCheck = await setupClient.query(
+      "SELECT COUNT(*)::int AS cnt FROM public.users WHERE role = 'ADMIN'"
     );
-    await setupClient.query(
-      "DELETE FROM public.admin_bootstrap_otps WHERE identifier LIKE '%@staging-test.pearlians.com';"
-    );
+    if (existingAdminCheck.rows[0].cnt > 0) {
+      throw new Error(
+        "Refusing to run destructive ADMIN reset: an ADMIN row already exists in this database. Run against a clean staging database."
+      );
+    }
 
     const rawOtp = "739204";
     const otpHash = crypto.createHash("sha256").update(rawOtp).digest("hex");
     await setupClient.query(
       `INSERT INTO public.admin_bootstrap_otps (identifier, code_hash, channel, expires_at, attempts, max_attempts, verified)
        VALUES ($1, $2, 'EMAIL', NOW() + INTERVAL '10 minutes', 0, 5, false)`,
-      ["email:bootstrap@staging-test.pearlians.com", otpHash]
+      [`email:${bootstrapEmail}`, otpHash]
     );
 
     // 2. Concurrency Test 1: Parallel `claim_admin_bootstrap_tx` across 2 separate DB connections
     console.log("[TEST 1] Running parallel claim_admin_bootstrap_tx across 2 concurrent connections...");
     const [resA, resB] = await Promise.allSettled([
       pool.query("SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res", [
-        "bootstrap@staging-test.pearlians.com",
+        bootstrapEmail,
         "+94771234567",
         "Staging Admin A",
         rawOtp,
       ]),
       pool.query("SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res", [
-        "bootstrap@staging-test.pearlians.com",
+        bootstrapEmail,
         "+94771234567",
         "Staging Admin B",
         rawOtp,
@@ -124,30 +287,26 @@ async function main() {
     const fulfilled = [resA, resB].filter((r) => r.status === "fulfilled");
     const rejected = [resA, resB].filter((r) => r.status === "rejected");
     const adminCountRes = await setupClient.query(
-      "SELECT COUNT(*)::int AS cnt FROM public.users WHERE role = 'ADMIN'"
+      "SELECT id FROM public.users WHERE role = 'ADMIN' AND email = $1",
+      [bootstrapEmail]
     );
 
-    if (fulfilled.length !== 1 || rejected.length !== 1 || adminCountRes.rows[0].cnt !== 1) {
+    if (fulfilled.length !== 1 || rejected.length !== 1 || adminCountRes.rowCount !== 1) {
       throw new Error(
-        `Bootstrap concurrency test failed: fulfilled=${fulfilled.length}, rejected=${rejected.length}, adminCount=${adminCountRes.rows[0].cnt}`
+        `Bootstrap concurrency test failed: fulfilled=${fulfilled.length}, rejected=${rejected.length}, adminCount=${adminCountRes.rowCount}`
       );
     }
+    createdAdminId = adminCountRes.rows[0].id;
     console.log(
       `[PASS] Test 1: pg_advisory_xact_lock serialized concurrent claims (1 succeeded, 1 rejected with ${rejected[0].reason?.message}, total ADMIN rows = 1).`
     );
 
     // 3. Concurrency Test 2 & Rollback Test 3: `confirm_payhere_webhook_tx`
     console.log("[TEST 2 & 3] Setting up tour and payment fixtures for webhook RPC tests...");
-    const customerId = crypto.randomUUID();
-    const tourId = crypto.randomUUID();
-    const paymentId = crypto.randomUUID();
-    const orderId = `PEARL-STG-${Date.now()}`;
-    const eventId = `payhere-stg-evt-${Date.now()}`;
-
     await setupClient.query(
       `INSERT INTO public.users (id, email, full_name, role, status, session_version)
        VALUES ($1, $2, 'Staging Customer', 'CUSTOMER', 'ACTIVE', 1)`,
-      [customerId, `cust-${Date.now()}@staging-test.pearlians.com`]
+      [customerId, customerEmail]
     );
     await setupClient.query(
       `INSERT INTO public.tours (id, booking_ref, customer_id, status, gross_total_usd, amount_paid_usd, start_date, end_date)
@@ -160,7 +319,7 @@ async function main() {
       [paymentId, tourId, orderId, `idem-${orderId}`]
     );
 
-    // Test 3 first: RPC rollback on amount mismatch / error
+    // Test 3: RPC rollback on amount mismatch / error
     let rollbackVerified = false;
     try {
       await pool.query(
@@ -229,14 +388,13 @@ async function main() {
         throw new Error(`RLS / column protection failed to block: ${forbiddenSql}`);
       }
     }
-    await setupClient.query("COMMIT");
+    await setupClient.query("ROLLBACK");
     console.log(
-      "[PASS] Test 4: Forged UPDATE of role, status, mfa_enabled, and session_version by authenticated role blocked."
+      "[PASS] Test 4: Forged UPDATE of role, status, mfa_enabled, and session_version by authenticated role blocked (rolled back cleanly)."
     );
 
     // 5. Rate-Limit RPC (`check_and_increment_rate_limit`) and Cleanup (`cleanup_expired_rate_limits`)
     console.log("[TEST 5] Testing check_and_increment_rate_limit and cleanup_expired_rate_limits RPCs...");
-    const rlKey = `stg-rl-${Date.now()}`;
     const rl1 = await setupClient.query(
       "SELECT public.check_and_increment_rate_limit($1, 2, 60) AS res",
       [rlKey]
@@ -261,8 +419,6 @@ async function main() {
       );
     }
 
-    // Insert an already-expired rate-limit row and verify cleanup_expired_rate_limits deletes it
-    const expiredKey = `stg-rl-expired-${Date.now()}`;
     await setupClient.query(
       `INSERT INTO public.serverless_rate_limits (key, count, window_start, expires_at)
        VALUES ($1, 5, NOW() - INTERVAL '120 seconds', NOW() - INTERVAL '60 seconds')`,
@@ -278,17 +434,16 @@ async function main() {
       `[PASS] Test 5: check_and_increment_rate_limit enforced cap (2 allowed, 3rd blocked) and cleanup_expired_rate_limits deleted ${cleanupRes.rows[0].deleted_count} expired row(s).`
     );
 
-    // 6. Parallel `claim_guest_checkout_token_tx` Race Test (Hotfix-4 Item 4)
+    // 6. Parallel `claim_guest_checkout_token_tx` Race Test
     console.log("[TEST 6] Running parallel claim_guest_checkout_token_tx race test across 2 connections...");
-    const raceGuestId = `guest-stg-race-${Date.now()}`;
     const [claimA, claimB] = await Promise.all([
       pool.query("SELECT public.claim_guest_checkout_token_tx($1, $2, 900) AS res", [
         raceGuestId,
-        "PEARL-STG-RACE-A",
+        `${orderId}-RACE-A`,
       ]),
       pool.query("SELECT public.claim_guest_checkout_token_tx($1, $2, 900) AS res", [
         raceGuestId,
-        "PEARL-STG-RACE-B",
+        `${orderId}-RACE-B`,
       ]),
     ]);
     const claims = [claimA.rows[0].res, claimB.rows[0].res];
@@ -298,17 +453,44 @@ async function main() {
       throw new Error(`Guest token race test failed: ${JSON.stringify(claims)}`);
     }
     console.log(
-      `[PASS] Test 6: Parallel guest token claim race serialized by PRIMARY KEY (1 claimed, 1 rejected with GUEST_TOKEN_ALREADY_USED).`
+      "[PASS] Test 6: Parallel guest token claim race serialized by PRIMARY KEY (1 claimed, 1 rejected with GUEST_TOKEN_ALREADY_USED)."
     );
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");
   } finally {
+    // Deterministic cleanup of all staging verification fixtures
+    try {
+      await setupClient.query("DELETE FROM public.guest_checkout_claims WHERE guest_id = $1", [raceGuestId]);
+      await setupClient.query("DELETE FROM public.serverless_rate_limits WHERE key IN ($1, $2)", [rlKey, expiredKey]);
+      await setupClient.query("DELETE FROM public.processed_webhook_events WHERE event_id IN ($1, $2)", [
+        eventId,
+        `${eventId}-fail`,
+      ]);
+      await setupClient.query("DELETE FROM public.invoices WHERE tour_id = $1", [tourId]);
+      await setupClient.query("DELETE FROM public.payments WHERE id = $1", [paymentId]);
+      await setupClient.query("DELETE FROM public.tours WHERE id = $1", [tourId]);
+      await setupClient.query("DELETE FROM public.users WHERE id = $1", [customerId]);
+      if (createdAdminId) {
+        await setupClient.query("DELETE FROM public.users WHERE id = $1", [createdAdminId]);
+      }
+      await setupClient.query("DELETE FROM public.admin_bootstrap_otps WHERE identifier = $1", [
+        `email:${bootstrapEmail}`,
+      ]);
+      console.log("[CLEANUP] All staging verification test rows removed cleanly.");
+    } catch (cleanupErr) {
+      console.error("[CLEANUP WARNING] Failed to remove some test fixtures:", cleanupErr?.message || cleanupErr);
+    }
     setupClient.release();
     await pool.end();
   }
 }
 
-main().catch((err) => {
-  console.error("[FAIL]", err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectRun) {
+  runStagingVerification().catch((err) => {
+    console.error("[FAIL]", err?.message || err);
+    process.exit(1);
+  });
+}

@@ -1,6 +1,7 @@
-﻿COMMAND: TZ=UTC npm test
-EXIT_CODE: 0
---- OUTPUT ---
+﻿Command: TZ=UTC npm test
+Exit Code: 0
+Timestamp: 2026-11-07T19:08:17.8458066+05:30
+--- RAW OUTPUT ---
 
 > pearlians@0.1.0 test
 > vitest run
@@ -8,19 +9,87 @@ EXIT_CODE: 0
 
 [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<repo>[39m
 
-[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
-[22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=18.883ms | 30s Cache Hit (N=1000): avg=0.02187ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
+[22m[39m
+ΓÅ│ [CHECK] Lint...
+Γ£à [PASS] Lint
 
- [32mΓ£ô[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 221[2mms[22m[39m
-node.exe : [90mstderr[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & 
-Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 7: guest 
-checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
+ΓÅ│ [CHECK] Unit Tests...
+
+node.exe : [90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic 
+(Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
 At line:1 char:1
 + & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ([90mstderr[2m...its own booking:String) [], RemoteException
+    + CategoryInfo          : NotSpecified: ([90mstderr[2m...e command fails:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
+[22m[39m
+Γ¥î [FAIL] Unit Tests failed! Halting pre-deploy.
+
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
+[22m[39m
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+Γ£à [PASS] Git branch verified: main
+Γ£à [PASS] Working tree clean.
+Γ£à [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
+Γ£à [PASS] Version stamp injected: commitSha= buildTime=2026-11-07T13:38:12.049Z
+
+ΓÅ│ [CHECK] ESLint (max-warnings=0)...
+Γ£à [PASS] ESLint (max-warnings=0)
+
+ΓÅ│ [CHECK] TypeScript strict typecheck...
+Γ£à [PASS] TypeScript strict typecheck
+
+ΓÅ│ [CHECK] Vitest unit test suite...
+Γ£à [PASS] Vitest unit test suite
+
+ΓÅ│ [CHECK] Database schema and trigger tests...
+Γ£à [PASS] Database schema and trigger tests
+
+ΓÅ│ [CHECK] Next.js production build...
+Γ£à [PASS] Next.js production build
+
+≡ƒÄë ==================================================
+   ALL QUALITY GATES PASSED! READY FOR DEPLOY.
+==================================================
+
+
+[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & 
+Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or 
+failing gate, and 0 when all pass
+[22m[39mΓ¥î [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
+Γ¥î [FAIL] Working tree contains uncommitted changes:
+M package.json
+Γ¥î [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: 
+'(unset)'.
+
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+[90mstderr[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API 
+Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 7: guest checkout 
+token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
 [22m[39m[FAIL CLOSED] guest_checkout_claims RPC unavailable (HTTP 500). Refusing guest token claim.
 
 [90mstderr[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API 
@@ -28,15 +97,22 @@ Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22
 token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
 [22m[39m[FAIL CLOSED] guest_checkout_claims lookup failed (HTTP 500).
 
-[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2 & Hotfix-4 Item 3/7: GET /api/health returns commitSha, buildTime, and inspectHeaders (names only); public routes treat bad sessions as guest (200 OK)
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
 [22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
 
- [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 167[2mms[22m[39m
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-health-inspect-token","x-nf-client-connection-ip"]
+
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 150[2mms[22m[39m
+[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
+[22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=21.885ms | 30s Cache Hit (N=1000): avg=0.04373ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
+
+ [32mΓ£ô[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 276[2mms[22m[39m
 [90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
 [22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
 
- [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 696[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 128[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 959[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 179[2mms[22m[39m
 [90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
 Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: mismatch after 
 a valid signature (amount underpayment) gives 200 plus an alert row
@@ -79,9 +155,8 @@ exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 
 cents, received 18094276 cents
 
- [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 134[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 139[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 292[2mms[22m[39m
 [90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security 
 Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is 
 missing, and checkRateLimitAsync fails closed in production
@@ -92,7 +167,8 @@ Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production
 missing, and checkRateLimitAsync fails closed in production
 [22m[39mRate limit RPC returned HTTP 500 in production; failing closed.
 
- [32mΓ£ô[39m tests/unit/auth_and_security.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 130[2mms[22m[39m
 [90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, 
 FIND-05, SEC-08)[2m > [22m[2mstrictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, 
 website manager)
@@ -109,99 +185,26 @@ FIND-05, SEC-08)[2m > [22m[2mresolves alert with CONFIRM_MANUALLY, REFUND, an
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, 
 received 8000 cents
 
- [32mΓ£ô[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 61[2mms[22m[39m
-[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
-[22m[39m
-ΓÅ│ [CHECK] Lint...
-Γ£à [PASS] Lint
-
-ΓÅ│ [CHECK] Unit Tests...
-
-[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & 
-Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
-[22m[39m
-Γ¥î [FAIL] Unit Tests failed! Halting pre-deploy.
-
-[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
-[22m[39m
-≡ƒÜÇ ==================================================
-   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
-==================================================
-
-ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-
-≡ƒÜÇ ==================================================
-   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
-==================================================
-
-ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-
-≡ƒÜÇ ==================================================
-   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
-==================================================
-
-ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-
-≡ƒÜÇ ==================================================
-   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
-==================================================
-
-ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-Γ£à [PASS] Git branch verified: main
-Γ£à [PASS] Working tree clean.
-Γ£à [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
-Γ£à [PASS] Version stamp injected: commitSha= buildTime=2026-11-07T13:07:21.535Z
-
-ΓÅ│ [CHECK] ESLint (max-warnings=0)...
-Γ£à [PASS] ESLint (max-warnings=0)
-
-ΓÅ│ [CHECK] TypeScript strict typecheck...
-Γ£à [PASS] TypeScript strict typecheck
-
-ΓÅ│ [CHECK] Vitest unit test suite...
-Γ£à [PASS] Vitest unit test suite
-
-ΓÅ│ [CHECK] Database schema and trigger tests...
-Γ£à [PASS] Database schema and trigger tests
-
-ΓÅ│ [CHECK] Next.js production build...
-Γ£à [PASS] Next.js production build
-
-≡ƒÄë ==================================================
-   ALL QUALITY GATES PASSED! READY FOR DEPLOY.
-==================================================
-
-
-[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & 
-Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or 
-failing gate, and 0 when all pass
-[22m[39mΓ¥î [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
-Γ¥î [FAIL] Working tree contains uncommitted changes:
-M package.json
-Γ¥î [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: 
-'(unset)'.
-
- [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32mΓ£ô[39m src/server/env.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 22[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 67[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
  [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m22 passed[39m[22m[90m (22)[39m
-[2m      Tests [22m [1m[32m165 passed[39m[22m[90m (165)[39m
-[2m   Start at [22m 13:07:17
-[2m   Duration [22m 4.98s[2m (import 61%, tests 27%, worker 7%, transform 5%)[22m
+[2m      Tests [22m [1m[32m168 passed[39m[22m[90m (168)[39m
+[2m   Start at [22m 13:38:10
+[2m   Duration [22m 6.95s[2m (import 62%, tests 26%, worker 7%, transform 5%)[22m
 
-[2m    Isolate [22m [33m22 workers spawned[39m[2m ┬╖ ~250ms startup each (spawn + environment, per file)[22m
-[2m            [22m [2mat least ~1.58s faster with [22m[33misolate: false[39m[2m ΓÇö reuses workers across files instead of one per file[22m
-
+[2m    Isolate [22m [33m22 workers spawned[39m[2m ┬╖ ~457ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~2.90s faster with [22m[33misolate: false[39m[2m ΓÇö reuses workers across files instead of one per file[22m
 
 

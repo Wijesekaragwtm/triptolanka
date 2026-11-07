@@ -1,4 +1,4 @@
-# PEARLIANS DMC ERP & TOURISM ENGINE: COMPLETE LOGICAL & TECHNICAL SPECIFICATION
+﻿# PEARLIANS DMC ERP & TOURISM ENGINE: COMPLETE LOGICAL & TECHNICAL SPECIFICATION
 
 ## 1. SYSTEM OVERVIEW & BUSINESS OBJECTIVE
 This system is an end-to-end Destination Management Company (DMC) Enterprise Resource Planning (ERP) and automated multi-stop tour booking engine tailored for Sri Lanka tourism operations. 
@@ -147,7 +147,7 @@ For each Stop $i$ (spanning $\text{Nights}_i = \text{Days}_i$ nights):
    * If $\text{Adults} === 1$ and $\text{Children} === 0$: applies `RoomType.single_room_rate_usd`.
    * Otherwise: applies `RoomType.double_room_rate_usd * RoomQuantity_i` plus `RoomType.extra_bed_supplement_usd` for any guest beyond $2 \times \text{RoomQuantity}_i$.
 2. **Seasonal Multiplier:**
-   * Each night's calendar date is checked against the `seasonal_pricing_rules` table (`PEAK`, `SHOULDER`, `LOW`). The nightly room rate is multiplied by `season.multiplier` (e.g., $1.25$ for Peak Dec 15 – Jan 15 or July–August Esala Perahera).
+   * Each night's calendar date is checked against the `seasonal_pricing_rules` table (`PEAK`, `SHOULDER`, `LOW`). The nightly room rate is multiplied by `season.multiplier` (e.g., $1.25$ for Peak Dec 15 â€“ Jan 15 or Julyâ€“August Esala Perahera).
 3. **Compulsory Holiday Gala Dinner Supplements:**
    * If any stay night at Stop $i$ falls on **December 24 (Christmas Eve)** or **December 31 (New Year's Eve)**, the hotel's mandatory gala dinner fee is automatically appended:
      $$\text{GalaSupplement}_i = \text{Hotel.gala\_fee\_usd} \times (\text{Adults} + 0.5 \times \text{Children})$$
@@ -165,15 +165,19 @@ For each selected Attraction Package $k$ at Stop $i$:
 * Plus the package activity add-on rate and applicable government tax percentage (`VAT/SSCL`).
 
 ### 6.5 Sequential Discounts, Promo Codes & Deposit Split
-1. **Gross Subtotal:**
+1. **Gross Subtotal & Discountable Commercial Subtotal (`DEC-012`):**
    $$\text{GrossSubtotal} = \text{TransportTotal} + \text{AccommodationTotal} + \text{MealTotal} + \text{DriverBattaTotal} + \text{AttractionAndPermitTotal}$$
+   $$\text{DiscountableSubtotal} = \max(0, \text{GrossSubtotal} - \text{StatutoryPermitsTotal})$$
+   *(Per Owner-Approved `DEC-012`, pass-through government DWC/CCF statutory permits are strictly exempt from promotional group discounts and voucher code deductions.)*
 2. **Group Discount ($15\%$):**
-   * If $(\text{Adults} + \text{Children}) > 5$:
-     $$\text{AfterGroupDiscount} = \text{GrossSubtotal} \times 0.85$$
+   * If $(\text{Adults} + \text{Children}) > 5$ (no minimum day requirement):
+     $$\text{GroupDiscountAmount} = \text{DiscountableSubtotal} \times 0.15$$
+     $$\text{AfterGroupDiscount} = \text{GrossSubtotal} - \text{GroupDiscountAmount}$$
    * Else: $\text{AfterGroupDiscount} = \text{GrossSubtotal}$.
+   * *(Subject to Profit Guard `DEC-012` / `E4`: promotional deductions are capped so platform margin does not fall below the configured minimum margin floor, default $10\%$.)*
 3. **Promo Code / Referral Credit:**
    * Validated against `promo_codes` table (checking `is_active`, `expiry_date`, `max_uses`, and `min_spend_usd`).
-4. **Payment Plan Calculation (Sequential Stacking — Never Flat Additive):**
+4. **Payment Plan Calculation (Sequential Stacking â€” Never Flat Additive):**
    * **Option A: $30\%$ Advance Deposit Plan:**
      * $\text{FinalTourTotal} = \text{ round}(\text{AfterGroupDiscount} - \text{PromoDiscount})$
      * $\text{AmountDueNow} = \text{round}(\text{FinalTourTotal} \times 0.30)$
@@ -278,5 +282,5 @@ When a payment webhook (`PayHere` or `Stripe`) confirms payment:
 9. **`tours` (Master Bookings)**: `id`, `booking_ref` (UNIQUE), `customer_id` (FK), `status` (`DRAFT` | `PAID_LOCKED` | `IN_PROGRESS` | `COMPLETED` | `CANCELLED`), `payment_status` (`UNPAID` | `DEPOSIT_PAID` | `FULLY_PAID` | `REFUNDED`), `payment_plan` (`DEPOSIT_30` | `FULL_100`), `gateway_used` (`PAYHERE` | `STRIPE` | `WIRE_TRANSFER`), `gross_total_usd`, `discount_total_usd`, `net_total_usd`, `amount_paid_usd`, `balance_due_usd`, `estimated_net_profit_usd`, `start_date`, `end_date`, `total_days`, `adults`, `children`, `child_ages[]`, `infants`, `residency_tier`, `use_whole_tour_vehicle`, `whole_tour_vehicle_type`, `whole_tour_vehicle_qty`, `pickup_mode`, `pickup_address`, `dropoff_mode`, `large_suitcases`, `cabin_bags`, `oversized_gear[]`, `bedding_pref`, `dietary_flags[]`, `special_occasion`, `guide_language`, `arrival_flight_no`, `arrival_time`, `departure_flight_no`, `departure_time`, `paging_board_name`, `passengers_manifest_encrypted_json`, `qr_hmac_signature`, `created_at`.
 10. **`tour_stops` (Itinerary Stops)**: `id`, `tour_id` (FK), `stop_index`, `destination_id` (FK), `calculated_days`, `check_in_date`, `check_out_date`, `selected_attraction_packages_json[]`, `custom_place_notes`, `vehicle_type`, `vehicle_qty`, `assigned_vehicle_ids[]`, `vehicle_dispatch_status`, `hotel_id` (FK), `room_type_id`, `room_qty`, `meal_plan`, `hotel_confirmation_status`, `train_ticket_status`.
 11. **`promo_codes`**: `id`, `code` (UNIQUE), `discount_percent`, `discount_flat_usd`, `min_spend_usd`, `max_uses`, `used_count`, `expiry_date`, `is_active`.
-12. **`reviews`**: `id`, `tour_id` (FK), `customer_id` (FK), `destination_id` (FK), `rating` (1–5), `comment`, `photo_urls[]`, `status` (`PENDING` | `APPROVED` | `HIDDEN`), `created_at`.
+12. **`reviews`**: `id`, `tour_id` (FK), `customer_id` (FK), `destination_id` (FK), `rating` (1â€“5), `comment`, `photo_urls[]`, `status` (`PENDING` | `APPROVED` | `HIDDEN`), `created_at`.
 13. **`audit_logs` (Immutable Forensic Log)**: `id`, `actor_user_id`, `booking_ref`, `action_type`, `description`, `ip_address`, `gps_coordinates`, `metadata_json`, `created_at`.
