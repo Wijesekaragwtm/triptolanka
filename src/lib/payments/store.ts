@@ -11,6 +11,8 @@ export interface ServerBookingRecord {
   holdExpiresAt: string;
   createdAt: string;
   paidAmountCents?: number;
+  ownerUserId?: string;
+  guestId?: string;
 }
 
 export interface ServerPaymentRecord {
@@ -31,3 +33,6 @@ export const serverBookingsStore = new Map<string, ServerBookingRecord>();
 
 // Bounded in-memory payment record store for dev/testing and webhook correlation
 export const serverPaymentsStore = new Map<string, ServerPaymentRecord>();
+
+// Maps guestId -> bookingRef to enforce single-use draft creation & strict ownership binding (Hotfix-3 Item 7)
+export const guestTokenBookingsMap = new Map<string, string>();

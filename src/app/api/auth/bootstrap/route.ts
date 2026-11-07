@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth/bootstrap";
 import { signSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
-import { getClientIp } from "@/lib/security/client-ip";
+import { resolveRateLimitSubject } from "@/lib/security/client-ip";
 import { validatePasswordPolicy } from "@/lib/security/password-policy";
 
 const BootstrapClaimSchema = z.object({
@@ -31,8 +31,21 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimit = await checkRateLimitAsync(`bootstrap:${clientIp}`, 5, 300);
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+
+  const parsed = BootstrapClaimSchema.safeParse(body);
+  const accountIdentifier = parsed.success ? parsed.data.email : undefined;
+
+  const subject = resolveRateLimitSubject(request, "bootstrap", 5, {
+    accountIdentifier,
+    conservativeCap: 3,
+  });
+  const rateLimit = await checkRateLimitAsync(subject.key, subject.limit, 300);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many bootstrap attempts." },
@@ -48,14 +61,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
-  }
-
-  const parsed = BootstrapClaimSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "VALIDATION_ERROR", details: parsed.error.flatten() },

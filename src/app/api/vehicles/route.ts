@@ -8,11 +8,34 @@ import { DynamicVehicle } from "@/lib/vehicles/types";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
+/**
+ * GET /api/vehicles
+ * Public catalog endpoint (Hotfix-3 Item 2):
+ * An invalid, expired, deleted-user, or lookup-failed session is treated as a guest,
+ * the cookie is cleared where appropriate (invalid/expired/deleted/revoked), and the
+ * response is ALWAYS the normal 200 public catalog response (never 401 or 503).
+ */
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const ownerId = searchParams.get("ownerId");
   const minSeats = searchParams.get("minSeats");
   const type = searchParams.get("type");
+
+  let clearStaleSessionCookie = false;
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (token) {
+    const session = await verifySessionToken(token);
+    if (!session) {
+      clearStaleSessionCookie = true;
+    } else {
+      const activeCheck = await validateActiveUserSession(session);
+      if (!activeCheck.valid && activeCheck.httpStatus !== 503) {
+        // User deleted (401), revoked (401), or blocked (403) -> clear cookie, serve as guest
+        clearStaleSessionCookie = true;
+      }
+      // If activeCheck.httpStatus === 503 (DB lookup failed), treat as guest for this public request without clearing cookie
+    }
+  }
 
   let vehicles = ownerId ? getDynamicVehiclesByOwner(ownerId) : getDynamicVehicles();
 
@@ -27,7 +50,11 @@ export async function GET(req: NextRequest) {
     vehicles = vehicles.filter((v) => v.vehicle_type === type);
   }
 
-  return NextResponse.json({ success: true, vehicles });
+  const res = NextResponse.json({ success: true, vehicles });
+  if (clearStaleSessionCookie) {
+    res.cookies.delete(SESSION_COOKIE_NAME);
+  }
+  return res;
 }
 
 export async function POST(req: NextRequest) {
@@ -35,12 +62,14 @@ export async function POST(req: NextRequest) {
   if (token) {
     const session = await verifySessionToken(token);
     if (!session) {
-      return NextResponse.json(
+      const unauth = NextResponse.json(
         { success: false, error: "UNAUTHORIZED", message: "Invalid session token." },
         { status: 401 }
       );
+      unauth.cookies.delete(SESSION_COOKIE_NAME);
+      return unauth;
     }
-    const activeCheck = await validateActiveUserSession(session);
+    const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
     if (!activeCheck.valid) {
       if (activeCheck.httpStatus === 503) {
         return NextResponse.json(

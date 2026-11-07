@@ -3,7 +3,10 @@ import { NextRequest } from "next/server";
 import {
   signSessionToken,
   verifySessionToken,
+  signGuestCheckoutToken,
+  verifyGuestCheckoutToken,
   SESSION_COOKIE_NAME,
+  DEFAULT_GUEST_CHECKOUT_TTL_SECONDS,
 } from "@/lib/auth/session";
 import { middleware, isRouteAllowed } from "@/middleware";
 import { POST as checkoutPost, GET as checkoutGet } from "@/app/api/checkout/route";
@@ -12,7 +15,11 @@ import { POST as manifestPost, GET as manifestGet } from "@/app/api/account/mani
 import { GET as healthGet } from "@/app/api/health/route";
 import { GET as vehiclesGet, POST as vehiclesPost } from "@/app/api/vehicles/route";
 import { createSignedPayHereSandboxFixture } from "@/lib/payments/payhere";
-import { serverBookingsStore, serverPaymentsStore } from "@/lib/payments/store";
+import {
+  serverBookingsStore,
+  serverPaymentsStore,
+  guestTokenBookingsMap,
+} from "@/lib/payments/store";
 import { resetRateLimitsForTesting } from "@/lib/security/rate-limit";
 import { resetSeededUsersForTesting } from "@/lib/auth/user-resolver";
 
@@ -46,10 +53,14 @@ const VALID_CHECKOUT_PAYLOAD = {
   consentAccepted: true,
 };
 
-describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10)", () => {
+describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)", () => {
   beforeEach(() => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.GUEST_CHECKOUT_HMAC_SECRET;
+    serverBookingsStore.clear();
+    serverPaymentsStore.clear();
+    guestTokenBookingsMap.clear();
     resetRateLimitsForTesting();
     resetSeededUsersForTesting();
   });
@@ -134,8 +145,9 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     // 3. Issue valid signed guest token via GET /api/checkout and succeed on POST /api/checkout
     const tokenRes = await checkoutGet(new NextRequest("http://localhost:3000/api/checkout"));
     expect(tokenRes.status).toBe(200);
-    const { guestCheckoutToken } = await tokenRes.json();
+    const { guestCheckoutToken, expiresInSeconds } = await tokenRes.json();
     expect(guestCheckoutToken).toBeTruthy();
+    expect(expiresInSeconds).toBe(DEFAULT_GUEST_CHECKOUT_TTL_SECONDS); // 900 seconds (15 minutes)
 
     const guestReq = new NextRequest("http://localhost:3000/api/checkout", {
       method: "POST",
@@ -202,6 +214,74 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     });
     const dbFailCheckoutRes = await checkoutPost(dbFailCheckoutReq);
     expect(dbFailCheckoutRes.status).toBe(503);
+  });
+
+  // HOTFIX-3 ITEM 7: Guest Checkout Token domain-separated signing key, 15-min lifetime, single-use creation, and strict ownership isolation
+  it("Hotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking", async () => {
+    // 1. Domain separation: a guest checkout token cannot be verified as a session token, and vice versa
+    const guestTokA = await signGuestCheckoutToken("guest-actor-A");
+    expect(await verifySessionToken(guestTokA)).toBeNull();
+    const sessionTok = await signSessionToken({
+      userId: "usr-customer-001",
+      email: "test.traveler@example.com",
+      name: "Traveler",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+    });
+    expect(await verifyGuestCheckoutToken(sessionTok)).toBeNull();
+
+    const verifiedGuestA = await verifyGuestCheckoutToken(guestTokA);
+    expect(verifiedGuestA).not.toBeNull();
+    expect(verifiedGuestA?.guestId).toBe("guest-actor-A");
+    expect(verifiedGuestA?.singleUseCreation).toBe(true);
+    expect(verifiedGuestA!.exp - verifiedGuestA!.issuedAt).toBe(900); // 15 minutes
+
+    // 2. Guest A creates Booking A -> 201 Created
+    const createReqA1 = new NextRequest("http://localhost:3000/api/checkout", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-guest-checkout-token": guestTokA,
+      },
+      body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+    });
+    const createResA1 = await checkoutPost(createReqA1);
+    expect(createResA1.status).toBe(201);
+    const { bookingRef: bookingRefA } = await createResA1.json();
+
+    // 3. Single-use creation: Guest A attempting to create a SECOND booking with the same guest token -> 403 GUEST_TOKEN_ALREADY_USED
+    const createReqA2 = new NextRequest("http://localhost:3000/api/checkout", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-guest-checkout-token": guestTokA,
+      },
+      body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+    });
+    const createResA2 = await checkoutPost(createReqA2);
+    expect(createResA2.status).toBe(403);
+    const errA2 = await createResA2.json();
+    expect(errA2.error).toBe("GUEST_TOKEN_ALREADY_USED");
+    expect(errA2.boundBookingRef).toBe(bookingRefA);
+
+    // 4. Guest A can read its OWN booking (bookingRefA) -> 200 OK
+    const readOwnReq = new NextRequest(`http://localhost:3000/api/checkout?bookingRef=${bookingRefA}`, {
+      headers: { "x-guest-checkout-token": guestTokA },
+    });
+    const readOwnRes = await checkoutGet(readOwnReq);
+    expect(readOwnRes.status).toBe(200);
+    const readOwnData = await readOwnRes.json();
+    expect(readOwnData.booking.bookingRef).toBe(bookingRefA);
+
+    // 5. Guest B (different guest token) CANNOT read Guest A's booking -> 403 FORBIDDEN
+    const guestTokB = await signGuestCheckoutToken("guest-actor-B");
+    const readOtherReq = new NextRequest(`http://localhost:3000/api/checkout?bookingRef=${bookingRefA}`, {
+      headers: { "x-guest-checkout-token": guestTokB },
+    });
+    const readOtherRes = await checkoutGet(readOtherReq);
+    expect(readOtherRes.status).toBe(403);
+    const readOtherErr = await readOtherRes.json();
+    expect(readOtherErr.error).toBe("FORBIDDEN");
   });
 
   it("verifies PayHere IPN webhook in constant time and enforces idempotency (SEC-06, G14)", async () => {
@@ -324,14 +404,86 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     expect(postJson.passengers[0].encryptedLength).toBeGreaterThan(32);
   });
 
-  it("verifies public and authenticated route handlers (/api/health, /api/vehicles) (Fix 2)", async () => {
+  // HOTFIX-3 ITEM 2: Public routes never fail with 401 or 503 on a bad/expired/deleted/lookup-failed session;
+  // authenticated routes keep fail-closed rules.
+  it("Hotfix-3 Item 2: public routes (GET /api/vehicles and middleware on /packages) treat invalid, deleted-user, or lookup-failed sessions as guest (200 OK, never 401/503), while authenticated routes fail closed", async () => {
     const healthRes = await healthGet();
     expect(healthRes.status).toBe(200);
 
-    const vehGetRes = await vehiclesGet(new NextRequest("http://localhost:3000/api/vehicles"));
-    expect(vehGetRes.status).toBe(200);
+    // 1. Public route with invalid/forged session cookie -> 200 OK & clears cookie
+    const invalidCookieReq = new NextRequest("http://localhost:3000/api/vehicles", {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=forged.invalid.signature` },
+    });
+    const invalidCookieRes = await vehiclesGet(invalidCookieReq);
+    expect(invalidCookieRes.status).toBe(200);
+    const invalidBody = await invalidCookieRes.json();
+    expect(invalidBody.success).toBe(true);
+    expect(invalidCookieRes.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
 
-    // CUSTOMER role forbidden from POST /api/vehicles
+    // Middleware on public page `/packages` with invalid cookie -> 200 (next) & clears cookie
+    const mwPublicInvalidRes = await middleware(
+      new NextRequest("http://localhost:3000/packages", {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=forged.invalid.signature` },
+      })
+    );
+    expect(mwPublicInvalidRes.status).toBe(200);
+    expect(mwPublicInvalidRes.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
+
+    // 2. Public route with deleted-user session (NOT_FOUND in DB) -> 200 OK & clears cookie (never 401)
+    const deletedUserToken = await signSessionToken({
+      userId: "usr-deleted-ghost-999",
+      email: "deleted.ghost@example.com",
+      name: "Deleted User",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+    });
+    const deletedUserPublicRes = await vehiclesGet(
+      new NextRequest("http://localhost:3000/api/vehicles", {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${deletedUserToken}` },
+      })
+    );
+    expect(deletedUserPublicRes.status).toBe(200);
+    expect((await deletedUserPublicRes.json()).success).toBe(true);
+    expect(deletedUserPublicRes.headers.get("set-cookie")).toContain(`${SESSION_COOKIE_NAME}=;`);
+
+    // 3. Public route when DB lookup fails (HTTP 500) -> 200 OK normal public response (NEVER 503!)
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+    vi.spyOn(global, "fetch").mockResolvedValue(new Response("Database Outage", { status: 500 }));
+
+    const dbOutagePublicRes = await vehiclesGet(
+      new NextRequest("http://localhost:3000/api/vehicles", {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${deletedUserToken}` },
+      })
+    );
+    expect(dbOutagePublicRes.status).toBe(200);
+    expect((await dbOutagePublicRes.json()).success).toBe(true);
+
+    // 4. Authenticated mutation route (POST /api/vehicles) under the same DB outage -> fails closed with 503!
+    const adminToken = await signSessionToken({
+      userId: "usr-admin-outage-503",
+      email: "admin@pearlians.com",
+      name: "Admin",
+      role: "ADMIN",
+      status: "ACTIVE",
+    });
+    const dbOutageAuthMutationRes = await vehiclesPost(
+      new NextRequest("http://localhost:3000/api/vehicles", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: `${SESSION_COOKIE_NAME}=${adminToken}`,
+        },
+        body: JSON.stringify({ name: "Test Van", vehicle_type: "van", max_passengers: 6 }),
+      })
+    );
+    expect(dbOutageAuthMutationRes.status).toBe(503);
+
+    // 5. Authenticated route with CUSTOMER role on POST /api/vehicles -> fails closed with 403
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    vi.restoreAllMocks();
+
     const custToken = await signSessionToken({
       userId: "usr-customer-001",
       email: "test.traveler@example.com",

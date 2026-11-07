@@ -33,7 +33,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const activeCheck = await validateActiveUserSession(session);
+  // Hotfix-3 Item 8: Admin & money actions ALWAYS bypass the 30s session cache
+  const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
   if (!activeCheck.valid) {
     if (activeCheck.httpStatus === 503) {
       return NextResponse.json(
@@ -133,7 +134,8 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const activeCheck = await validateActiveUserSession(session);
+  // Hotfix-3 Item 8: Admin & money actions ALWAYS bypass the 30s session cache
+  const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
   if (!activeCheck.valid) {
     if (activeCheck.httpStatus === 503) {
       return NextResponse.json(

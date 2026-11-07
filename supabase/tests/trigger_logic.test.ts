@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import fs from "fs";
+import path from "path";
 
 describe("Phase 1: Database Logic & State Transition Rules", () => {
   type TourStatus = "DRAFT" | "PAID_LOCKED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
@@ -47,52 +49,103 @@ describe("Phase 1: Database Logic & State Transition Rules", () => {
     expect(formatInvoiceNumber("PF", 2026, 999)).toBe("PF-2026-000999");
   });
 
-  it("blocks non-ADMIN users from escalating role, status, or partner links (SEC-08 / RBAC-03)", () => {
+  it("Hotfix-3 Item 4: blocks non-ADMIN users from self-updating role, status, mfa_enabled, session_version, or partner links (SEC-08 / RBAC-03)", () => {
     interface UserRow {
       role: string;
       status: string;
+      mfa_enabled: boolean;
+      totp_secret_encrypted: string | null;
+      recovery_codes_hash: string[] | null;
+      session_version: number;
       linked_hotel_id: string | null;
       linked_vehicle_id: string | null;
       full_name: string;
+      phone: string;
     }
 
-    function canUpdateUserRow(actorRole: string, oldRow: UserRow, newRow: UserRow): boolean {
-      if (actorRole !== "ADMIN") {
-        if (
-          oldRow.role !== newRow.role ||
-          oldRow.status !== newRow.status ||
-          oldRow.linked_hotel_id !== newRow.linked_hotel_id ||
-          oldRow.linked_vehicle_id !== newRow.linked_vehicle_id
-        ) {
-          return false;
+    function canUpdateUserRow(actorRole: string, oldRow: UserRow, newRow: UserRow): { allowed: boolean; error?: string } {
+      if (actorRole !== "ADMIN" && actorRole !== "service_role") {
+        if (oldRow.role !== newRow.role) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.role" };
+        }
+        if (oldRow.status !== newRow.status) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.status" };
+        }
+        if (oldRow.mfa_enabled !== newRow.mfa_enabled) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.mfa_enabled" };
+        }
+        if (oldRow.totp_secret_encrypted !== newRow.totp_secret_encrypted) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.totp_secret_encrypted" };
+        }
+        if (JSON.stringify(oldRow.recovery_codes_hash) !== JSON.stringify(newRow.recovery_codes_hash)) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.recovery_codes_hash" };
+        }
+        if (oldRow.session_version !== newRow.session_version) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.session_version" };
+        }
+        if (oldRow.linked_hotel_id !== newRow.linked_hotel_id || oldRow.linked_vehicle_id !== newRow.linked_vehicle_id) {
+          return { allowed: false, error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify partner link columns" };
         }
       }
-      return true;
+      return { allowed: true };
     }
 
     const customer: UserRow = {
       role: "CUSTOMER",
       status: "ACTIVE",
+      mfa_enabled: false,
+      totp_secret_encrypted: null,
+      recovery_codes_hash: null,
+      session_version: 1,
       linked_hotel_id: null,
       linked_vehicle_id: null,
       full_name: "Alice",
+      phone: "+94771112233",
     };
 
-    // Allowed: Customer updates own name
-    expect(canUpdateUserRow("CUSTOMER", customer, { ...customer, full_name: "Alice Smith" })).toBe(true);
+    // Allowed: Customer updates own full_name and phone
+    expect(canUpdateUserRow("CUSTOMER", customer, { ...customer, full_name: "Alice Smith", phone: "+94779998877" }).allowed).toBe(true);
     // Blocked: Customer escalates role to ADMIN
-    expect(canUpdateUserRow("CUSTOMER", customer, { ...customer, role: "ADMIN" })).toBe(false);
+    expect(canUpdateUserRow("CUSTOMER", customer, { ...customer, role: "ADMIN" })).toEqual({
+      allowed: false,
+      error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.role",
+    });
+    // Blocked: Customer modifies own status
+    const blockedCustomer: UserRow = { ...customer, status: "BLOCKED" };
+    expect(canUpdateUserRow("CUSTOMER", blockedCustomer, { ...blockedCustomer, status: "ACTIVE" })).toEqual({
+      allowed: false,
+      error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.status",
+    });
+    // Blocked: Staff or user disables own mfa_enabled directly
+    const staffUser: UserRow = { ...customer, role: "WEBSITE_MANAGER", mfa_enabled: true };
+    expect(canUpdateUserRow("WEBSITE_MANAGER", staffUser, { ...staffUser, mfa_enabled: false })).toEqual({
+      allowed: false,
+      error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.mfa_enabled",
+    });
+    // Blocked: User tampers with own session_version
+    expect(canUpdateUserRow("CUSTOMER", customer, { ...customer, session_version: 2 })).toEqual({
+      allowed: false,
+      error: "FORBIDDEN_COLUMN_UPDATE: non-admin user cannot modify users.session_version",
+    });
     // Blocked: Pending partner activates own status
     const pendingPartner: UserRow = { ...customer, role: "HOTEL_OWNER", status: "PENDING_APPROVAL" };
-    expect(canUpdateUserRow("HOTEL_OWNER", pendingPartner, { ...pendingPartner, status: "ACTIVE" })).toBe(false);
+    expect(canUpdateUserRow("HOTEL_OWNER", pendingPartner, { ...pendingPartner, status: "ACTIVE" }).allowed).toBe(false);
     // Allowed: ADMIN approves partner and links hotel
     expect(
       canUpdateUserRow("ADMIN", pendingPartner, {
         ...pendingPartner,
         status: "ACTIVE",
         linked_hotel_id: "hotel-1",
-      })
+      }).allowed
     ).toBe(true);
+
+    // Verify migrations 004 and 009 contain the SQL column-privilege revocations and trigger
+    const mig4Sql = fs.readFileSync(path.join(__dirname, "../migrations/004_rls_policies.sql"), "utf-8");
+    const mig9Sql = fs.readFileSync(path.join(__dirname, "../migrations/009_bootstrap_session_and_alerts.sql"), "utf-8");
+    expect(mig4Sql).toContain("REVOKE UPDATE (role, status, linked_hotel_id, linked_vehicle_id) ON public.users FROM PUBLIC, anon, authenticated;");
+    expect(mig9Sql).toContain("CREATE OR REPLACE FUNCTION public.trg_users_protect_sensitive_columns()");
+    expect(mig9Sql).toContain("CREATE TRIGGER users_protect_sensitive_columns");
+    expect(mig9Sql).toContain("session_version");
+    expect(mig9Sql).toContain("mfa_enabled");
   });
 });
-

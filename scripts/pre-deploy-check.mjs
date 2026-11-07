@@ -1,26 +1,38 @@
 #!/usr/bin/env node
 
 /**
- * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9)
+ * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9, Hotfix-3 Item 1)
  *
  * Enforces:
  * 1. Active git branch must be 'main' (unless --allow-any-branch is passed)
  * 2. Working tree must be clean with zero uncommitted changes (unless --allow-dirty is passed)
- * 3. Strict ESLint with zero warnings (`npm run lint`)
- * 4. TypeScript compilation with zero errors (`npm run typecheck`)
- * 5. Unit test suite passes 100% (`npm test`)
- * 6. Database schema & trigger test suite passes 100% (`npm run test:db`)
- * 7. Production Next.js build succeeds with zero errors (`npm run build`)
+ * 3. NETLIFY_SITE_ID must match EXPECTED_NETLIFY_SITE_ID in docs/DEPLOY_RUNBOOK.md (unless --allow-missing-site-id is passed)
+ * 4. Strict ESLint with zero warnings (`npm run lint`)
+ * 5. TypeScript compilation with zero errors (`npm run typecheck`)
+ * 6. Unit test suite passes 100% (`npm test`)
+ * 7. Database schema & trigger test suite passes 100% (`npm run test:db`)
+ * 8. Production Next.js build succeeds with zero errors (`npm run build`)
  */
 
 import { execSync } from "child_process";
 import process from "process";
 import { fileURLToPath } from "url";
 
+export const EXPECTED_NETLIFY_SITE_ID = "a4815b8a-9e18-4ef2-a23f-63552905718a";
+
 export function evaluatePreDeploySafety(params) {
-  const { currentBranch, gitStatusPorcelain, allowAnyBranch = false, allowDirty = false } = params;
+  const {
+    currentBranch,
+    gitStatusPorcelain,
+    netlifySiteId = process.env.NETLIFY_SITE_ID,
+    expectedSiteId = EXPECTED_NETLIFY_SITE_ID,
+    allowAnyBranch = false,
+    allowDirty = false,
+    allowMissingSiteId = false,
+  } = params;
   const branch = String(currentBranch || "").trim();
   const dirty = String(gitStatusPorcelain || "").trim();
+  const siteId = String(netlifySiteId || "").trim();
 
   if (branch !== "main" && !allowAnyBranch) {
     return {
@@ -38,7 +50,15 @@ export function evaluatePreDeploySafety(params) {
     };
   }
 
-  return { ok: true, reason: "OK", message: "Branch and working tree verified." };
+  if (!allowMissingSiteId && siteId !== expectedSiteId) {
+    return {
+      ok: false,
+      reason: "INVALID_NETLIFY_SITE_ID",
+      message: `NETLIFY_SITE_ID must match the expected runbook site ID '${expectedSiteId}'. Received: '${siteId || "(unset)"}'.`,
+    };
+  }
+
+  return { ok: true, reason: "OK", message: "Branch, working tree, and NETLIFY_SITE_ID verified." };
 }
 
 export function runQualityGates(steps, executor = execSync) {
@@ -63,23 +83,26 @@ export const DEFAULT_QUALITY_GATE_STEPS = [
   { label: "Next.js production build", cmd: "npm run build" },
 ];
 
-export function main(argv = process.argv.slice(2), executor = execSync) {
+export function main(argv = process.argv.slice(2), executor = execSync, env = process.env) {
   const allowAnyBranch = argv.includes("--allow-any-branch");
   const allowDirty = argv.includes("--allow-dirty");
+  const allowMissingSiteId = argv.includes("--allow-missing-site-id");
 
   console.log("\n🚀 ==================================================");
   console.log("   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)");
   console.log("==================================================\n");
 
-  console.log("⏳ [CHECK] Checking active Git branch and working tree cleanliness...");
+  console.log("⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...");
   const currentBranch = executor("git branch --show-current", { encoding: "utf8" }).trim();
   const gitStatus = executor("git status --porcelain", { encoding: "utf8" }).trim();
 
   const safety = evaluatePreDeploySafety({
     currentBranch,
     gitStatusPorcelain: gitStatus,
+    netlifySiteId: env.NETLIFY_SITE_ID,
     allowAnyBranch,
     allowDirty,
+    allowMissingSiteId,
   });
 
   if (!safety.ok) {
@@ -89,6 +112,7 @@ export function main(argv = process.argv.slice(2), executor = execSync) {
 
   console.log(`✅ [PASS] Git branch verified: ${currentBranch}`);
   console.log("✅ [PASS] Working tree clean.");
+  console.log(`✅ [PASS] NETLIFY_SITE_ID verified: ${env.NETLIFY_SITE_ID || "(bypassed via flag)"}`);
 
   const gateResult = runQualityGates(DEFAULT_QUALITY_GATE_STEPS, executor);
   if (!gateResult.ok) {

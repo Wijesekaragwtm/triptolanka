@@ -19,7 +19,7 @@ import {
   DEV_SEEDED_USERS,
 } from "@/lib/auth/user-resolver";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
-import { getClientIp } from "@/lib/security/client-ip";
+import { resolveRateLimitSubject } from "@/lib/security/client-ip";
 import { otpManager } from "@/lib/security/otp-manager";
 
 const MfaActionSchema = z.object({
@@ -37,8 +37,16 @@ const MfaActionSchema = z.object({
  * proving pre-enrollment second factor verification.
  */
 export async function GET(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimit = await checkRateLimitAsync(`mfa-enroll:${clientIp}`, 10, 60);
+  const email = request.nextUrl.searchParams.get("email") || "";
+  const enrollmentToken = request.nextUrl.searchParams.get("enrollmentToken") || "";
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+
+  const rlSubject = resolveRateLimitSubject(request, "mfa-enroll", 10, {
+    accountIdentifier: email || null,
+    tokenValue: sessionToken || enrollmentToken || null,
+    conservativeCap: 5,
+  });
+  const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
@@ -46,15 +54,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const email = request.nextUrl.searchParams.get("email") || "";
-  const enrollmentToken = request.nextUrl.searchParams.get("enrollmentToken") || "";
-  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-
   let authorizedEmail = "";
   if (sessionToken) {
     const session = await verifySessionToken(sessionToken);
     if (session && (session.role === "ADMIN" || session.role === "WEBSITE_MANAGER")) {
-      const activeCheck = await validateActiveUserSession(session);
+      const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
       if (!activeCheck.valid && activeCheck.httpStatus === 503) {
         return NextResponse.json(
           { error: "SERVICE_UNAVAILABLE", reason: activeCheck.reason },
@@ -118,15 +122,6 @@ export async function GET(request: NextRequest) {
  * 2. COMPLETE_ENROLLMENT: Validates TOTP code against Base32 secret and activates staff MFA.
  */
 export async function POST(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimit = await checkRateLimitAsync(`mfa-verify:${clientIp}`, 15, 60);
-  if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: "RATE_LIMIT_EXCEEDED", message: "Too many attempts." },
-      { status: 429 }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -143,6 +138,19 @@ export async function POST(request: NextRequest) {
   }
 
   const data = parsed.data;
+  const rlSubject = resolveRateLimitSubject(request, "mfa-verify", 15, {
+    accountIdentifier: data.email,
+    tokenValue: data.enrollmentToken || request.cookies.get(SESSION_COOKIE_NAME)?.value || null,
+    conservativeCap: 5,
+  });
+  const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "RATE_LIMIT_EXCEEDED", message: "Too many attempts." },
+      { status: 429 }
+    );
+  }
+
   const lookup = await resolveUserFromDatabase(data.email);
   if (lookup.status === "LOOKUP_FAILED") {
     return NextResponse.json(
@@ -286,7 +294,7 @@ export async function PUT(request: NextRequest) {
     );
   }
 
-  const activeCheck = await validateActiveUserSession(session);
+  const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
   if (!activeCheck.valid) {
     if (activeCheck.httpStatus === 503) {
       return NextResponse.json(
