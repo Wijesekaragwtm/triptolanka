@@ -193,12 +193,6 @@ export const ROLE_NAVIGATION_CONFIG: Record<UserRole, NavItemConfig[]> = {
       href: "/admin/influencers",
       iconName: "Share2",
     },
-    {
-      id: "wm-styleguide",
-      label: "Genesis Style Guide",
-      href: "/admin/styleguide",
-      iconName: "Sparkles",
-    },
   ],
 
   ADMIN: [
@@ -280,9 +274,14 @@ export const ROLE_NAVIGATION_CONFIG: Record<UserRole, NavItemConfig[]> = {
 /**
  * Returns the complete array of allowed navigation items for a given role.
  * Guarantees that every allowed option is present immediately without client clicks.
+ * Genesis Style Guide is restricted to ADMIN in non-production and hidden in production (Item 8).
  */
 export function getNavigationForRole(role: UserRole): NavItemConfig[] {
-  return ROLE_NAVIGATION_CONFIG[role] ?? [];
+  const items = ROLE_NAVIGATION_CONFIG[role] ?? [];
+  if (role === "ADMIN" && process.env.NODE_ENV === "production") {
+    return items.filter((item) => item.id !== "admin-styleguide");
+  }
+  return items;
 }
 
 /**

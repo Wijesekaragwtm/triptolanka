@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { UserRole } from "@/lib/auth/session";
 import { getNavigationForRole } from "@/config/navigation";
+import { useSession } from "@/components/auth/SessionProvider";
 
 export interface NavItem {
   label: string;
@@ -37,7 +38,7 @@ export interface NavItem {
 }
 
 interface DashboardShellProps {
-  role: UserRole;
+  role?: UserRole;
   userName?: string;
   userEmail?: string;
   navItems?: NavItem[];
@@ -93,15 +94,20 @@ export function buildNavItemsForRole(role: UserRole): NavItem[] {
 }
 
 export function DashboardShell({
-  role,
-  userName = "Operator",
-  userEmail,
+  role: fallbackRole,
+  userName: fallbackUserName = "Operator",
+  userEmail: fallbackUserEmail,
   navItems: _customNavItems,
   title,
   subtitle,
   actions,
   children,
 }: DashboardShellProps) {
+  const session = useSession();
+  const effectiveRole: UserRole = session?.role ?? fallbackRole ?? "CUSTOMER";
+  const effectiveUserName = session?.name ?? fallbackUserName;
+  const effectiveUserEmail = session?.email ?? fallbackUserEmail;
+
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -109,7 +115,7 @@ export function DashboardShell({
 
   // Single central role-based navigation config (PR-G1, PR-G3)
   // Guarantees on first load every option the role is allowed to use is visible, flat, and identical across all pages.
-  const navItems = buildNavItemsForRole(role);
+  const navItems = buildNavItemsForRole(effectiveRole);
 
   const roleLabelMap: Record<UserRole, string> = {
     ADMIN: "Administrator",
@@ -183,10 +189,10 @@ export function DashboardShell({
             <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block">
               Logged in as
             </span>
-            <div className="font-bold text-sm text-ink truncate">{userName}</div>
-            {userEmail && <div className="text-[10px] text-muted truncate">{userEmail}</div>}
+            <div className="font-bold text-sm text-ink truncate">{effectiveUserName}</div>
+            {effectiveUserEmail && <div className="text-[10px] text-muted truncate">{effectiveUserEmail}</div>}
             <StatusChip
-              label={roleLabelMap[role] || role}
+              label={roleLabelMap[effectiveRole] || effectiveRole}
               variant="info"
               size="sm"
             />
@@ -252,7 +258,7 @@ export function DashboardShell({
             <div className="flex items-center gap-2 text-xs text-muted">
               <span>Portals</span>
               <ChevronRight className="w-3 h-3 text-muted/50" />
-              <span>{roleLabelMap[role] || role}</span>
+              <span>{roleLabelMap[effectiveRole] || effectiveRole}</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
               {title}
@@ -317,7 +323,7 @@ export function DashboardShell({
               <div className="flex items-center justify-between pb-3 border-b border-muted/20">
                 <div>
                   <h3 className="font-serif font-bold text-lg text-ink">All Menu Options</h3>
-                  <p className="text-xs text-muted">Complete options for {roleLabelMap[role]}</p>
+                  <p className="text-xs text-muted">Complete options for {roleLabelMap[effectiveRole]}</p>
                 </div>
                 <button
                   type="button"

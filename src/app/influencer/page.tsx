@@ -100,8 +100,8 @@ export default function InfluencerDashboardPage() {
 
   const navItems = [
     { label: "Affiliate Overview", href: "/influencer", icon: <TrendingUp className="w-4 h-4" /> },
-    { label: "My Share Link & QR", href: "#link", icon: <Share2 className="w-4 h-4" /> },
-    { label: "Attributed Bookings", href: "#ledger", icon: <DollarSign className="w-4 h-4" /> },
+    { label: "My Share Link & QR", href: "#links", icon: <Share2 className="w-4 h-4" /> },
+    { label: "Attributed Bookings & Payouts", href: "#payouts", icon: <DollarSign className="w-4 h-4" /> },
   ];
 
   return (
@@ -162,7 +162,7 @@ export default function InfluencerDashboardPage() {
         </div>
 
         {/* Referral Link & Social Sharing Kit */}
-        <section id="link" className="p-6 sm:p-8 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-6">
+        <section id="links" className="p-6 sm:p-8 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-serif font-bold text-xl text-ink">Your Unique Referral Link & QR Code</h2>
@@ -220,8 +220,8 @@ export default function InfluencerDashboardPage() {
           </div>
         </section>
 
-        {/* Attributed Bookings Ledger */}
-        <section id="ledger" className="p-6 sm:p-8 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-6">
+        {/* Attributed Bookings Ledger & Payouts */}
+        <section id="payouts" className="p-6 sm:p-8 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-serif font-bold text-xl text-ink">Attributed Bookings & Commission Ledger</h2>

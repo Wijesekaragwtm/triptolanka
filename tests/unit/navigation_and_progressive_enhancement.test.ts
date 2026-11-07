@@ -1,11 +1,20 @@
 import { describe, it, expect } from "vitest";
+import fs from "fs";
+import path from "path";
 import {
   PUBLIC_NAV_ITEMS,
   getNavigationForRole,
   isNavigationAllowedForRole,
+  ROLE_NAVIGATION_CONFIG,
 } from "@/config/navigation";
 import { isRouteAllowed, isPublicRoute } from "@/middleware";
 import { CURATED_PACKAGES } from "@/lib/packages/data";
+import {
+  parsePlanQueryParams,
+  ALLOWED_PACKAGE_IDS,
+  ALLOWED_DESTINATION_IDS,
+} from "@/lib/packages/params";
+import type { UserRole } from "@/lib/auth/session";
 
 describe("PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries", () => {
   it("public navigation includes Gallery in the public header and drawer", () => {
@@ -163,5 +172,142 @@ describe("OI-A: Progressive Enhancement for Primary Actions", () => {
       expect(item.href).not.toBe("#");
       expect(isPublicRoute(item.href)).toBe(true);
     });
+  });
+});
+
+describe("Item 4 & Item 8: Role Completeness, Style Guide Restriction & Role Naming", () => {
+  it("every role in UserRole has a non-empty menu in navigation config", () => {
+    const allRoles: UserRole[] = [
+      "ADMIN",
+      "WEBSITE_MANAGER",
+      "CUSTOMER",
+      "HOTEL_OWNER",
+      "VEHICLE_OWNER",
+      "INFLUENCER",
+    ];
+
+    allRoles.forEach((role) => {
+      const menu = getNavigationForRole(role);
+      expect(menu).toBeDefined();
+      expect(menu.length).toBeGreaterThanOrEqual(3);
+      menu.forEach((item) => {
+        expect(item.id).toBeTruthy();
+        expect(item.label).toBeTruthy();
+        expect(item.href).toBeTruthy();
+        expect(item.iconName).toBeTruthy();
+      });
+    });
+  });
+
+  it("Item 8: Genesis Style Guide is removed from WEBSITE_MANAGER and hidden in production for ADMIN", () => {
+    const wmItems = getNavigationForRole("WEBSITE_MANAGER");
+    expect(wmItems.some((i) => i.id === "wm-styleguide" || i.href === "/admin/styleguide")).toBe(false);
+
+    // When NODE_ENV === 'production', ADMIN menu must hide styleguide
+    const origEnv = process.env.NODE_ENV;
+    try {
+      (process.env as Record<string, string>).NODE_ENV = "production";
+      const adminProd = getNavigationForRole("ADMIN");
+      expect(adminProd.some((i) => i.id === "admin-styleguide" || i.href === "/admin/styleguide")).toBe(false);
+    } finally {
+      (process.env as Record<string, string>).NODE_ENV = origEnv;
+    }
+  });
+});
+
+describe("Item 5: Hash Links Point to Proven Existing DOM IDs", () => {
+  it("every nav item pointing to a hash has a matching target DOM id in the component file", () => {
+    const hashLinks: { role: string; id: string; href: string; targetFile: string; expectedId: string }[] = [];
+
+    const fileMap: Record<string, string> = {
+      "/account": "src/app/account/page.tsx",
+      "/partner/hotel": "src/app/partner/hotel/page.tsx",
+      "/partner/vehicle": "src/app/partner/vehicle/page.tsx",
+      "/influencer": "src/app/influencer/page.tsx",
+    };
+
+    Object.entries(ROLE_NAVIGATION_CONFIG).forEach(([role, items]) => {
+      items.forEach((item) => {
+        if (item.href.includes("#")) {
+          const [basePath, hash] = item.href.split("#");
+          const targetFile = fileMap[basePath];
+          expect(targetFile).toBeDefined();
+          hashLinks.push({
+            role,
+            id: item.id,
+            href: item.href,
+            targetFile,
+            expectedId: hash,
+          });
+        }
+      });
+    });
+
+    expect(hashLinks.length).toBe(5);
+
+    hashLinks.forEach((link) => {
+      const fullPath = path.resolve(process.cwd(), link.targetFile);
+      expect(fs.existsSync(fullPath)).toBe(true);
+      const content = fs.readFileSync(fullPath, "utf8");
+      const hasId =
+        content.includes(`id="${link.expectedId}"`) ||
+        content.includes(`id='${link.expectedId}'`);
+      expect(
+        hasId,
+        `Expected ${link.targetFile} to have element with id="${link.expectedId}" for nav item ${link.id}`
+      ).toBe(true);
+    });
+  });
+});
+
+describe("Item 7: Query Parameters Zod Validation & Allow-Lists", () => {
+  it("accepts valid package IDs from allow-list", () => {
+    ALLOWED_PACKAGE_IDS.forEach((pkgId) => {
+      const result = parsePlanQueryParams({ package: pkgId });
+      expect(result.package).toBe(pkgId);
+    });
+  });
+
+  it("accepts valid destination IDs from allow-list", () => {
+    ALLOWED_DESTINATION_IDS.forEach((destId) => {
+      const result = parsePlanQueryParams({ addDestination: destId });
+      expect(result.addDestination).toBe(destId);
+    });
+  });
+
+  it("rejects and strips malformed or unallowed package query values", () => {
+    const malformed = [
+      "pkg-unknown",
+      "<script>alert(1)</script>",
+      "../../etc/passwd",
+      "pkg-cultural-triangle' OR '1'='1",
+      "",
+    ];
+
+    malformed.forEach((val) => {
+      const result = parsePlanQueryParams({ package: val });
+      expect(result.package).toBeUndefined();
+    });
+  });
+
+  it("rejects and strips malformed or unallowed addDestination values", () => {
+    const malformed = [
+      "dest-999",
+      "javascript:alert(1)",
+      "dest-1; DROP TABLE users;",
+      "invalid",
+    ];
+
+    malformed.forEach((val) => {
+      const result = parsePlanQueryParams({ addDestination: val });
+      expect(result.addDestination).toBeUndefined();
+    });
+  });
+
+  it("parses URLSearchParams instances correctly", () => {
+    const params = new URLSearchParams("package=pkg-wildlife-coast&addDestination=dest-2");
+    const result = parsePlanQueryParams(params);
+    expect(result.package).toBe("pkg-wildlife-coast");
+    expect(result.addDestination).toBe("dest-2");
   });
 });

@@ -72,6 +72,17 @@ export default function HotelPartnerPortal() {
   const [blackouts, setBlackouts] = useState<number[]>([14, 15]);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  // Sync hash links with active tab (PR-G1, Item 5)
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.location.hash === "#rooms") {
+        setActiveTab("rooms");
+      } else if (window.location.hash === "#allotment") {
+        setActiveTab("allotment");
+      }
+    }
+  }, []);
+
   // Room types, capacities & rates state (OSC-5, WS2, WS8)
   const [roomTypes, setRoomTypes] = useState([
     {
@@ -185,6 +196,7 @@ export default function HotelPartnerPortal() {
             Room Allotments & Blackouts
           </button>
           <button
+            id="rooms"
             type="button"
             onClick={() => setActiveTab("rooms")}
             className={`pb-3 border-b-2 transition-all flex items-center gap-1.5 ${

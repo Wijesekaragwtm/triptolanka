@@ -18,7 +18,7 @@ import {
   Phone,
 } from "lucide-react";
 
-type AccountType = "CUSTOMER" | "HOTEL_PARTNER" | "VEHICLE_PARTNER" | "INFLUENCER";
+type AccountType = "CUSTOMER" | "HOTEL_OWNER" | "VEHICLE_OWNER" | "INFLUENCER";
 
 interface AccountOption {
   type: AccountType;
@@ -37,14 +37,14 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
     icon: Compass,
   },
   {
-    type: "HOTEL_PARTNER",
+    type: "HOTEL_OWNER",
     title: "Hotel & Villa Partner",
     subtitle: "Set room rates, manage allotments, and receive verified guest bookings directly.",
     badge: "SLTDA Verified",
     icon: Building2,
   },
   {
-    type: "VEHICLE_PARTNER",
+    type: "VEHICLE_OWNER",
     title: "Chauffeur & Fleet Partner",
     subtitle: "Set your own route rates, select tourist seat capacities, and receive tour assignments.",
     badge: "Chauffeur Portal",

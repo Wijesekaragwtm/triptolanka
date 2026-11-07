@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { AdminNav } from "@/components/features/admin/AdminNav";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import {
   CancellationTier,
   validateCancellationPolicy,
   calculateCancellationRefund,
   generateCustomerPolicyText,
 } from "@/lib/cancellation/policy-engine";
-import { Plus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import { Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
 
 const INITIAL_TIERS: CancellationTier[] = [
   { minDaysBefore: 30, refundPercent: 100, label: "30+ days: 100% refund" },
@@ -48,29 +48,25 @@ export default function CancellationPolicyEditorPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-pearl text-ink">
-      <AdminNav role="ADMIN" activeTab="Cancellation Policy" />
-
-      <main className="flex-1 p-8 space-y-8 overflow-y-auto">
-        <header className="flex items-center justify-between border-b border-muted/20 pb-4">
-          <div>
-            <h1 className="font-serif text-3xl font-bold">Cancellation & Refund Policy Editor</h1>
-            <p className="text-sm text-muted">
-              Admin-managed tiered refund policy. Policy snapshots are versioned and stored per booking (Blueprint §4.3).
-            </p>
-          </div>
-          <button
-            disabled={!validation.isValid}
-            onClick={() => setSavedSuccess(true)}
-            className="px-5 py-2.5 rounded-full bg-ocean text-pearl dark:text-ink font-semibold shadow-sm hover:opacity-95 disabled:opacity-40 transition-all text-sm flex items-center gap-2"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Activate New Version</span>
-          </button>
-        </header>
-
+    <DashboardShell
+      role="ADMIN"
+      title="Cancellation & Refund Policy Editor"
+      subtitle="Admin-managed tiered refund policy. Policy snapshots are versioned and stored per booking (Blueprint §4.3)."
+      actions={
+        <button
+          type="button"
+          disabled={!validation.isValid}
+          onClick={() => setSavedSuccess(true)}
+          className="px-5 py-2.5 rounded-full bg-ocean text-white font-semibold shadow-sm hover:opacity-95 disabled:opacity-40 transition-all text-xs flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>Activate New Version</span>
+        </button>
+      }
+    >
+      <div className="space-y-6">
         {savedSuccess && (
-          <div className="p-4 rounded-xl bg-success/10 border border-success/30 text-success text-sm flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
             <span>New cancellation policy version activated successfully and recorded in audit log.</span>
           </div>
@@ -78,142 +74,141 @@ export default function CancellationPolicyEditorPage() {
 
         {/* Validation Errors Banner */}
         {!validation.isValid && (
-          <div className="p-4 rounded-xl bg-danger/10 border border-danger/30 text-danger text-sm space-y-1">
-            <div className="font-semibold flex items-center gap-2">
+          <div className="p-4 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs font-medium space-y-1">
+            <div className="flex items-center gap-2 font-bold">
               <AlertCircle className="w-4 h-4" />
-              <span>Policy Validation Errors:</span>
+              <span>Policy Validation Failed</span>
             </div>
-            <ul className="list-disc pl-6 text-xs space-y-1">
-              {validation.errors.map((err, i) => (
-                <li key={i}>{err}</li>
+            <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+              {validation.errors.map((err, idx) => (
+                <li key={idx}>{err}</li>
               ))}
             </ul>
           </div>
         )}
 
-        {/* Editable Tier Table */}
-        <section className="p-6 rounded-2xl bg-surface border border-muted/15 shadow-sm space-y-4">
+        {/* Tiers Configuration Table */}
+        <div className="bg-surface rounded-3xl border border-muted/15 shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-lg font-bold">Policy Tiers (Notice Days vs. Refund %)</h2>
+            <h2 className="font-serif font-bold text-lg text-ink">Active Refund Tiers</h2>
             <button
+              type="button"
               onClick={handleAddTier}
-              className="text-xs font-semibold px-3 py-1.5 rounded-full bg-pearl border border-muted/20 hover:bg-muted/10 text-ocean flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl border border-muted/20 text-xs font-semibold text-ocean hover:border-ocean flex items-center gap-1.5 transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Tier</span>
+              <span>Add Refund Tier</span>
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-muted/20 text-xs font-semibold text-muted uppercase">
-                  <th className="py-3 px-4">Min Calendar Days Notice</th>
-                  <th className="py-3 px-4">Refund Percentage (%)</th>
-                  <th className="py-3 px-4">Label</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-muted/10">
-                {tiers.map((tier, index) => (
-                  <tr key={index} className="hover:bg-pearl/30">
-                    <td className="py-3 px-4">
-                      <input
-                        type="number"
-                        min="0"
-                        value={tier.minDaysBefore}
-                        onChange={(e) => handleUpdateTier(index, "minDaysBefore", Number(e.target.value))}
-                        className="w-24 px-3 py-1.5 rounded-lg border border-muted/30 text-sm bg-surface"
-                      />
-                    </td>
-                    <td className="py-3 px-4">
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={tier.refundPercent}
-                        onChange={(e) => handleUpdateTier(index, "refundPercent", Number(e.target.value))}
-                        className="w-24 px-3 py-1.5 rounded-lg border border-muted/30 text-sm bg-surface"
-                      />
-                    </td>
-                    <td className="py-3 px-4">
-                      <input
-                        type="text"
-                        value={tier.label}
-                        onChange={(e) => handleUpdateTier(index, "label", e.target.value)}
-                        className="w-full max-w-md px-3 py-1.5 rounded-lg border border-muted/30 text-sm bg-surface"
-                      />
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      {tiers.length > 1 && (
-                        <button
-                          onClick={() => handleRemoveTier(index)}
-                          className="text-danger/70 hover:text-danger p-1 rounded-lg"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-3">
+            {tiers.map((tier, idx) => (
+              <div
+                key={idx}
+                className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-2xl bg-pearl border border-muted/15 items-center text-xs"
+              >
+                <div className="sm:col-span-3 space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-muted">Notice (Days Prior)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={tier.minDaysBefore}
+                    onChange={(e) => handleUpdateTier(idx, "minDaysBefore", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-surface border border-muted/20 text-ink text-xs font-mono"
+                  />
+                </div>
+
+                <div className="sm:col-span-3 space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-muted">Refund %</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={tier.refundPercent}
+                    onChange={(e) => handleUpdateTier(idx, "refundPercent", parseInt(e.target.value) || 0)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-surface border border-muted/20 text-ink text-xs font-mono font-bold text-ocean"
+                  />
+                </div>
+
+                <div className="sm:col-span-5 space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-muted">Customer Disclosure Label</label>
+                  <input
+                    type="text"
+                    value={tier.label}
+                    onChange={(e) => handleUpdateTier(idx, "label", e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-surface border border-muted/20 text-ink text-xs"
+                  />
+                </div>
+
+                <div className="sm:col-span-1 flex justify-end pt-4 sm:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTier(idx)}
+                    className="p-2 rounded-lg text-muted hover:text-danger hover:bg-danger/10 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        </section>
+        </div>
 
-        {/* Live Simulator & Generated Text Preview */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Live Simulator */}
-          <div className="p-6 rounded-2xl bg-surface border border-muted/15 shadow-sm space-y-4">
-            <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-              <RefreshCw className="w-4 h-4 text-ocean" />
-              <span>Live Refund Calculator</span>
-            </h3>
-
-            <div className="grid grid-cols-2 gap-4">
+        {/* Live Calculation Simulator */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
+            <h3 className="font-serif font-bold text-base text-ink">Live Refund Calculation Simulator</h3>
+            <div className="space-y-3 text-xs">
               <div>
-                <label className="text-xs text-muted block mb-1 font-medium">Days Before Start</label>
+                <label className="font-semibold text-muted block mb-1">Days Prior to Departure</label>
                 <input
                   type="number"
                   min="0"
                   value={testDaysBefore}
-                  onChange={(e) => setTestDaysBefore(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-muted/30 text-sm bg-surface"
+                  onChange={(e) => setTestDaysBefore(parseInt(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl bg-pearl border border-muted/20 text-ink text-xs font-mono"
                 />
               </div>
               <div>
-                <label className="text-xs text-muted block mb-1 font-medium">Amount Paid (USD)</label>
+                <label className="font-semibold text-muted block mb-1">Total Amount Paid (USD)</label>
                 <input
                   type="number"
-                  min="1"
+                  min="0"
                   value={testAmountPaid}
-                  onChange={(e) => setTestAmountPaid(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-muted/30 text-sm bg-surface"
+                  onChange={(e) => setTestAmountPaid(parseInt(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl bg-pearl border border-muted/20 text-ink text-xs font-mono"
                 />
               </div>
-            </div>
 
-            <div className="p-4 rounded-xl bg-pearl border border-muted/20 space-y-1">
-              <div className="text-xs text-muted">Matched Tier: {preview.matchedTier?.label || "None"}</div>
-              <div className="text-xl font-bold font-serif text-ink">
-                Refund: {preview.refundPercent}% (${preview.refundAmountUsd.toFixed(2)} USD)
+              <div className="p-4 rounded-2xl bg-pearl/60 border border-muted/15 space-y-2 mt-4">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted">Matched Tier:</span>
+                  <span className="font-mono font-bold text-ocean">{preview.matchedTier.label}</span>
+                </div>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted">Refund Percentage:</span>
+                  <span className="font-bold text-ink">{preview.refundPercent}%</span>
+                </div>
+                <div className="flex justify-between items-center text-sm font-bold border-t border-muted/15 pt-2">
+                  <span className="text-ink">Simulated Refund (USD):</span>
+                  <span className="text-success font-serif text-base">${preview.refundAmountUsd.toFixed(2)} USD</span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Generated Customer-Facing Copy */}
-          <div className="p-6 rounded-2xl bg-surface border border-muted/15 shadow-sm space-y-4">
-            <h3 className="font-serif text-lg font-bold">Generated Customer Policy Copy</h3>
+          {/* Generated Customer Legal Text */}
+          <div className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
+            <h3 className="font-serif font-bold text-base text-ink">Generated Legal Disclosure Text</h3>
             <p className="text-xs text-muted">
-              Auto-generated from database tiers (never hard-coded) shown at Checkout and in Invoices:
+              Auto-generated text rendered on customer booking invoices, policies page, and pre-checkout modal.
             </p>
-            <div className="p-4 rounded-xl bg-pearl border border-muted/20 text-xs text-ink leading-relaxed">
+            <div className="p-4 rounded-2xl bg-pearl border border-muted/15 text-xs text-muted font-mono leading-relaxed select-all">
               {customerText}
             </div>
           </div>
-        </section>
-      </main>
-    </div>
+        </div>
+      </div>
+    </DashboardShell>
   );
 }
-

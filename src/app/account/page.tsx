@@ -82,7 +82,7 @@ export default function CustomerDashboardPage() {
         </div>
 
         {/* Featured Confirmed Tour Card */}
-        <div className="rounded-3xl bg-surface border border-muted/20 shadow-sm p-6 sm:p-8 space-y-6">
+        <div id="bookings" className="rounded-3xl bg-surface border border-muted/20 shadow-sm p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-muted/15 pb-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">

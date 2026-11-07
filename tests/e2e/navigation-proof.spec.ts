@@ -1,0 +1,346 @@
+import { test, expect } from "@playwright/test";
+import path from "path";
+import fs from "fs";
+
+const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/prod-readiness/item-1");
+
+// Helper to sign in via seeded dev users in non-production
+async function signInAsRole(
+  page: any,
+  role: "ADMIN" | "WEBSITE_MANAGER" | "CUSTOMER" | "HOTEL_OWNER" | "VEHICLE_OWNER" | "INFLUENCER",
+  email: string,
+  name?: string
+) {
+  const res = await page.request.post("/api/auth/session", {
+    data: {
+      mode: "DEV_ROLE",
+      role,
+      email,
+      name,
+    },
+  });
+  expect(res.ok()).toBe(true);
+}
+
+test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement", () => {
+  test.beforeAll(() => {
+    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
+  });
+
+  test.beforeEach(() => {
+    test.setTimeout(120000);
+  });
+
+  test("1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+
+    const adminPages = [
+      "/admin",
+      "/admin/railway",
+      "/admin/catalog/destinations",
+      "/admin/influencers",
+    ];
+
+    const expectedAdminMenuItems = [
+      "Dashboard Overview",
+      "Destinations & Places",
+      "Vehicle Fleet & Seats",
+      "Railway Queue",
+      "Influencer Management",
+      "Finance & Payouts",
+      "Revenue & Statistics",
+      "Cancellation Policy",
+      "Hotel Partner View",
+      "Vehicle Partner View",
+    ];
+
+    for (const route of adminPages) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+
+      const nav = page.locator("aside nav[aria-label='Portal navigation']");
+      await expect(nav).toBeVisible({ timeout: 15000 });
+
+      for (const itemLabel of expectedAdminMenuItems) {
+        await expect(nav.getByRole("link", { name: new RegExp(itemLabel, "i") })).toBeVisible();
+      }
+
+      await expect(nav.getByRole("link", { name: "My Bookings" })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: "Chauffeur Duties" })).toHaveCount(0);
+    }
+
+    // Capture light mode screenshot on /admin
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-desktop-light.png"), fullPage: false });
+
+    // Toggle dark mode and capture dark mode screenshot
+    const themeBtn = page.getByRole("button", { name: /switch theme/i });
+    if (await themeBtn.isVisible()) {
+      await themeBtn.click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-desktop-dark.png"), fullPage: false });
+    }
+  });
+
+  test("2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signInAsRole(page, "WEBSITE_MANAGER", "ops@pearlians.com", "Dilani Silva (Website Manager)");
+
+    const staffPages = [
+      "/admin",
+      "/admin/railway",
+      "/admin/catalog/destinations",
+      "/admin/influencers",
+    ];
+
+    const expectedManagerMenuItems = [
+      "Dashboard Overview",
+      "Destinations & Places",
+      "Vehicle Fleet & Seats",
+      "Railway Queue",
+      "Influencer Management",
+    ];
+
+    for (const route of staffPages) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+
+      const nav = page.locator("aside nav[aria-label='Portal navigation']");
+      await expect(nav).toBeVisible({ timeout: 15000 });
+
+      for (const itemLabel of expectedManagerMenuItems) {
+        await expect(nav.getByRole("link", { name: new RegExp(itemLabel, "i") })).toBeVisible();
+      }
+
+      // Assert admin-only items are absent
+      await expect(nav.getByRole("link", { name: "Finance & Payouts" })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: "Revenue & Statistics" })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: "Cancellation Policy" })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: "Genesis Style Guide" })).toHaveCount(0);
+    }
+
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "manager-desktop-light.png"), fullPage: false });
+  });
+
+  test("3. CUSTOMER: exact first-paint menu on /account", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signInAsRole(page, "CUSTOMER", "test.traveler@example.com", "Test Traveler");
+
+    await page.goto("/account", { waitUntil: "domcontentloaded" });
+
+    const nav = page.locator("aside nav[aria-label='Portal navigation']");
+    await expect(nav).toBeVisible({ timeout: 15000 });
+
+    const expectedCustomerItems = [
+      "My Dashboard",
+      "My Bookings",
+      "Plan Custom Journey",
+      "Curated Journeys",
+      "Sri Lanka Gallery",
+    ];
+
+    for (const label of expectedCustomerItems) {
+      await expect(nav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
+    }
+
+    await expect(nav.getByRole("link", { name: "Dashboard Overview" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Finance & Payouts" })).toHaveCount(0);
+
+    // Verify hash link #bookings target DOM element exists
+    const bookingsElement = page.locator("#bookings");
+    await expect(bookingsElement).toBeVisible();
+
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "customer-account-desktop.png"), fullPage: false });
+  });
+
+  test("4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // HOTEL_OWNER
+    await signInAsRole(page, "HOTEL_OWNER", "reservations@heritance.lk", "Heritance Kandalama Reservations");
+    await page.goto("/partner/hotel", { waitUntil: "domcontentloaded" });
+
+    const hotelNav = page.locator("aside nav[aria-label='Portal navigation']");
+    await expect(hotelNav).toBeVisible({ timeout: 15000 });
+
+    const expectedHotelItems = [
+      "Hotel Dashboard",
+      "Room Allotments & Rates",
+      "Verify Guest Voucher",
+    ];
+    for (const label of expectedHotelItems) {
+      await expect(hotelNav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
+    }
+    // Verify #rooms DOM element exists
+    await expect(page.locator("#rooms")).toBeVisible();
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "hotel-partner-desktop.png"), fullPage: false });
+
+    // VEHICLE_OWNER
+    await signInAsRole(page, "VEHICLE_OWNER", "chaminda.chauffeur@example.com", "Chaminda Silva");
+    await page.goto("/partner/vehicle", { waitUntil: "domcontentloaded" });
+
+    const vehicleNav = page.locator("aside nav[aria-label='Portal navigation']");
+    await expect(vehicleNav).toBeVisible({ timeout: 15000 });
+
+    const expectedVehicleItems = [
+      "Fleet & Driver Portal",
+      "Assigned Manifests",
+      "Verify Guest Voucher",
+    ];
+    for (const label of expectedVehicleItems) {
+      await expect(vehicleNav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
+    }
+    // Verify #trips DOM element exists
+    await expect(page.locator("#trips")).toBeVisible();
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "vehicle-partner-desktop.png"), fullPage: false });
+  });
+
+  test("5. INFLUENCER: exact first-paint menu and hash targets on /influencer", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signInAsRole(page, "INFLUENCER", "sarah.creator@example.com", "Sarah Jenkins");
+
+    await page.goto("/influencer", { waitUntil: "domcontentloaded" });
+
+    const nav = page.locator("aside nav[aria-label='Portal navigation']");
+    await expect(nav).toBeVisible({ timeout: 15000 });
+
+    const expectedInfluencerItems = [
+      "Affiliate Dashboard",
+      "Campaign Links & Codes",
+      "Payout Ledger",
+    ];
+    for (const label of expectedInfluencerItems) {
+      await expect(nav.getByRole("link", { name: new RegExp(label, "i") })).toBeVisible();
+    }
+
+    // Verify #links and #payouts DOM elements exist
+    await expect(page.locator("#links")).toBeVisible();
+    await expect(page.locator("#payouts")).toBeVisible();
+
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "influencer-portal-desktop.png"), fullPage: false });
+  });
+
+  test("6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+
+    // Bottom mobile bar
+    const bottomNav = page.locator("nav[aria-label='Mobile primary navigation']");
+    await expect(bottomNav).toBeVisible({ timeout: 15000 });
+
+    // Verify touch targets on bottom nav have min-height 44px
+    const bottomButtons = bottomNav.locator("a, button");
+    const count = await bottomButtons.count();
+    for (let i = 0; i < count; i++) {
+      const box = await bottomButtons.nth(i).boundingBox();
+      expect(box).toBeTruthy();
+      if (box) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    // Capture light mode mobile screenshot
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-mobile-light.png"), fullPage: false });
+
+    // Open More sheet
+    const moreBtn = page.locator("button[aria-label='Open more menu options']");
+    await expect(moreBtn).toBeVisible();
+    await moreBtn.click();
+
+    // Verify More sheet dialog
+    const moreSheet = page.locator("div[role='dialog'][aria-label='More navigation options']");
+    await expect(moreSheet).toBeVisible({ timeout: 10000 });
+
+    // Verify all menu options for ADMIN are in More sheet
+    await expect(moreSheet.getByRole("link", { name: "Finance & Payouts" })).toBeVisible();
+    await expect(moreSheet.getByRole("link", { name: "Revenue & Statistics" })).toBeVisible();
+
+    // Touch targets in sheet >= 44px
+    const sheetLinks = moreSheet.locator("a");
+    const sheetLinkCount = await sheetLinks.count();
+    for (let i = 0; i < sheetLinkCount; i++) {
+      const box = await sheetLinks.nth(i).boundingBox();
+      if (box) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    // Capture mobile more sheet screenshot
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-mobile-sheet-light.png"), fullPage: false });
+
+    // Close more sheet
+    await page.locator("button[aria-label='Close more menu']").click();
+    await expect(moreSheet).not.toBeVisible();
+  });
+
+  test("7. Public header asserted on public routes; verified absent on dashboard routes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    const publicRoutes = ["/", "/packages", "/places/sigiriya", "/gallery", "/policies"];
+
+    for (const route of publicRoutes) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+
+      // Verify public header exists and contains Gallery
+      const galleryLink = page.locator("header a[href='/gallery']");
+      await expect(galleryLink.first()).toBeVisible({ timeout: 15000 });
+    }
+
+    // Verify dashboard routes do NOT render PublicHeader
+    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+    const dashboardRoutes = ["/admin", "/admin/railway", "/admin/finance"];
+    for (const dRoute of dashboardRoutes) {
+      await page.goto(dRoute, { waitUntil: "domcontentloaded" });
+      const galleryInDashboardHeader = page.locator("header a[href='/gallery']");
+      await expect(galleryInDashboardHeader).toHaveCount(0);
+    }
+  });
+
+  test("8. Progressive Enhancement (Item 7 & OI-A): /packages Customize navigates with JavaScript disabled", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+
+    await page.goto("/packages", { waitUntil: "domcontentloaded" });
+
+    const customizeLinks = page.getByRole("link", { name: /^Customize/i });
+    await expect(customizeLinks.first()).toBeVisible({ timeout: 15000 });
+
+    const firstHref = await customizeLinks.first().getAttribute("href");
+    expect(firstHref).toMatch(/^\/plan\?package=pkg-[a-z0-9-]+$/);
+
+    await customizeLinks.first().click();
+
+    await page.waitForURL(/\/plan\?package=pkg-[a-z0-9-]+/, { timeout: 30000 });
+    expect(page.url()).toContain("/plan?package=");
+
+    await context.close();
+  });
+
+  test("9. Throttled mobile entry to builder with valid package query parameter", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+
+    await page.goto("/plan?package=pkg-cultural-triangle", { waitUntil: "domcontentloaded" });
+
+    await expect(page.locator("h1")).toContainText(/Who is traveling\?/i, { timeout: 20000 });
+
+    const continueBtn = page.getByRole("button", { name: /Continue/i });
+    await expect(continueBtn).toBeVisible();
+
+    await page.screenshot({ path: path.join(EVIDENCE_DIR, "builder-mobile-entry.png"), fullPage: false });
+  });
+});

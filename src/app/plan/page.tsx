@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { CURATED_PACKAGES } from "@/lib/packages/data";
+import { parsePlanQueryParams } from "@/lib/packages/params";
 import Link from "next/link";
 import { useBuilderStore } from "@/lib/builder/store";
 import { sortStopsAscending, propagateTourDates, DestinationStop } from "@/lib/route-engine";
@@ -53,18 +54,16 @@ export default function JourneyPlanBuilderPage() {
   useEffect(() => {
     setIsHydrated(true);
     if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const pkgId = params.get("package");
-      if (pkgId) {
-        const pkg = CURATED_PACKAGES.find((p) => p.id === pkgId);
+      const parsed = parsePlanQueryParams(new URLSearchParams(window.location.search));
+      if (parsed.package) {
+        const pkg = CURATED_PACKAGES.find((p) => p.id === parsed.package);
         if (pkg && store.stops.length === 0) {
           store.resetBuilder();
           pkg.destinations.forEach((d) => store.addStop(d));
         }
       }
-      const addDestId = params.get("addDestination");
-      if (addDestId) {
-        const dest = SAMPLE_DESTINATIONS.find((d) => d.id === addDestId);
+      if (parsed.addDestination) {
+        const dest = SAMPLE_DESTINATIONS.find((d) => d.id === parsed.addDestination);
         if (dest && !store.stops.some((s) => s.destination.id === dest.id)) {
           store.addStop(dest);
         }

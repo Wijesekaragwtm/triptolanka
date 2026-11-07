@@ -1,0 +1,30 @@
+import React from "react";
+import { redirect } from "next/navigation";
+import { getServerSession } from "@/lib/auth/server-session";
+import { SessionProvider } from "@/components/auth/SessionProvider";
+
+export const metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+export default async function InfluencerLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await getServerSession();
+
+  if (!session) {
+    redirect("/auth/sign-in");
+  }
+
+  // Influencer portal gate (RBAC-09, Item 6)
+  if (session.role !== "INFLUENCER" && session.role !== "ADMIN") {
+    redirect("/auth/sign-in");
+  }
+
+  return <SessionProvider session={session}>{children}</SessionProvider>;
+}

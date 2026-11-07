@@ -42,7 +42,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
           <ThemeToggle />
         </div>
 
-        <nav aria-label="Admin navigation" className="space-y-1">
+        <nav aria-label="Portal navigation" className="space-y-1">
           {navItems.map((item) => {
             const isActive = activeTab === item.label;
             return (

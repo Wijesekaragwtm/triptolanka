@@ -65,7 +65,8 @@ export function isRouteAllowed(role: UserRole, path: string): boolean {
     normPath.startsWith("/admin/finance") ||
     normPath.startsWith("/admin/statistics") ||
     normPath.startsWith("/admin/users") ||
-    normPath.startsWith("/admin/settings")
+    normPath.startsWith("/admin/settings") ||
+    normPath.startsWith("/admin/alerts")
   ) {
     return role === "ADMIN";
   }
@@ -147,13 +148,6 @@ export function isAdminOrMoneyRoute(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // Immediate permanent redirect for /builder dead links -> /plan (PR-G1, OI-A)
-  if (pathname === "/builder" || pathname.startsWith("/builder/")) {
-    const targetUrl = request.nextUrl.clone();
-    targetUrl.pathname = "/plan";
-    return applySecurityHeaders(NextResponse.redirect(targetUrl, 308));
-  }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 

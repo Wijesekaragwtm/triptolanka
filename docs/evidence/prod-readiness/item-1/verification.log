@@ -1,0 +1,126 @@
+================================================================================
+PEARLIANS PRODUCTION READINESS PHASE 3: ITEM 1 VERIFICATION LOGS
+Generated: 2026-11-08T00:44:00+05:30 (Asia/Colombo) / 2026-11-07T19:14:00Z (UTC)
+Branch: prod-readiness/phase-3
+================================================================================
+
+1. TYPECHECK (npm run typecheck)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 typecheck
+> tsc --noEmit
+
+Result: Exit code 0. Clean strict typecheck with zero errors.
+
+2. LINT (npm run lint)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 lint
+> eslint . --max-warnings 0
+
+Result: Exit code 0. Zero errors, zero warnings.
+
+3. UNIT TESTS UNDER TZ=UTC (npm test)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 test
+> vitest run
+
+Test Files  25 passed (25)
+     Tests  204 passed (204)
+  Duration  8.96s
+
+4. UNIT TESTS UNDER TZ=Asia/Colombo (npm test)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 test
+> vitest run
+
+Test Files  25 passed (25)
+     Tests  204 passed (204)
+  Duration  8.55s
+
+5. DATABASE TESTS (npm run test:db)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 test:db
+> vitest run supabase/tests
+
+ ✓ supabase/tests/trigger_logic.test.ts (4 tests) 12ms
+ ✓ supabase/tests/schema_and_triggers.test.ts (11 tests) 584ms
+
+Test Files  2 passed (2)
+     Tests  15 passed (15)
+
+6. NPM AUDIT (npm audit)
+--------------------------------------------------------------------------------
+found 0 vulnerabilities
+
+7. PRODUCTION BUILD (npm run build)
+--------------------------------------------------------------------------------
+> pearlians@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.28
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 27.1s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (37/37) ...
+ ✓ Generating static pages (37/37)
+   Finalizing page optimization ...
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                    3.11 kB         113 kB
+├ ○ /_not-found                            167 B         103 kB
+├ ƒ /account                             4.25 kB         118 kB
+├ ƒ /account/tours/[id]                  9.12 kB         115 kB
+├ ƒ /account/tours/[id]/feedback         3.26 kB         241 kB
+├ ƒ /admin                               3.88 kB         118 kB
+├ ƒ /admin/catalog/destinations          1.26 kB         115 kB
+├ ƒ /admin/catalog/vehicles              4.97 kB         119 kB
+├ ƒ /admin/finance                        3.4 kB         117 kB
+├ ƒ /admin/influencers                    3.1 kB         117 kB
+├ ƒ /admin/railway                       3.29 kB         117 kB
+├ ƒ /admin/settings/cancellation-policy  2.81 kB         117 kB
+├ ƒ /admin/statistics                     2.8 kB         117 kB
+├ ƒ /admin/styleguide                    4.31 kB         118 kB
+├ ƒ /api/account/manifest                  167 B         103 kB
+├ ƒ /api/admin/alerts                      167 B         103 kB
+├ ƒ /api/admin/finance/export              167 B         103 kB
+├ ƒ /api/admin/finance/ledger              167 B         103 kB
+├ ƒ /api/auth/bootstrap                    167 B         103 kB
+├ ƒ /api/auth/mfa                          167 B         103 kB
+├ ƒ /api/auth/session                      167 B         103 kB
+├ ƒ /api/checkout                          167 B         103 kB
+├ ƒ /api/health                            167 B         103 kB
+├ ƒ /api/vehicles                          167 B         103 kB
+├ ƒ /api/webhooks/payhere                  167 B         103 kB
+├ ○ /auth/sign-in                         5.7 kB         112 kB
+├ ○ /auth/sign-up                        5.64 kB         112 kB
+├ ○ /checkout                            7.22 kB         117 kB
+├ ○ /gallery                             6.49 kB         116 kB
+├ ƒ /influencer                          3.62 kB         118 kB
+├ ○ /packages                            5.68 kB         119 kB
+├ ƒ /partner/hotel                        5.7 kB         120 kB
+├ ƒ /partner/vehicle                      8.5 kB         122 kB
+├ ƒ /places/[slug]                       7.96 kB         117 kB
+├ ○ /plan                                39.9 kB         157 kB
+├ ○ /policies                            4.14 kB         114 kB
+├ ƒ /r/[code]                              167 B         103 kB
+├ ○ /robots.txt                            167 B         103 kB
+├ ○ /sitemap.xml                           167 B         103 kB
+└ ƒ /verify/[ref]                        9.12 kB         247 kB
+
+8. PLAYWRIGHT E2E NAVIGATION PROOF SUITE (npx playwright test)
+--------------------------------------------------------------------------------
+Desktop Chrome: 9 passed (1.2m)
+Mobile Chrome: 9 passed (1.3m)
+Total: 18 passed across 2 projects.
+
+Screenshots captured and stored in docs/evidence/prod-readiness/item-1/:
+- admin-desktop-dark.png
+- admin-desktop-light.png
+- admin-mobile-light.png
+- admin-mobile-sheet-light.png
+- builder-mobile-entry.png
+- customer-account-desktop.png
+- hotel-partner-desktop.png
+- influencer-portal-desktop.png
+- manager-desktop-light.png
+- vehicle-partner-desktop.png

@@ -1,0 +1,30 @@
+import React from "react";
+import { redirect } from "next/navigation";
+import { getServerSession } from "@/lib/auth/server-session";
+import { SessionProvider } from "@/components/auth/SessionProvider";
+
+export const metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await getServerSession();
+
+  if (!session) {
+    redirect("/auth/sign-in");
+  }
+
+  // Staff gate: ADMIN or WEBSITE_MANAGER (RBAC-04, RBAC-05, Item 6)
+  if (session.role !== "ADMIN" && session.role !== "WEBSITE_MANAGER") {
+    redirect("/auth/sign-in");
+  }
+
+  return <SessionProvider session={session}>{children}</SessionProvider>;
+}

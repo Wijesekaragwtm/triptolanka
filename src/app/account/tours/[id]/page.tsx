@@ -18,7 +18,7 @@ import {
   ArrowRight,
   Star,
 } from "lucide-react";
-import { PublicHeader } from "@/components/layout/PublicHeader";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StatusChip } from "@/components/ui/StatusChip";
 
 interface ManifestPassenger {
@@ -115,7 +115,26 @@ export default function CustomerTourDetailPage() {
 
   return (
     <div className="min-h-screen bg-pearl text-ink flex flex-col justify-between transition-colors">
-      <PublicHeader />
+      {/* Customer Dashboard Portal Header */}
+      <header className="border-b border-muted/20 bg-surface/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link href="/account" className="flex items-center gap-2 font-serif text-lg font-bold text-ink">
+            <span className="w-7 h-7 rounded-full bg-ocean/10 text-ocean flex items-center justify-center text-xs font-mono font-bold">
+              P
+            </span>
+            <span>Pearlians Account</span>
+          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/account"
+              className="text-xs font-semibold text-muted hover:text-ocean transition-colors"
+            >
+              ← Back to My Account
+            </Link>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
 
       <main className="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-6 flex-1">
         {/* Navigation Breadcrumb */}

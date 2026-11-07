@@ -64,6 +64,11 @@ const nextConfig = {
         destination: "/plan",
         permanent: true,
       },
+      {
+        source: "/builder/:path*",
+        destination: "/plan",
+        permanent: true,
+      },
     ];
   },
 };

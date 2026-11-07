@@ -70,6 +70,19 @@ export default function VehiclePartnerPortal() {
   const [assignments, setAssignments] = useState<VehiclePartnerAssignment[]>(INITIAL_ASSIGNMENTS);
   const [breakdownAlert, setBreakdownAlert] = useState<string | null>(null);
 
+  // Sync hash links with active tab (PR-G1, Item 5)
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (window.location.hash === "#trips" || window.location.hash === "#duties") {
+        setActiveTab("duties");
+      } else if (window.location.hash === "#fleet") {
+        setActiveTab("fleet");
+      } else if (window.location.hash === "#routes") {
+        setActiveTab("routes");
+      }
+    }
+  }, []);
+
   // Home base and route pricing state (OSC-3, Q15)
   const [homeBaseTown, setHomeBaseTown] = useState("Katunayake (BIA Base)");
   const [serviceRadiusKm, setServiceRadiusKm] = useState(60);
@@ -270,6 +283,7 @@ export default function VehiclePartnerPortal() {
         {/* Navigation Tabs */}
         <div className="flex border-b border-muted/20 text-sm font-semibold gap-6">
           <button
+            id="trips"
             type="button"
             onClick={() => setActiveTab("duties")}
             className={`pb-3 border-b-2 transition-all ${
