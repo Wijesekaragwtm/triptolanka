@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/server-session";
+import { getDefaultRedirectForRole } from "@/lib/auth/session";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 
 export const metadata = {
@@ -21,9 +22,9 @@ export default async function InfluencerLayout({
     redirect("/auth/sign-in");
   }
 
-  // Influencer portal gate (RBAC-09, Item 6)
+  // Influencer portal gate (RBAC-09, Item 4)
   if (session.role !== "INFLUENCER" && session.role !== "ADMIN") {
-    redirect("/auth/sign-in");
+    redirect(getDefaultRedirectForRole(session.role));
   }
 
   return <SessionProvider session={session}>{children}</SessionProvider>;

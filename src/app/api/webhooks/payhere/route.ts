@@ -270,7 +270,7 @@ export async function POST(request: NextRequest) {
     try {
       if (booking) {
         await sendBookingConfirmationEmail({
-          to: "traveler@pearlians.com",
+          to: "test.traveler@example.com",
           customerName: "Verified Traveler",
           bookingRef: payload.order_id,
           startDate: booking.startDate || "2026-12-01",

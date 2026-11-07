@@ -29,6 +29,9 @@ export class ConsoleMockEmailAdapter implements EmailAdapter {
   public sentMessages: EmailMessage[] = [];
 
   async send(message: EmailMessage): Promise<{ id: string; status: "MOCKED" }> {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("FATAL SECURITY VIOLATION: Mock email adapter cannot execute in production.");
+    }
     this.sentMessages.push(message);
     return {
       id: `mock-email-${Date.now()}`,
@@ -137,7 +140,7 @@ export async function sendAdminMismatchAlertEmail(params: {
   const safeReason = escapeHtml(params.reason);
   const safeDetails = escapeHtml(params.details);
 
-  const adminEmail = process.env.ADMIN_ALERT_EMAIL || process.env.ADMIN_BOOTSTRAP_EMAIL || "ops@pearlians.com";
+  const adminEmail = process.env.ADMIN_ALERT_EMAIL || process.env.ADMIN_BOOTSTRAP_EMAIL || "ops@example.com";
   const subject = `[URGENT SECURITY ALERT] Payment Mismatch Detected: ${safeOrderId}`;
   const html = `
     <div style="font-family: sans-serif; color: #0F2329; max-width: 600px; margin: 0 auto; border: 1px solid #E11D48; border-radius: 8px; padding: 20px;">

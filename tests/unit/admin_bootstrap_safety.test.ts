@@ -22,7 +22,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   beforeEach(() => {
     process.env.DEV_TEST_PASSWORD = TEST_DEV_PASSWORD;
     process.env.DEV_TEST_OTP_CODE = "123456";
-    process.env.ADMIN_BOOTSTRAP_EMAIL = "owner.bootstrap@pearlians.com";
+    process.env.ADMIN_BOOTSTRAP_EMAIL = "owner.bootstrap@example.com";
     process.env.ADMIN_BOOTSTRAP_PHONE = "+94771234567";
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,9 +31,9 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
     resetRateLimitsForTesting();
     resetSeededUsersForTesting();
 
-    delete DEV_SEEDED_USERS["owner.bootstrap@pearlians.com"];
+    delete DEV_SEEDED_USERS["owner.bootstrap@example.com"];
     const testRecoveryHash = crypto.createHash("sha256").update("RECO-1234").digest("hex");
-    DEV_SEEDED_USERS["admin@pearlians.com"].recoveryCodesHash = [testRecoveryHash];
+    DEV_SEEDED_USERS["admin@example.com"].recoveryCodesHash = [testRecoveryHash];
   });
 
   afterEach(() => {
@@ -54,7 +54,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 2. Wrong phone rejection
   it("rejects bootstrap attempt when phone does not match ADMIN_BOOTSTRAP_PHONE", async () => {
     const res = await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94779999999",
       otpCode: "123456",
     });
@@ -65,7 +65,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 3. Unverified identity rejection
   it("rejects bootstrap attempt when OTP / identity is unverified", async () => {
     const res = await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94771234567",
       otpCode: "000000",
     });
@@ -76,7 +76,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 4. Forged role in request body is strictly ignored
   it("strictly forces role to ADMIN and ignores forged client-supplied role", async () => {
     const res = await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94771234567",
       otpCode: "123456",
       role: "CUSTOMER",
@@ -88,7 +88,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 5. Successful bootstrap creates exactly one admin and disables future calls
   it("creates admin and permanently disables bootstrap on subsequent call", async () => {
     const firstCall = await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94771234567",
       otpCode: "123456",
     });
@@ -96,7 +96,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
     expect(firstCall.adminUser?.role).toBe("ADMIN");
 
     const secondCall = await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94771234567",
       otpCode: "123456",
     });
@@ -110,10 +110,10 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 6. Concurrency protection: concurrent calls create at most one admin
   it("creates at most one admin when multiple concurrent requests race", async () => {
     const attempts = [
-      claimAdminBootstrap({ email: "owner.bootstrap@pearlians.com", phone: "+94771234567", otpCode: "123456" }),
-      claimAdminBootstrap({ email: "owner.bootstrap@pearlians.com", phone: "+94771234567", otpCode: "123456" }),
-      claimAdminBootstrap({ email: "owner.bootstrap@pearlians.com", phone: "+94771234567", otpCode: "123456" }),
-      claimAdminBootstrap({ email: "owner.bootstrap@pearlians.com", phone: "+94771234567", otpCode: "123456" }),
+      claimAdminBootstrap({ email: "owner.bootstrap@example.com", phone: "+94771234567", otpCode: "123456" }),
+      claimAdminBootstrap({ email: "owner.bootstrap@example.com", phone: "+94771234567", otpCode: "123456" }),
+      claimAdminBootstrap({ email: "owner.bootstrap@example.com", phone: "+94771234567", otpCode: "123456" }),
+      claimAdminBootstrap({ email: "owner.bootstrap@example.com", phone: "+94771234567", otpCode: "123456" }),
     ];
 
     const results = await Promise.all(attempts);
@@ -130,7 +130,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "123456",
         password: TEST_DEV_PASSWORD,
@@ -143,7 +143,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
 
     const sessionCookie = bootRes.cookies.get(SESSION_COOKIE_NAME)?.value;
     const mfaSetupReq = new NextRequest(
-      "http://localhost:3000/api/auth/mfa?email=owner.bootstrap@pearlians.com",
+      "http://localhost:3000/api/auth/mfa?email=owner.bootstrap@example.com",
       {
         method: "GET",
         headers: {
@@ -163,7 +163,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         secret: setupData.secret,
         code: validFirstCode,
         recoveryCodeHashes: setupData.recoveryCodeHashes,
@@ -179,7 +179,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         password: TEST_DEV_PASSWORD,
         mfaCode: validFirstCode,
       }),
@@ -193,7 +193,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
   // 8. Staff member without MFA enrolled gets enrollment prompt instead of lockout
   it("prompts un-enrolled staff to enroll MFA rather than locking them out", async () => {
     await claimAdminBootstrap({
-      email: "owner.bootstrap@pearlians.com",
+      email: "owner.bootstrap@example.com",
       phone: "+94771234567",
       otpCode: "123456",
     });
@@ -203,7 +203,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         password: TEST_DEV_PASSWORD,
       }),
     });
@@ -223,7 +223,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         password: TEST_DEV_PASSWORD,
         recoveryCode: "RECO-1234",
       }),
@@ -239,7 +239,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         password: TEST_DEV_PASSWORD,
         recoveryCode: "RECO-1234",
       }),
@@ -258,7 +258,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
     const { signSessionToken, SESSION_COOKIE_NAME } = await import("@/lib/auth/session");
     const token = await signSessionToken({
       userId: "usr-admin-001",
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       name: "Nalin Perera",
       role: "ADMIN",
       status: "ACTIVE",
@@ -278,7 +278,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "123456",
         password: "Short1!",
@@ -293,7 +293,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "123456",
         password: "password12345",
@@ -309,7 +309,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "123456",
         password: "CeylonEmerald2026!#",
@@ -357,7 +357,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
 
     try {
       await sendBootstrapOtp({
-        destination: "owner.bootstrap@pearlians.com",
+        destination: "owner.bootstrap@example.com",
         channel: "EMAIL",
         clientIp: "198.51.100.1",
       });
@@ -366,7 +366,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: "owner.bootstrap@pearlians.com",
+          email: "owner.bootstrap@example.com",
           phone: "+94771234567",
           otpCode: secretOtp,
           password: secretPassword,
@@ -379,7 +379,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       const authAdminCall = capturedCalls.find((c) => c.url.includes("/auth/v1/admin/users") && c.method === "POST");
       expect(authAdminCall).toBeDefined();
       expect(authAdminCall?.body.password).toBe(secretPassword);
-      expect(authAdminCall?.body.email).toBe("owner.bootstrap@pearlians.com");
+      expect(authAdminCall?.body.email).toBe("owner.bootstrap@example.com");
       expect(authAdminCall?.body.user_metadata).not.toHaveProperty("role");
 
       // 2. Verify claim_admin_bootstrap_tx RPC payload has NO p_password_hash or password field
@@ -474,7 +474,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
     try {
       // Attempt 1: RPC fails with INVALID_EMAIL_OTP_CODE -> orphan Auth user is immediately deleted
       const failedAttempt = await claimAdminBootstrap({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "000000",
         password: "StrongAdminPassword_2026!#",
@@ -487,7 +487,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       // Attempt 2: Retry with valid OTP after orphan cleanup -> succeeds cleanly!
       rpcShouldFailWith = "";
       const retryAttempt = await claimAdminBootstrap({
-        email: "owner.bootstrap@pearlians.com",
+        email: "owner.bootstrap@example.com",
         phone: "+94771234567",
         otpCode: "849201",
         password: "StrongAdminPassword_2026!#",
@@ -557,7 +557,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
           "x-nf-client-connection-ip": "198.51.100.42",
         },
         body: JSON.stringify({
-          email: "owner.bootstrap@pearlians.com",
+          email: "owner.bootstrap@example.com",
           phone: "+94771234567",
           otpCode: "849201",
           // phoneOtpCode intentionally omitted: email verification alone

@@ -14,14 +14,14 @@ const ROLES = {
   GUEST: null,
   ADMIN: signToken({
     userId: "usr-admin-001",
-    email: "admin@pearlians.com",
+    email: "admin@example.com",
     name: "Nalin Perera (Admin)",
     role: "ADMIN",
     status: "ACTIVE",
   }),
   WEBSITE_MANAGER: signToken({
     userId: "usr-manager-001",
-    email: "ops@pearlians.com",
+    email: "ops@example.com",
     name: "Dilani Silva (Website Manager)",
     role: "WEBSITE_MANAGER",
     status: "ACTIVE",
@@ -35,7 +35,7 @@ const ROLES = {
   }),
   HOTEL_OWNER: signToken({
     userId: "usr-hotel-001",
-    email: "reservations@heritance.lk",
+    email: "hotel.partner@example.com",
     name: "Heritance Kandalama Manager",
     role: "HOTEL_OWNER",
     status: "ACTIVE",

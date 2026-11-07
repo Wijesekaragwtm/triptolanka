@@ -248,7 +248,15 @@ describe("Item 5: Hash Links Point to Proven Existing DOM IDs", () => {
     hashLinks.forEach((link) => {
       const fullPath = path.resolve(process.cwd(), link.targetFile);
       expect(fs.existsSync(fullPath)).toBe(true);
-      const content = fs.readFileSync(fullPath, "utf8");
+      let content = fs.readFileSync(fullPath, "utf8");
+      // If page wraps a view component, inspect view file as well
+      const viewMatch = content.match(/from\s+["']\.\/([A-Za-z0-9_]+)["']/);
+      if (viewMatch) {
+        const viewFile = path.resolve(path.dirname(fullPath), `${viewMatch[1]}.tsx`);
+        if (fs.existsSync(viewFile)) {
+          content += "\n" + fs.readFileSync(viewFile, "utf8");
+        }
+      }
       const hasId =
         content.includes(`id="${link.expectedId}"`) ||
         content.includes(`id='${link.expectedId}'`);

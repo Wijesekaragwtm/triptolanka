@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/server-session";
+import { getDefaultRedirectForRole } from "@/lib/auth/session";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 
 export const metadata = {
@@ -21,13 +22,13 @@ export default async function AccountLayout({
     redirect("/auth/sign-in");
   }
 
-  // Customer or staff (RBAC-01..03, Item 6)
+  // Customer or staff (RBAC-01..03, Item 4)
   if (
     session.role !== "CUSTOMER" &&
     session.role !== "ADMIN" &&
     session.role !== "WEBSITE_MANAGER"
   ) {
-    redirect("/auth/sign-in");
+    redirect(getDefaultRedirectForRole(session.role));
   }
 
   return <SessionProvider session={session}>{children}</SessionProvider>;

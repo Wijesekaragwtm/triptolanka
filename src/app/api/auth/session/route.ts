@@ -39,19 +39,19 @@ const ROLE_DEFAULTS: Record<
 > = {
   ADMIN: {
     userId: "usr-admin-001",
-    email: "admin@pearlians.com",
+    email: "admin@example.com",
     name: "Nalin Perera (Admin)",
     status: "ACTIVE",
   },
   WEBSITE_MANAGER: {
     userId: "usr-manager-001",
-    email: "ops@pearlians.com",
+    email: "ops@example.com",
     name: "Dilani Silva (Website Manager)",
     status: "ACTIVE",
   },
   HOTEL_OWNER: {
     userId: "usr-hotel-001",
-    email: "reservations@heritance.lk",
+    email: "hotel.partner@example.com",
     name: "Heritance Kandalama Partner",
     linkedHotelId: "hotel-sigiriya-001",
     status: "ACTIVE",
@@ -72,7 +72,7 @@ const ROLE_DEFAULTS: Record<
   },
   CUSTOMER: {
     userId: "usr-customer-001",
-    email: "traveler@pearlians.com",
+    email: "test.traveler@example.com",
     name: "Verified Traveler",
     status: "ACTIVE",
   },
@@ -80,19 +80,19 @@ const ROLE_DEFAULTS: Record<
 
 const DEV_TEST_USERS = [
   {
-    email: "admin@pearlians.com",
+    email: "admin@example.com",
     name: "Nalin Perera",
     role: "ADMIN" as UserRole,
     mfaEnabled: true,
   },
   {
-    email: "ops@pearlians.com",
+    email: "ops@example.com",
     name: "Dilani Silva",
     role: "WEBSITE_MANAGER" as UserRole,
     mfaEnabled: true,
   },
   {
-    email: "reservations@heritance.lk",
+    email: "hotel.partner@example.com",
     name: "Heritance Kandalama Partner",
     role: "HOTEL_OWNER" as UserRole,
     linkedHotelId: "hotel-sigiriya-001",
@@ -276,6 +276,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (data.mode === "MAGIC_LINK") {
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "NOT_FOUND", message: "Dev MAGIC_LINK mode is disabled in production." },
+        { status: 404 }
+      );
+    }
     const isHttps =
       request.nextUrl.protocol === "https:" ||
       request.headers.get("x-forwarded-proto") === "https";

@@ -72,7 +72,7 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
   it("signs and verifies HMAC session tokens and rejects tampered tokens", async () => {
     const token = await signSessionToken({
       userId: "usr-1",
-      email: "guest@pearlians.com",
+      email: "guest@example.com",
       name: "Guest",
       role: "CUSTOMER",
       status: "ACTIVE",
@@ -101,7 +101,7 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
   it("enforces role boundaries in middleware (CUSTOMER blocked from /admin, WEBSITE_MANAGER blocked from /admin/finance)", async () => {
     const customerToken = await signSessionToken({
       userId: "usr-cust",
-      email: "c@pearlians.com",
+      email: "c@example.com",
       name: "Customer",
       role: "CUSTOMER",
       status: "ACTIVE",
@@ -190,7 +190,7 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
     const uncachedToken = await signSessionToken({
       userId: "usr-customer-uncached-503",
-      email: "uncached@pearlians.com",
+      email: "uncached@example.com",
       name: "Uncached Traveler",
       role: "CUSTOMER",
       status: "ACTIVE",
@@ -410,13 +410,12 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
   });
 
   it("encrypts passport PII and signs QR voucher on the server via /api/account/manifest (SEC-03, Fix 2)", async () => {
-    const getReq = new NextRequest(
+    // Unauthenticated GET -> 401
+    const unauthGetReq = new NextRequest(
       "http://localhost:3000/api/account/manifest?bookingRef=PL-2026-8812"
     );
-    const getRes = await manifestGet(getReq);
-    expect(getRes.status).toBe(200);
-    const getJson = await getRes.json();
-    expect(getJson.signature).toHaveLength(64);
+    const unauthGetRes = await manifestGet(unauthGetReq);
+    expect(unauthGetRes.status).toBe(401);
 
     // Unauthenticated POST -> 401
     const unauthPost = await manifestPost(
@@ -430,7 +429,7 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
 
     const manifestToken = await signSessionToken({
       userId: "usr-customer-001",
-      email: "c@pearlians.com",
+      email: "test.traveler@example.com",
       name: "Marcus Vance",
       role: "CUSTOMER",
       status: "ACTIVE",
@@ -599,7 +598,7 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     // 4. Authenticated mutation route (POST /api/vehicles) under the same DB outage -> fails closed with 503!
     const adminToken = await signSessionToken({
       userId: "usr-admin-outage-503",
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       name: "Admin",
       role: "ADMIN",
       status: "ACTIVE",

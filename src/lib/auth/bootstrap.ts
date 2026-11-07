@@ -77,7 +77,7 @@ export async function getBootstrapStatus(): Promise<BootstrapStatus> {
     available: true,
     configuredEmail: bootstrapEmail
       ? `${bootstrapEmail.slice(0, 3)}***@${bootstrapEmail.split("@")[1] || "domain"}`
-      : "admin@pearlians.com",
+      : "admin@example.com",
     configuredPhone: bootstrapPhone
       ? `${bootstrapPhone.slice(0, 4)}****${bootstrapPhone.slice(-3)}`
       : undefined,
@@ -106,7 +106,7 @@ export async function sendBootstrapOtp(params: {
     return { success: false, channel: params.channel, expiresAt: 0, error: "ADMIN_ALREADY_EXISTS" };
   }
 
-  const expectedEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@pearlians.com";
+  const expectedEmail = process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@example.com";
   const expectedPhone = process.env.ADMIN_BOOTSTRAP_PHONE || "+94770000000";
 
   // Rate Limits: per-email limit (3/hr), per-phone limit (3/hr), per-IP limit (5/hr)
@@ -258,7 +258,7 @@ export async function claimAdminBootstrap(params: {
 }): Promise<BootstrapResult> {
   const normalizedEmail = params.email.toLowerCase().trim();
   const normalizedPhone = params.phone.replace(/\D/g, "");
-  const expectedEmail = (process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@pearlians.com").toLowerCase().trim();
+  const expectedEmail = (process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@example.com").toLowerCase().trim();
   const expectedPhone = (process.env.ADMIN_BOOTSTRAP_PHONE || "+94770000000").replace(/\D/g, "");
 
   // 1. Strict identity validation against server-side secrets

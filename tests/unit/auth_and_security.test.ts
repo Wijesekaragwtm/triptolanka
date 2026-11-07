@@ -259,18 +259,18 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       }
 
       if (url.includes("/auth/v1/token?grant_type=password")) {
-        if (body.email === "victim@pearlians.com" && body.password === "CorrectVictimPass_2026!#") {
+        if (body.email === "victim@example.com" && body.password === "CorrectVictimPass_2026!#") {
           return new Response(JSON.stringify({ access_token: "tok-victim" }), { status: 200 });
         }
         return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 });
       }
 
-      if (url.includes("/rest/v1/users?email=eq.victim%40pearlians.com")) {
+      if (url.includes("/rest/v1/users?email=eq.victim%40example.com")) {
         return new Response(
           JSON.stringify([
             {
               id: "usr-victim-001",
-              email: "victim@pearlians.com",
+              email: "victim@example.com",
               full_name: "Legitimate User",
               role: "CUSTOMER",
               status: "ACTIVE",
@@ -302,7 +302,7 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
         conservativeCap: 10,
       });
       const subAcctB = resolveRateLimitSubject(reqNoIp, "login", 20, {
-        accountIdentifier: "victim@pearlians.com",
+        accountIdentifier: "victim@example.com",
         conservativeCap: 10,
       });
 
@@ -310,7 +310,7 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       expect(subAcctA.degradedModeReason).toBe("IDENTIFIED_BY_ACCOUNT");
       expect(subAcctA.limit).toBe(10); // conservative cap applied (10 instead of 20)
       expect(subAcctA.key).toBe("login:acct:attacker@example.com");
-      expect(subAcctB.key).toBe("login:acct:victim@pearlians.com");
+      expect(subAcctB.key).toBe("login:acct:victim@example.com");
       expect(subAcctA.key).not.toBe(subAcctB.key);
 
       const subTok1 = resolveRateLimitSubject(reqNoIp, "checkout", 20, {
@@ -377,13 +377,13 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       const blockedRes = await sessionPost(attackerBlockedReq);
       expect(blockedRes.status).toBe(429);
 
-      // Legitimate User B (victim@pearlians.com) without x-nf-client-connection-ip is NOT locked out!
+      // Legitimate User B (victim@example.com) without x-nf-client-connection-ip is NOT locked out!
       const victimReq = new NextRequest("http://localhost:3000/api/auth/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "EMAIL_PASSWORD",
-          email: "victim@pearlians.com",
+          email: "victim@example.com",
           password: "CorrectVictimPass_2026!#",
         }),
       });
@@ -391,7 +391,7 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       expect(victimRes.status).toBe(200);
       const victimJson = await victimRes.json();
       expect(victimJson.authenticated).toBe(true);
-      expect(victimJson.session.email).toBe("victim@pearlians.com");
+      expect(victimJson.session.email).toBe("victim@example.com");
       expect(warnSpy).toHaveBeenCalled();
     } finally {
       (process.env as any).NODE_ENV = prevNodeEnv;

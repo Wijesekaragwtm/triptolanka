@@ -1,84 +1,110 @@
-================================================================================
-PEARLIANS PRODUCTION READINESS PHASE 3: ITEM 1 VERIFICATION LOGS
-Generated: 2026-11-08T00:44:00+05:30 (Asia/Colombo) / 2026-11-07T19:14:00Z (UTC)
+=== ITEM 1: FULL VERIFICATION GATES LOG ===
+Date: 2026-11-08T02:22:00+05:30
 Branch: prod-readiness/phase-3
-================================================================================
+Baseline Tag: staging-prep-merged (d3206fc)
 
-1. TYPECHECK (npm run typecheck)
---------------------------------------------------------------------------------
+================================================================================
+1. TYPESCRIPT STRICT TYPECHECK
+================================================================================
 > pearlians@0.1.0 typecheck
 > tsc --noEmit
+EXIT_CODE: 0
 
-Result: Exit code 0. Clean strict typecheck with zero errors.
-
-2. LINT (npm run lint)
---------------------------------------------------------------------------------
+================================================================================
+2. ESLINT
+================================================================================
 > pearlians@0.1.0 lint
 > eslint . --max-warnings 0
+EXIT_CODE: 0
 
-Result: Exit code 0. Zero errors, zero warnings.
-
-3. UNIT TESTS UNDER TZ=UTC (npm test)
---------------------------------------------------------------------------------
+================================================================================
+3. VITEST UNIT & DB SUITE (TZ=UTC)
+================================================================================
 > pearlians@0.1.0 test
 > vitest run
+Environment: TZ=UTC
 
-Test Files  25 passed (25)
-     Tests  204 passed (204)
-  Duration  8.96s
+Test Files  26 passed (26)
+     Tests  221 passed (221)
+  Duration  7.53s
 
-4. UNIT TESTS UNDER TZ=Asia/Colombo (npm test)
---------------------------------------------------------------------------------
+Per-file breakdown:
+  src/server/env.test.ts (9 tests)
+  supabase/tests/schema_and_triggers.test.ts (11 tests)
+  supabase/tests/trigger_logic.test.ts (4 tests)
+  tests/unit/admin_alerts.test.ts (3 tests)
+  tests/unit/admin_bootstrap_safety.test.ts (15 tests)
+  tests/unit/admin_finance.test.ts (7 tests)
+  tests/unit/api_and_middleware.test.ts (8 tests)
+  tests/unit/auth_and_security.test.ts (8 tests)
+  tests/unit/auth_escalation_negative.test.ts (15 tests)
+  tests/unit/cancellation_policy.test.ts (6 tests)
+  tests/unit/confirmation_letter.test.ts (6 tests)
+  tests/unit/dispatch_reassignment.test.ts (4 tests)
+  tests/unit/dynamic_vehicles_and_stays.test.ts (6 tests)
+  tests/unit/golden_vectors.test.ts (20 tests)
+  tests/unit/navigation_and_progressive_enhancement.test.ts (18 tests)
+  tests/unit/payhere_webhook.test.ts (17 tests)
+  tests/unit/post_tour_settlement.test.ts (7 tests)
+  tests/unit/pre_deploy_check.test.ts (7 tests)
+  tests/unit/pricing_engine.test.ts (2 tests)
+  tests/unit/pricing_v2_marketplace.test.ts (6 tests)
+  tests/unit/route_access_matrix.test.ts (10 tests)
+  tests/unit/route_engine.test.ts (5 tests)
+  tests/unit/seo_and_hardening.test.ts (4 tests)
+  tests/unit/server_page_authorization.test.ts (17 tests)
+  tests/unit/session_latency_benchmark.test.ts (2 tests)
+  tests/unit/voucher_and_operations.test.ts (4 tests)
+EXIT_CODE: 0
+
+================================================================================
+4. VITEST UNIT & DB SUITE (TZ=Asia/Colombo)
+================================================================================
 > pearlians@0.1.0 test
 > vitest run
+Environment: TZ=Asia/Colombo
 
-Test Files  25 passed (25)
-     Tests  204 passed (204)
-  Duration  8.55s
+Test Files  26 passed (26)
+     Tests  221 passed (221)
+  Duration  7.82s
+EXIT_CODE: 0
 
-5. DATABASE TESTS (npm run test:db)
---------------------------------------------------------------------------------
+================================================================================
+5. DATABASE SCHEMA & TRIGGER TESTS (npm run test:db)
+================================================================================
 > pearlians@0.1.0 test:db
 > vitest run supabase/tests
 
- ✓ supabase/tests/trigger_logic.test.ts (4 tests) 12ms
- ✓ supabase/tests/schema_and_triggers.test.ts (11 tests) 584ms
-
+ ✓ supabase/tests/trigger_logic.test.ts (4 tests)
+ ✓ supabase/tests/schema_and_triggers.test.ts (11 tests)
 Test Files  2 passed (2)
      Tests  15 passed (15)
+EXIT_CODE: 0
 
-6. NPM AUDIT (npm audit)
---------------------------------------------------------------------------------
+================================================================================
+6. NPM AUDIT
+================================================================================
+> npm audit
 found 0 vulnerabilities
+EXIT_CODE: 0
 
-7. PRODUCTION BUILD (npm run build)
---------------------------------------------------------------------------------
-> pearlians@0.1.0 build
-> next build
-
-   ▲ Next.js 15.5.28
-   Creating an optimized production build ...
- ✓ Compiled successfully in 27.1s
-   Linting and checking validity of types ...
-   Collecting page data ...
-   Generating static pages (37/37) ...
- ✓ Generating static pages (37/37)
-   Finalizing page optimization ...
-
+================================================================================
+7. NEXT.JS PRODUCTION BUILD ROUTE TABLE (npm run build)
+================================================================================
 Route (app)                                 Size  First Load JS
 ┌ ○ /                                    3.11 kB         113 kB
 ├ ○ /_not-found                            167 B         103 kB
-├ ƒ /account                             4.25 kB         118 kB
-├ ƒ /account/tours/[id]                  9.12 kB         115 kB
+├ ƒ /account                             3.05 kB         117 kB
+├ ƒ /account/tours/[id]                  9.14 kB         115 kB
 ├ ƒ /account/tours/[id]/feedback         3.26 kB         241 kB
 ├ ƒ /admin                               3.88 kB         118 kB
 ├ ƒ /admin/catalog/destinations          1.26 kB         115 kB
 ├ ƒ /admin/catalog/vehicles              4.97 kB         119 kB
-├ ƒ /admin/finance                        3.4 kB         117 kB
-├ ƒ /admin/influencers                    3.1 kB         117 kB
+├ ƒ /admin/finance                       3.35 kB         117 kB
+├ ƒ /admin/influencers                   3.09 kB         117 kB
 ├ ƒ /admin/railway                       3.29 kB         117 kB
-├ ƒ /admin/settings/cancellation-policy  2.81 kB         117 kB
-├ ƒ /admin/statistics                     2.8 kB         117 kB
+├ ƒ /admin/settings/cancellation-policy  2.79 kB         117 kB
+├ ƒ /admin/statistics                    2.81 kB         117 kB
 ├ ƒ /admin/styleguide                    4.31 kB         118 kB
 ├ ƒ /api/account/manifest                  167 B         103 kB
 ├ ƒ /api/admin/alerts                      167 B         103 kB
@@ -98,7 +124,7 @@ Route (app)                                 Size  First Load JS
 ├ ƒ /influencer                          3.62 kB         118 kB
 ├ ○ /packages                            5.68 kB         119 kB
 ├ ƒ /partner/hotel                        5.7 kB         120 kB
-├ ƒ /partner/vehicle                      8.5 kB         122 kB
+├ ƒ /partner/vehicle                     8.52 kB         122 kB
 ├ ƒ /places/[slug]                       7.96 kB         117 kB
 ├ ○ /plan                                39.9 kB         157 kB
 ├ ○ /policies                            4.14 kB         114 kB
@@ -106,21 +132,43 @@ Route (app)                                 Size  First Load JS
 ├ ○ /robots.txt                            167 B         103 kB
 ├ ○ /sitemap.xml                           167 B         103 kB
 └ ƒ /verify/[ref]                        9.12 kB         247 kB
++ First Load JS shared by all             103 kB
 
-8. PLAYWRIGHT E2E NAVIGATION PROOF SUITE (npx playwright test)
---------------------------------------------------------------------------------
-Desktop Chrome: 9 passed (1.2m)
-Mobile Chrome: 9 passed (1.3m)
-Total: 18 passed across 2 projects.
+ƒ Middleware                             37.6 kB
 
-Screenshots captured and stored in docs/evidence/prod-readiness/item-1/:
-- admin-desktop-dark.png
-- admin-desktop-light.png
-- admin-mobile-light.png
-- admin-mobile-sheet-light.png
-- builder-mobile-entry.png
-- customer-account-desktop.png
-- hotel-partner-desktop.png
-- influencer-portal-desktop.png
-- manager-desktop-light.png
-- vehicle-partner-desktop.png
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+EXIT_CODE: 0
+
+================================================================================
+8. PLAYWRIGHT NAVIGATION-PROOF E2E TEST RESULTS
+================================================================================
+Command: E2E_SERVER=dev npx playwright test tests/e2e/navigation-proof.spec.ts
+
+Total Test Definitions: 9
+Execution Projects: Desktop Chrome (9), Mobile Chrome (9)
+Total Executions: 18 passed (0 failed, 0 skipped)
+Duration: 1.9m
+
+Desktop Chrome Tests (9 passed):
+  1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark) (17.4s)
+  2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage (7.6s)
+  3. CUSTOMER: exact first-paint menu on /account (3.0s)
+  4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets (5.5s)
+  5. INFLUENCER: exact first-paint menu and hash targets on /influencer (2.1s)
+  6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes (8.0s)
+  7. Public header asserted on public routes; verified absent on dashboard routes (4.9s)
+  8. Progressive Enhancement (Item 7 & OI-A): /packages Customize navigates with JavaScript disabled (942ms)
+  9. Throttled mobile entry to builder with valid package query parameter (1.3s)
+
+Mobile Chrome Tests (9 passed):
+  1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark) (25.9s)
+  2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage (13.5s)
+  3. CUSTOMER: exact first-paint menu on /account (6.5s)
+  4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets (9.1s)
+  5. INFLUENCER: exact first-paint menu and hash targets on /influencer (17.8s)
+  6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes (16.5s)
+  7. Public header asserted on public routes; verified absent on dashboard routes (21.6s)
+  8. Progressive Enhancement (Item 7 & OI-A): /packages Customize navigates with JavaScript disabled (5.1s)
+  9. Throttled mobile entry to builder with valid package query parameter (3.3s)
+EXIT_CODE: 0

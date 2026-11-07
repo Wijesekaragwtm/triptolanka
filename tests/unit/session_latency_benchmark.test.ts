@@ -22,7 +22,7 @@ describe("Session Active-Check Synthetic Latency Benchmark & Cache Bypass Policy
         JSON.stringify([
           {
             id: "usr-bench-001",
-            email: "bench@pearlians.com",
+            email: "bench@example.com",
             full_name: "Benchmark User",
             role: "ADMIN",
             status: "ACTIVE",
@@ -35,7 +35,7 @@ describe("Session Active-Check Synthetic Latency Benchmark & Cache Bypass Policy
 
     const session: SessionPayload = {
       userId: "usr-bench-001",
-      email: "bench@pearlians.com",
+      email: "bench@example.com",
       name: "Benchmark User",
       role: "ADMIN",
       status: "ACTIVE",

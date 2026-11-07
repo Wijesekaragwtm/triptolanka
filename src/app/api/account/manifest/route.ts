@@ -56,6 +56,21 @@ function getServerVoucherSecret(): string {
 }
 
 export async function GET(request: NextRequest) {
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(token);
+  if (!session) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication required to access voucher signatures." },
+      { status: 401 }
+    );
+  }
+  if (session.role !== "CUSTOMER" && session.role !== "ADMIN" && session.role !== "WEBSITE_MANAGER") {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Customer or Staff role required." },
+      { status: 403 }
+    );
+  }
+
   const bookingRef = request.nextUrl.searchParams.get("bookingRef") || "PL-2026-8812";
   const leadGuestName = request.nextUrl.searchParams.get("leadGuest") || "Marcus Vance";
   const startDate = request.nextUrl.searchParams.get("startDate") || "2026-11-15";
@@ -103,6 +118,14 @@ export async function POST(request: NextRequest) {
     res.cookies.delete(SESSION_COOKIE_NAME);
     return res;
   }
+
+  if (session.role !== "CUSTOMER" && session.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Only customers and administrators may submit passenger manifests." },
+      { status: 403 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -150,4 +173,3 @@ export async function POST(request: NextRequest) {
     voucherSignature,
   });
 }
-

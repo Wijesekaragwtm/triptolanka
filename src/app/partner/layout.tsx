@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth/server-session";
+import { getDefaultRedirectForRole } from "@/lib/auth/session";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 
 export const metadata = {
@@ -21,13 +22,13 @@ export default async function PartnerLayout({
     redirect("/auth/sign-in");
   }
 
-  // Partner portal gate (RBAC-07, RBAC-08, Item 6)
+  // Partner portal gate (RBAC-07, RBAC-08, Item 4)
   if (
     session.role !== "HOTEL_OWNER" &&
     session.role !== "VEHICLE_OWNER" &&
     session.role !== "ADMIN"
   ) {
-    redirect("/auth/sign-in");
+    redirect(getDefaultRedirectForRole(session.role));
   }
 
   return <SessionProvider session={session}>{children}</SessionProvider>;

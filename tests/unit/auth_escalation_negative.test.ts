@@ -143,7 +143,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(failEmail.error).toBe("BOOTSTRAP_EMAIL_MISMATCH");
 
     const failMfa = await claimAdminBootstrap({
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       phone: "+94770000000",
       mfaSecret: "short",
     });
@@ -151,7 +151,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(failMfa.error).toBe("MFA_ENROLLMENT_REQUIRED");
 
     const successResult = await claimAdminBootstrap({
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       phone: "+94770000000",
       mfaSecret: "BASE32SECRETKEY1234567890EXTRA",
     });
@@ -164,7 +164,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(replayStatus.reason).toMatch(/ADMIN_ALREADY_/);
 
     const replayClaim = await claimAdminBootstrap({
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       phone: "+94770000000",
       mfaSecret: "BASE32SECRETKEY1234567890EXTRA",
     });
@@ -304,7 +304,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         password: TEST_DEV_PASSWORD,
       }),
     });
@@ -320,7 +320,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         password: TEST_DEV_PASSWORD,
         mfaCode: "000000",
       }),
@@ -335,7 +335,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         password: TEST_DEV_PASSWORD,
         mfaCode: validMfaCode,
       }),
@@ -352,7 +352,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "EMAIL_PASSWORD",
-        email: "ops@pearlians.com",
+        email: "ops@example.com",
         password: TEST_DEV_PASSWORD,
       }),
     });
@@ -427,7 +427,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
 
   // 12. Immediate Session Revocation via session_version (SEC-08)
   it("immediately revokes all active sessions when session_version is incremented", async () => {
-    const hotelEmail = "reservations@heritance.lk";
+    const hotelEmail = "hotel.partner@example.com";
     const tokenV1 = await signSessionToken({
       userId: "usr-hotel-001",
       email: hotelEmail,
@@ -460,7 +460,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     const expiredStaffToken = await signSessionToken(
       {
         userId: "usr-admin-001",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         name: "Nalin Perera (Admin)",
         role: "ADMIN",
         status: "ACTIVE",
@@ -477,7 +477,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     const activeStaffToken = await signSessionToken(
       {
         userId: "usr-admin-001",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         name: "Nalin Perera (Admin)",
         role: "ADMIN",
         status: "ACTIVE",
@@ -511,7 +511,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     try {
       for (const { role, apiPath } of allRoles) {
         const userId = `usr-role-${role.toLowerCase()}`;
-        const email = `${role.toLowerCase()}@pearlians.com`;
+        const email = `${role.toLowerCase()}@example.com`;
         const token = await signSessionToken({
           userId,
           email,
@@ -623,12 +623,12 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     try {
-      const lookup = await resolveUserFromDatabase("admin@pearlians.com");
+      const lookup = await resolveUserFromDatabase("admin@example.com");
       expect(lookup.status).toBe("LOOKUP_FAILED");
       expect(lookup.user).toBeNull();
 
       const credCheck = await (await import("@/lib/auth/user-resolver")).verifyUserCredentials(
-        "admin@pearlians.com",
+        "admin@example.com",
         TEST_DEV_PASSWORD
       );
       expect(credCheck.valid).toBe(false);

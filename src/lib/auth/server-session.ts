@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   SESSION_COOKIE_NAME,
   verifySessionToken,
+  getDefaultRedirectForRole,
   type SessionPayload,
   type UserRole,
 } from "@/lib/auth/session";
@@ -9,7 +11,7 @@ import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
 /**
  * Authoritatively retrieves and verifies the user session on the server from request cookies (RBAC-01..15, SEC-01).
- * Used by Server Layouts and Server Actions to enforce authorization directly on the server.
+ * Used by Server Layouts, Server Components, and Server Actions to enforce authorization directly on the server.
  */
 export async function getServerSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
@@ -60,5 +62,29 @@ export async function requireServerSessionForRoles(
   if (!allowedRoles.includes(session.role)) {
     return null;
   }
+  return session;
+}
+
+/**
+ * Enforces server-side authorization directly on Server Page Components (RBAC-01..15, SEC-01, Item 3 & Item 4).
+ * If no session is present, redirects unauthenticated visitors to /auth/sign-in?returnTo=<returnUrl>.
+ * If session is present but the user's role is not authorized for the page, redirects to their role's
+ * authorized home page via getDefaultRedirectForRole(session.role) — NEVER to the sign-in page.
+ */
+export async function assertPageAccess(
+  allowedRoles: UserRole[],
+  options?: { returnUrl?: string }
+): Promise<SessionPayload> {
+  const session = await getServerSession();
+  if (!session) {
+    const returnTo = options?.returnUrl ? `?returnTo=${encodeURIComponent(options.returnUrl)}` : "";
+    redirect(`/auth/sign-in${returnTo}`);
+  }
+
+  if (!allowedRoles.includes(session.role)) {
+    const defaultUrl = getDefaultRedirectForRole(session.role);
+    redirect(defaultUrl);
+  }
+
   return session;
 }

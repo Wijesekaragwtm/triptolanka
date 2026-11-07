@@ -12,7 +12,7 @@ describe("Payment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)", (
   beforeEach(async () => {
     adminToken = await signSessionToken({
       userId: "usr-admin-001",
-      email: "admin@pearlians.com",
+      email: "admin@example.com",
       name: "Admin User",
       role: "ADMIN",
       status: "ACTIVE",
@@ -20,7 +20,7 @@ describe("Payment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)", (
 
     managerToken = await signSessionToken({
       userId: "usr-manager-001",
-      email: "ops@pearlians.com",
+      email: "ops@example.com",
       name: "Website Manager",
       role: "WEBSITE_MANAGER",
       status: "ACTIVE",

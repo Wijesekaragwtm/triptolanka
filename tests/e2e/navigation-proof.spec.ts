@@ -4,6 +4,18 @@ import fs from "fs";
 
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/prod-readiness/item-1");
 
+async function safeScreenshot(page: any, testInfo: any, baseName: string) {
+  const proj = testInfo?.project?.name ? testInfo.project.name.toLowerCase().replace(/\s+/g, "-") : "default";
+  const nameWithoutExt = baseName.replace(/\.png$/, "");
+  const targetPath = path.join(EVIDENCE_DIR, `${nameWithoutExt}-${proj}.png`);
+  try {
+    await page.screenshot({ path: targetPath, fullPage: false });
+  } catch (err) {
+    console.warn("Screenshot capture skipped due to file lock:", err);
+  }
+}
+
+
 // Helper to sign in via seeded dev users in non-production
 async function signInAsRole(
   page: any,
@@ -31,11 +43,9 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     test.setTimeout(120000);
   });
 
-  test("1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark)", async ({
-    page,
-  }) => {
+  test("1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark)", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+    await signInAsRole(page, "ADMIN", "admin@example.com", "Nalin Perera (Admin)");
 
     const adminPages = [
       "/admin",
@@ -73,22 +83,20 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
 
     // Capture light mode screenshot on /admin
     await page.goto("/admin", { waitUntil: "domcontentloaded" });
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-desktop-light.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "admin-desktop-light.png");
 
     // Toggle dark mode and capture dark mode screenshot
     const themeBtn = page.getByRole("button", { name: /switch theme/i });
     if (await themeBtn.isVisible()) {
       await themeBtn.click();
       await page.waitForTimeout(300);
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-desktop-dark.png"), fullPage: false });
+      await safeScreenshot(page, testInfo, "admin-desktop-dark.png");
     }
   });
 
-  test("2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage", async ({
-    page,
-  }) => {
+  test("2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await signInAsRole(page, "WEBSITE_MANAGER", "ops@pearlians.com", "Dilani Silva (Website Manager)");
+    await signInAsRole(page, "WEBSITE_MANAGER", "ops@example.com", "Dilani Silva (Website Manager)");
 
     const staffPages = [
       "/admin",
@@ -123,10 +131,10 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
 
     await page.goto("/admin", { waitUntil: "domcontentloaded" });
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "manager-desktop-light.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "manager-desktop-light.png");
   });
 
-  test("3. CUSTOMER: exact first-paint menu on /account", async ({ page }) => {
+  test("3. CUSTOMER: exact first-paint menu on /account", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInAsRole(page, "CUSTOMER", "test.traveler@example.com", "Test Traveler");
 
@@ -154,14 +162,14 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     const bookingsElement = page.locator("#bookings");
     await expect(bookingsElement).toBeVisible();
 
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "customer-account-desktop.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "customer-account-desktop.png");
   });
 
-  test("4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets", async ({ page }) => {
+  test("4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     // HOTEL_OWNER
-    await signInAsRole(page, "HOTEL_OWNER", "reservations@heritance.lk", "Heritance Kandalama Reservations");
+    await signInAsRole(page, "HOTEL_OWNER", "hotel.partner@example.com", "Heritance Kandalama Reservations");
     await page.goto("/partner/hotel", { waitUntil: "domcontentloaded" });
 
     const hotelNav = page.locator("aside nav[aria-label='Portal navigation']");
@@ -177,7 +185,7 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
     // Verify #rooms DOM element exists
     await expect(page.locator("#rooms")).toBeVisible();
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "hotel-partner-desktop.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "hotel-partner-desktop.png");
 
     // VEHICLE_OWNER
     await signInAsRole(page, "VEHICLE_OWNER", "chaminda.chauffeur@example.com", "Chaminda Silva");
@@ -196,10 +204,10 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
     // Verify #trips DOM element exists
     await expect(page.locator("#trips")).toBeVisible();
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "vehicle-partner-desktop.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "vehicle-partner-desktop.png");
   });
 
-  test("5. INFLUENCER: exact first-paint menu and hash targets on /influencer", async ({ page }) => {
+  test("5. INFLUENCER: exact first-paint menu and hash targets on /influencer", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await signInAsRole(page, "INFLUENCER", "sarah.creator@example.com", "Sarah Jenkins");
 
@@ -221,14 +229,12 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     await expect(page.locator("#links")).toBeVisible();
     await expect(page.locator("#payouts")).toBeVisible();
 
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "influencer-portal-desktop.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "influencer-portal-desktop.png");
   });
 
-  test("6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes", async ({
-    page,
-  }) => {
+  test("6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+    await signInAsRole(page, "ADMIN", "admin@example.com", "Nalin Perera (Admin)");
 
     await page.goto("/admin", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
@@ -249,7 +255,7 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
 
     // Capture light mode mobile screenshot
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-mobile-light.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "admin-mobile-light.png");
 
     // Open More sheet
     const moreBtn = page.locator("button[aria-label='Open more menu options']");
@@ -275,16 +281,14 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
 
     // Capture mobile more sheet screenshot
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "admin-mobile-sheet-light.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "admin-mobile-sheet-light.png");
 
     // Close more sheet
     await page.locator("button[aria-label='Close more menu']").click();
     await expect(moreSheet).not.toBeVisible();
   });
 
-  test("7. Public header asserted on public routes; verified absent on dashboard routes", async ({
-    page,
-  }) => {
+  test("7. Public header asserted on public routes; verified absent on dashboard routes", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     const publicRoutes = ["/", "/packages", "/places/sigiriya", "/gallery", "/policies"];
@@ -298,7 +302,7 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     }
 
     // Verify dashboard routes do NOT render PublicHeader
-    await signInAsRole(page, "ADMIN", "admin@pearlians.com", "Nalin Perera (Admin)");
+    await signInAsRole(page, "ADMIN", "admin@example.com", "Nalin Perera (Admin)");
     const dashboardRoutes = ["/admin", "/admin/railway", "/admin/finance"];
     for (const dRoute of dashboardRoutes) {
       await page.goto(dRoute, { waitUntil: "domcontentloaded" });
@@ -329,9 +333,7 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     await context.close();
   });
 
-  test("9. Throttled mobile entry to builder with valid package query parameter", async ({
-    page,
-  }) => {
+  test("9. Throttled mobile entry to builder with valid package query parameter", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 360, height: 780 });
 
     await page.goto("/plan?package=pkg-cultural-triangle", { waitUntil: "domcontentloaded" });
@@ -341,6 +343,6 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
     const continueBtn = page.getByRole("button", { name: /Continue/i });
     await expect(continueBtn).toBeVisible();
 
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, "builder-mobile-entry.png"), fullPage: false });
+    await safeScreenshot(page, testInfo, "builder-mobile-entry.png");
   });
 });

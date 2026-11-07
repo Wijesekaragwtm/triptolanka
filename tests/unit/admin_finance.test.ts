@@ -12,7 +12,7 @@ function makeSessionCookie(token: string): string {
 async function createRequestWithRole(
   url: string,
   role?: UserRole,
-  email = "user@pearlians.com"
+  email = "user@example.com"
 ): Promise<NextRequest> {
   const reqUrl = new URL(url, "https://pearlians.lk");
   if (!role) {
@@ -58,7 +58,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
       const req = await createRequestWithRole(
         "https://pearlians.lk/api/admin/finance/ledger",
         "WEBSITE_MANAGER",
-        "ops@pearlians.com"
+        "ops@example.com"
       );
       const res = await getFinanceLedger(req);
       expect(res.status).toBe(403);
@@ -88,7 +88,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
       const req = await createRequestWithRole(
         "https://pearlians.lk/api/admin/finance/ledger",
         "ADMIN",
-        "admin@pearlians.com"
+        "admin@example.com"
       );
       const res = await getFinanceLedger(req);
       expect(res.status).toBe(200);
@@ -133,7 +133,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
       const req = await createRequestWithRole(
         "https://pearlians.lk/api/admin/finance/export",
         "ADMIN",
-        "admin@pearlians.com"
+        "admin@example.com"
       );
       const res = await getFinanceExport(req);
       expect(res.status).toBe(200);

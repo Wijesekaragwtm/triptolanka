@@ -26,9 +26,9 @@ function createSeededDevUsers(): Record<string, ResolvedUserRecord> {
   if (process.env.NODE_ENV !== "production") {
     const devTotpSecret = process.env.DEV_TEST_TOTP_SECRET || undefined;
     return {
-      "admin@pearlians.com": {
+      "admin@example.com": {
         userId: "usr-admin-001",
-        email: "admin@pearlians.com",
+        email: "admin@example.com",
         name: "Nalin Perera (Admin)",
         role: "ADMIN",
         status: "ACTIVE",
@@ -37,9 +37,9 @@ function createSeededDevUsers(): Record<string, ResolvedUserRecord> {
         sessionVersion: 1,
         recoveryCodesHash: [],
       },
-      "ops@pearlians.com": {
+      "ops@example.com": {
         userId: "usr-manager-001",
-        email: "ops@pearlians.com",
+        email: "ops@example.com",
         name: "Dilani Silva (Website Manager)",
         role: "WEBSITE_MANAGER",
         status: "ACTIVE",
@@ -48,9 +48,9 @@ function createSeededDevUsers(): Record<string, ResolvedUserRecord> {
         sessionVersion: 1,
         recoveryCodesHash: [],
       },
-      "reservations@heritance.lk": {
+      "hotel.partner@example.com": {
         userId: "usr-hotel-001",
-        email: "reservations@heritance.lk",
+        email: "hotel.partner@example.com",
         name: "Heritance Kandalama Partner",
         role: "HOTEL_OWNER",
         linkedHotelId: "hotel-sigiriya-001",
@@ -311,7 +311,7 @@ export async function resolveUserByEmailOrId(
       idOrEmail.includes("cust") ||
       idOrEmail.includes("traveler") ||
       idOrEmail.includes("customer") ||
-      idOrEmail === "c@pearlians.com"
+      idOrEmail === "c@example.com"
     ) {
       return {
         status: "FOUND",
