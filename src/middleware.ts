@@ -143,6 +143,18 @@ export async function middleware(request: NextRequest) {
     if (session && isSessionValid) {
       const activeCheck = await validateActiveUserSession(session);
       if (!activeCheck.valid) {
+        if (activeCheck.httpStatus === 503) {
+          return applySecurityHeaders(
+            NextResponse.json(
+              {
+                error: "SERVICE_UNAVAILABLE",
+                message: "Authentication database is temporarily unavailable. Failing closed.",
+                reason: activeCheck.reason,
+              },
+              { status: 503 }
+            )
+          );
+        }
         isSessionValid = false;
       }
     }

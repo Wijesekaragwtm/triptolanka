@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useBuilderStore } from "@/lib/builder/store";
 import { propagateTourDates, sortStopsAscending } from "@/lib/route-engine";
@@ -44,6 +44,18 @@ export default function CheckoutPage() {
   const [confirmedRef, setConfirmedRef] = useState("PEARL-2026-LK72");
   const [confirmedInvoice, setConfirmedInvoice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [guestCheckoutToken, setGuestCheckoutToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/checkout", { method: "GET" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.guestCheckoutToken) {
+          setGuestCheckoutToken(data.guestCheckoutToken);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const sortedStops = sortStopsAscending(store.stops);
   const calculatedStops = propagateTourDates(store.startDate, sortedStops);
@@ -98,9 +110,22 @@ export default function CheckoutPage() {
     setIsProcessing(true);
     setErrorMessage(null);
     try {
+      let activeGuestToken = guestCheckoutToken;
+      if (!activeGuestToken) {
+        const tokRes = await fetch("/api/checkout", { method: "GET" });
+        if (tokRes.ok) {
+          const tokData = await tokRes.json();
+          activeGuestToken = tokData.guestCheckoutToken || null;
+          setGuestCheckoutToken(activeGuestToken);
+        }
+      }
+
       const checkoutRes = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(activeGuestToken ? { "x-guest-checkout-token": activeGuestToken } : {}),
+        },
         body: JSON.stringify({
           adults: store.adults,
           children: store.children,
@@ -127,6 +152,7 @@ export default function CheckoutPage() {
           flightArrivalTime,
           specialOccasion,
           consentAccepted: true,
+          guestCheckoutToken: activeGuestToken || undefined,
         }),
       });
 

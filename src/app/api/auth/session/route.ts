@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { getClientIp } from "@/lib/security/client-ip";
 import {
-  checkRateLimit,
+  checkRateLimitAsync,
   checkAuthLockoutAsync,
   recordFailedAuthAttemptAsync,
   clearAuthLockoutAsync,
@@ -162,7 +162,23 @@ export async function GET(request: NextRequest) {
 
   const activeCheck = await validateActiveUserSession(session);
   if (!activeCheck.valid) {
-    return NextResponse.json({ authenticated: false, session: null, reason: activeCheck.reason }, { status: 401 });
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        {
+          authenticated: false,
+          session: null,
+          error: "SERVICE_UNAVAILABLE",
+          reason: activeCheck.reason,
+        },
+        { status: 503 }
+      );
+    }
+    const res = NextResponse.json(
+      { authenticated: false, session: null, reason: activeCheck.reason },
+      { status: activeCheck.httpStatus || 401 }
+    );
+    res.cookies.delete(SESSION_COOKIE_NAME);
+    return res;
   }
 
   return NextResponse.json({
@@ -174,8 +190,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
 
-  // Rate limit: 20 login attempts per minute per IP
-  const rateLimit = checkRateLimit(`login:${clientIp}`, 20, 60);
+  // Rate limit: 20 login attempts per minute per IP (Database-backed serverless limiter)
+  const rateLimit = await checkRateLimitAsync(`login:${clientIp}`, 20, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many authentication attempts." },

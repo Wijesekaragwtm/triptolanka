@@ -20,7 +20,13 @@ export async function GET(request: NextRequest) {
   const session = await verifySessionToken(token);
 
   // Strict ADMIN-only check
-  if (!session || session.role !== "ADMIN") {
+  if (!session) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication strictly required." },
+      { status: 401 }
+    );
+  }
+  if (session.role !== "ADMIN") {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "Administrator role strictly required." },
       { status: 403 }
@@ -28,9 +34,26 @@ export async function GET(request: NextRequest) {
   }
 
   const activeCheck = await validateActiveUserSession(session);
-  if (!activeCheck.valid || activeCheck.user?.role !== "ADMIN") {
+  if (!activeCheck.valid) {
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE", message: "Authentication database is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    const res = NextResponse.json(
+      {
+        error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED",
+        message: "Administrator session is revoked or inactive.",
+      },
+      { status: activeCheck.httpStatus || 401 }
+    );
+    res.cookies.delete(SESSION_COOKIE_NAME);
+    return res;
+  }
+  if (activeCheck.user?.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "FORBIDDEN", message: "Administrator session is revoked or inactive." },
+      { error: "FORBIDDEN", message: "Administrator role strictly required." },
       { status: 403 }
     );
   }
@@ -97,7 +120,13 @@ export async function PATCH(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
 
-  if (!session || session.role !== "ADMIN") {
+  if (!session) {
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication strictly required." },
+      { status: 401 }
+    );
+  }
+  if (session.role !== "ADMIN") {
     return NextResponse.json(
       { error: "FORBIDDEN", message: "Administrator role strictly required." },
       { status: 403 }
@@ -105,9 +134,26 @@ export async function PATCH(request: NextRequest) {
   }
 
   const activeCheck = await validateActiveUserSession(session);
-  if (!activeCheck.valid || activeCheck.user?.role !== "ADMIN") {
+  if (!activeCheck.valid) {
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE", message: "Authentication database is temporarily unavailable." },
+        { status: 503 }
+      );
+    }
+    const res = NextResponse.json(
+      {
+        error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED",
+        message: "Administrator session is revoked or inactive.",
+      },
+      { status: activeCheck.httpStatus || 401 }
+    );
+    res.cookies.delete(SESSION_COOKIE_NAME);
+    return res;
+  }
+  if (activeCheck.user?.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "FORBIDDEN", message: "Administrator session is revoked or inactive." },
+      { error: "FORBIDDEN", message: "Administrator role strictly required." },
       { status: 403 }
     );
   }

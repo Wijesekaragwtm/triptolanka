@@ -6,7 +6,7 @@ import {
   claimAdminBootstrap,
 } from "@/lib/auth/bootstrap";
 import { signSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
 import { validatePasswordPolicy } from "@/lib/security/password-policy";
 
@@ -32,7 +32,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
-  const rateLimit = checkRateLimit(`bootstrap:${clientIp}`, 5, 300);
+  const rateLimit = await checkRateLimitAsync(`bootstrap:${clientIp}`, 5, 300);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many bootstrap attempts." },

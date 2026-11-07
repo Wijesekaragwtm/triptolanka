@@ -34,6 +34,7 @@ export interface SessionPayload {
 }
 
 export const SESSION_COOKIE_NAME = "pearlians_session";
+export const GUEST_CHECKOUT_COOKIE_NAME = "pearlians_guest_checkout";
 
 function getSessionSecret(): string {
   const secret =
@@ -48,9 +49,60 @@ function getSessionSecret(): string {
         "FATAL SECURITY VIOLATION (SEC-07): SESSION_HMAC_SECRET is strictly required in production with zero fallback."
       );
     }
-    return "dev_session_hmac_secret_32bytes_pearlians!";
+    return process.env?.DEV_SESSION_HMAC_SECRET || "dev-only-ephemeral-session-key-0000";
   }
   return secret;
+}
+
+export interface GuestCheckoutTokenPayload {
+  type: "GUEST_CHECKOUT";
+  guestId: string;
+  issuedAt: number;
+  exp: number;
+}
+
+export async function signGuestCheckoutToken(
+  guestId = "guest-checkout",
+  ttlSeconds = 3600
+): Promise<string> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload: GuestCheckoutTokenPayload = {
+    type: "GUEST_CHECKOUT",
+    guestId,
+    issuedAt: nowSec,
+    exp: nowSec + ttlSeconds,
+  };
+  const encodedPayload = toBase64Url(JSON.stringify(payload));
+  const sigHex = await computeHmacHex(encodedPayload, getSessionSecret());
+  return `${encodedPayload}.${sigHex}`;
+}
+
+export async function verifyGuestCheckoutToken(
+  token?: string | null
+): Promise<GuestCheckoutTokenPayload | null> {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encodedPayload, providedSig] = parts;
+  if (!encodedPayload || !providedSig) return null;
+
+  try {
+    const expectedSig = await computeHmacHex(encodedPayload, getSessionSecret());
+    if (!timingSafeHexEqual(providedSig, expectedSig)) {
+      return null;
+    }
+    const decoded = JSON.parse(fromBase64Url(encodedPayload)) as GuestCheckoutTokenPayload;
+    if (!decoded || decoded.type !== "GUEST_CHECKOUT" || typeof decoded.exp !== "number") {
+      return null;
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (nowSec > decoded.exp) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
 }
 
 function toBase64Url(str: string): string {

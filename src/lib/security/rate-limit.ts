@@ -81,7 +81,17 @@ export async function checkRateLimitAsync(
         }),
       });
 
-      if (resp.ok) {
+      if (!resp.ok) {
+        if (process.env.NODE_ENV === "production") {
+          console.error(`Rate limit RPC returned HTTP ${resp.status} in production; failing closed.`);
+          return {
+            success: false,
+            limit,
+            remaining: 0,
+            resetSeconds: windowSeconds,
+          };
+        }
+      } else {
         const data = await resp.json();
         const allowed = Boolean(data.allowed);
         const remaining = Number(data.remaining) || 0;
@@ -106,11 +116,64 @@ export async function checkRateLimitAsync(
       }
     } catch (err) {
       console.error("Database rate limit RPC error:", err);
+      if (process.env.NODE_ENV === "production") {
+        return {
+          success: false,
+          limit,
+          remaining: 0,
+          resetSeconds: windowSeconds,
+        };
+      }
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    console.error("Database rate limit RPC unconfigured in production; failing closed.");
+    return {
+      success: false,
+      limit,
+      remaining: 0,
+      resetSeconds: windowSeconds,
+    };
+  }
+
+  // Fallback to local memory limiter result strictly in non-production environments
+  return localPreCheck;
+}
+
+export async function cleanupExpiredRateLimitsAsync(): Promise<{ deletedCount: number; ok: boolean }> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const resp = await fetch(`${supabaseUrl}/rest/v1/rpc/cleanup_expired_rate_limits`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({}),
+      });
+      if (resp.ok) {
+        const deleted = await resp.json();
+        return { deletedCount: Number(deleted) || 0, ok: true };
+      }
+    } catch (err) {
+      console.error("Rate limit cleanup RPC error:", err);
     }
   }
 
-  // Fallback to local memory limiter result
-  return localPreCheck;
+  // Prune expired records in local memory store
+  const now = Date.now();
+  let deletedCount = 0;
+  for (const [k, rec] of memoryStore.entries()) {
+    const active = rec.timestamps.filter((ts) => ts > now - 3600_000);
+    if (active.length === 0) {
+      memoryStore.delete(k);
+      deletedCount++;
+    }
+  }
+  return { deletedCount, ok: true };
 }
 
 export function checkRateLimit(

@@ -58,7 +58,7 @@ DECLARE
   v_remaining INT := 0;
 BEGIN
   -- Cleanup expired keys occasionally (1% chance)
-  IF random() < 0.05 THEN
+  IF random() < 0.01 THEN
     DELETE FROM public.serverless_rate_limits WHERE expires_at < v_now;
   END IF;
 
@@ -100,6 +100,27 @@ BEGIN
 END;
 $$;
 
+-- Scheduled / deterministic cleanup function for expired rate limits
+CREATE OR REPLACE FUNCTION public.cleanup_expired_rate_limits()
+RETURNS INT
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_deleted INT := 0;
+BEGIN
+  DELETE FROM public.serverless_rate_limits
+  WHERE expires_at < timezone('utc'::text, now());
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.check_and_increment_rate_limit FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_and_increment_rate_limit TO service_role;
+REVOKE ALL ON FUNCTION public.cleanup_expired_rate_limits FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cleanup_expired_rate_limits TO service_role;
+
 -- 4. Payment Mismatch Alert Resolution Columns (FIND-05)
 ALTER TABLE public.payment_mismatch_alerts
   ADD COLUMN IF NOT EXISTS resolution_action TEXT,
@@ -113,11 +134,11 @@ VALUES ('deposit_threshold_percent', '30'::jsonb, 'Standard deposit threshold pe
 ON CONFLICT (key) DO NOTHING;
 
 -- 6. Atomic Admin Bootstrap Procedure with PostgreSQL Advisory Mutex Lock (OSC-2, WS1)
+-- Password is set strictly via Supabase Auth Admin API; public.users never stores password hashes.
 CREATE OR REPLACE FUNCTION public.claim_admin_bootstrap_tx(
   p_email TEXT,
   p_phone TEXT,
   p_full_name TEXT,
-  p_password_hash TEXT,
   p_email_code TEXT,
   p_phone_code TEXT DEFAULT NULL
 )

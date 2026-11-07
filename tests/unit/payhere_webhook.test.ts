@@ -2,6 +2,11 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import * as crypto from "crypto";
 import { generatePayHereCheckoutHash, verifyPayHereNotification } from "@/lib/payments/payhere";
+import {
+  calculateTourPricing,
+  computeChargeAmountCentsFromUsd,
+  evaluateDepositThresholdCents,
+} from "@/lib/pricing";
 import { serverBookingsStore, serverPaymentsStore } from "@/lib/payments/store";
 import {
   resetWebhookStoreForTesting,
@@ -463,21 +468,82 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(booking?.status).toBe("PAID_LOCKED");
   });
 
-  // ITEM H: Deposit threshold applies to gross total after discount and tax, with exact boundary rounding (-1 cent, +1 cent)
-  it("Item H: verifies deposit threshold on gross total after discount + tax, and tests exact boundary rounding (-1 cent, +1 cent)", async () => {
+  // ITEM H / FIX 8: Deposit threshold computed via calculateTourPricing in src/lib/pricing.ts
+  // Covers group discount, promo discount, statutory tax/permits, LKR payment on USD booking, and exact boundary cases
+  it("Fix 8 (Item H): computes deposit threshold via calculateTourPricing (group + promo discount + statutory permits + LKR FX) and tests exact boundary, -1 cent, and +1 cent", async () => {
     const boundaryOrderId = "PL-2026-BOUNDARY-TEST";
+
+    // Compute authoritative tour pricing via src/lib/pricing.ts
+    // 6 adults (> 5 triggers 15% group discount on non-statutory subtotal) + statutory permits + $50 promo discount
+    const realPricing = calculateTourPricing(
+      {
+        adults: 6,
+        children: 0,
+        infants: 0,
+        residencyTier: "FOREIGN",
+      },
+      [
+        {
+          destinationId: "dest-sigiriya",
+          calculatedDays: 2,
+          checkInDate: "2026-12-01",
+          checkOutDate: "2026-12-03",
+          doubleRoomRateUsd: 200,
+          roomQuantity: 3,
+          mealPlan: "hb",
+          mealRateUsd: 25,
+          packages: [
+            {
+              packageId: "pkg-sigiriya-fortress",
+              priceAddonAdultUsd: 40,
+              foreignAdultFeeUsd: 35, // statutory permit: 6 * $35 = $210 (exempt from group discount)
+              foreignChildFeeUsd: 18,
+              saarcAdultFeeUsd: 20,
+              saarcChildFeeUsd: 10,
+              localNicFeeUsd: 3,
+              jeepEntranceFeeUsd: 0,
+              vatSsclPercent: 18, // statutory tax on addon
+            },
+          ],
+        },
+      ],
+      () => 120,
+      () => 60,
+      [],
+      {
+        airportPickup: true,
+        airportDropoff: true,
+        biaPlaceId: "dest-bia",
+        useWholeTourVehicle: true,
+        wholeTourVehicleType: "van",
+        wholeTourVehicleQty: 1,
+        paymentPlan: "DEPOSIT_30",
+        promoCodeDiscountUsd: 50,
+        depositPercent: 30,
+        profitGuardMinMarginPercent: 5,
+      }
+    );
+
+    // Verify calculateTourPricing applied group discount, promo discount, and statutory permits
+    expect(realPricing.groupDiscountApplied).toBe(true);
+    expect(realPricing.groupDiscountAmount).toBeGreaterThan(0);
+    expect(realPricing.promoDiscountAmount).toBe(50);
+    expect(realPricing.statutoryPermitsTotal).toBe(210);
+    expect(realPricing.finalTourTotal).toBeGreaterThan(0);
+    expect(realPricing.amountDueNow).toBe(Math.round(realPricing.finalTourTotal * 0.3));
+
+    const lockedFxRateLkr = 308.25;
+    const expectedLkrCents = computeChargeAmountCentsFromUsd(
+      realPricing.amountDueNow,
+      lockedFxRateLkr
+    );
+    const expectedUsdDepositCents = Math.round(realPricing.amountDueNow * 100);
+
     serverBookingsStore.set(boundaryOrderId, {
       bookingRef: boundaryOrderId,
       status: "DRAFT",
       currency: "USD",
-      pricing: {
-        grossSubtotal: 2000.0,
-        groupDiscountAmount: 300.0,
-        statutoryPermitsTotal: 100.0,
-        finalTourTotal: 1800.0,
-        amountDueNow: 540.0,
-        balanceDueLater: 1260.0,
-      } as any,
+      pricing: realPricing,
       paymentPlan: "DEPOSIT_30",
       paymentMethod: "CARD",
       startDate: "2026-12-01",
@@ -491,84 +557,111 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       gateway: "PAYHERE",
       merchantId,
       expectedCurrency: "LKR",
-      expectedAmountCents: 16645500, // 166,455.00 LKR in integer minor units
-      exchangeRateLocked: 308.25,
-      contractAmountUsdCents: 54000,
+      expectedAmountCents: expectedLkrCents,
+      exchangeRateLocked: lockedFxRateLkr,
+      contractAmountUsdCents: expectedUsdDepositCents,
       status: "PENDING",
       createdAt: new Date().toISOString(),
     });
 
-    // Test A: Exact minus 1 cent (166,454.99 LKR) -> REJECTED / MISMATCH ALERT
+    const formatCents = (cents: number) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+    const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
+
+    // Also verify evaluateDepositThresholdCents boundary behavior directly (exact, -1 cent, +1 cent)
+    const evalBelow = evaluateDepositThresholdCents({
+      finalTourTotalUsd: realPricing.finalTourTotal,
+      depositThresholdPercent: 30,
+      receivedAmountCents: expectedUsdDepositCents - 1,
+      paymentCurrency: "USD",
+    });
+    expect(evalBelow.meetsDepositThreshold).toBe(false);
+
+    const evalExact = evaluateDepositThresholdCents({
+      finalTourTotalUsd: realPricing.finalTourTotal,
+      depositThresholdPercent: 30,
+      receivedAmountCents: expectedUsdDepositCents,
+      paymentCurrency: "USD",
+    });
+    expect(evalExact.meetsDepositThreshold).toBe(true);
+
+    const evalAbove = evaluateDepositThresholdCents({
+      finalTourTotalUsd: realPricing.finalTourTotal,
+      depositThresholdPercent: 30,
+      receivedAmountCents: expectedUsdDepositCents + 1,
+      paymentCurrency: "USD",
+    });
+    expect(evalAbove.meetsDepositThreshold).toBe(true);
+
+    // Webhook Boundary Case 1: 1 cent below expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
+    const underStr = formatCents(expectedLkrCents - 1);
     const underPayload = {
       merchant_id: merchantId,
       order_id: boundaryOrderId,
       payment_id: "pay-under-1c",
-      payhere_amount: "166454.99",
+      payhere_amount: underStr,
       payhere_currency: "LKR",
       status_code: "2",
-      md5sig: "",
+      md5sig: crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}${underStr}LKR2${secretHash}`).digest("hex").toUpperCase(),
     };
-    const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
-    underPayload.md5sig = crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}166454.99LKR2${secretHash}`).digest("hex").toUpperCase();
-
-    const reqUnder = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(underPayload),
-    });
-    const resUnder = await payhereWebhookPost(reqUnder);
+    const resUnder = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(underPayload),
+      })
+    );
     expect(resUnder.status).toBe(200);
     const dataUnder = await resUnder.json();
     expect(dataUnder.status).toBe("MISMATCH_ALERTED");
     expect(dataUnder.error).toBe("AMOUNT_MISMATCH");
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("DRAFT");
 
-    // Test B: Exact plus 1 cent (166,455.01 LKR) -> REJECTED / MISMATCH ALERT
+    // Webhook Boundary Case 2: 1 cent above expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
+    const overStr = formatCents(expectedLkrCents + 1);
     const overPayload = {
       merchant_id: merchantId,
       order_id: boundaryOrderId,
       payment_id: "pay-over-1c",
-      payhere_amount: "166455.01",
+      payhere_amount: overStr,
       payhere_currency: "LKR",
       status_code: "2",
-      md5sig: "",
+      md5sig: crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}${overStr}LKR2${secretHash}`).digest("hex").toUpperCase(),
     };
-    overPayload.md5sig = crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}166455.01LKR2${secretHash}`).digest("hex").toUpperCase();
-
-    const reqOver = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(overPayload),
-    });
-    const resOver = await payhereWebhookPost(reqOver);
+    const resOver = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(overPayload),
+      })
+    );
     expect(resOver.status).toBe(200);
     const dataOver = await resOver.json();
     expect(dataOver.status).toBe("MISMATCH_ALERTED");
     expect(dataOver.error).toBe("AMOUNT_MISMATCH");
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("DRAFT");
 
-    // Test C: Exact amount (166,455.00 LKR) -> CONFIRMED & PAID_LOCKED
+    // Webhook Boundary Case 3: Exact LKR amount at threshold -> CONFIRMED & PAID_LOCKED
+    const exactStr = formatCents(expectedLkrCents);
     const exactPayload = {
       merchant_id: merchantId,
       order_id: boundaryOrderId,
       payment_id: "pay-exact-1c",
-      payhere_amount: "166455.00",
+      payhere_amount: exactStr,
       payhere_currency: "LKR",
       status_code: "2",
-      md5sig: "",
+      md5sig: crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}${exactStr}LKR2${secretHash}`).digest("hex").toUpperCase(),
     };
-    exactPayload.md5sig = crypto.createHash("md5").update(`${merchantId}${boundaryOrderId}166455.00LKR2${secretHash}`).digest("hex").toUpperCase();
-
-    const reqExact = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(exactPayload),
-    });
-    const resExact = await payhereWebhookPost(reqExact);
+    const resExact = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(exactPayload),
+      })
+    );
     expect(resExact.status).toBe(200);
     const dataExact = await resExact.json();
     expect(dataExact.status).toBe("CONFIRMED");
-    expect(dataExact.amountCents).toBe(16645500);
+    expect(dataExact.amountCents).toBe(expectedLkrCents);
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("PAID_LOCKED");
   });
 });

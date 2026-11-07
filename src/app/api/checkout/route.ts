@@ -2,8 +2,16 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
+import {
+  SESSION_COOKIE_NAME,
+  GUEST_CHECKOUT_COOKIE_NAME,
+  verifySessionToken,
+  signGuestCheckoutToken,
+  verifyGuestCheckoutToken,
+} from "@/lib/auth/session";
+import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 import { calculateTourPricing } from "@/lib/pricing";
 import { propagateTourDates, sortStopsAscending } from "@/lib/route-engine";
 import {
@@ -72,8 +80,8 @@ const CheckoutRequestSchema = z.object({
   flightNumber: z.string().max(30).optional(),
   flightArrivalTime: z.string().max(20).optional(),
   consentAccepted: z.literal(true),
+  guestCheckoutToken: z.string().optional(),
 });
-
 
 const PACKAGE_PRICING_CATALOG: Record<
   string,
@@ -108,9 +116,34 @@ const PACKAGE_PRICING_CATALOG: Record<
   },
 };
 
+/**
+ * GET /api/checkout
+ * Issues a short-lived signed guest checkout token for unauthenticated travelers on the checkout page.
+ */
+export async function GET(request: NextRequest) {
+  const clientIp = getClientIp(request);
+  const rateLimit = await checkRateLimitAsync(`checkout-token:${clientIp}`, 30, 60);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
+      { status: 429 }
+    );
+  }
+
+  const guestToken = await signGuestCheckoutToken(`guest-${crypto.randomUUID()}`, 3600);
+  const response = NextResponse.json({ guestCheckoutToken: guestToken });
+  response.cookies.set(GUEST_CHECKOUT_COOKIE_NAME, guestToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 3600,
+  });
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
-  const rateLimit = checkRateLimit(`checkout:${clientIp}`, 20, 60);
+  const rateLimit = await checkRateLimitAsync(`checkout:${clientIp}`, 20, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
@@ -134,6 +167,73 @@ export async function POST(request: NextRequest) {
   }
 
   const input = parsed.data;
+
+  // Checkout authorization rule (Fix 2):
+  // Requires EITHER an active session checked against the database OR a valid signed guest checkout token.
+  // Fails closed with 401 (if invalid/missing) or 503 (if database lookup fails).
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const headerGuestToken =
+    request.headers.get("x-guest-checkout-token") ||
+    request.cookies.get(GUEST_CHECKOUT_COOKIE_NAME)?.value ||
+    input.guestCheckoutToken;
+
+  let isAuthorizedCheckout = false;
+  if (sessionToken) {
+    const session = await verifySessionToken(sessionToken);
+    if (!session) {
+      const unauthRes = NextResponse.json(
+        { error: "UNAUTHORIZED", message: "Invalid or expired session token." },
+        { status: 401 }
+      );
+      unauthRes.cookies.delete(SESSION_COOKIE_NAME);
+      return unauthRes;
+    }
+
+    const activeCheck = await validateActiveUserSession(session);
+    if (!activeCheck.valid) {
+      if (activeCheck.httpStatus === 503) {
+        return NextResponse.json(
+          {
+            error: "SERVICE_UNAVAILABLE",
+            message: "Authentication database is temporarily unavailable. Failing closed.",
+            reason: activeCheck.reason,
+          },
+          { status: 503 }
+        );
+      }
+      const revokedRes = NextResponse.json(
+        {
+          error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED",
+          message: "Session is invalid or revoked.",
+          reason: activeCheck.reason,
+        },
+        { status: activeCheck.httpStatus || 401 }
+      );
+      revokedRes.cookies.delete(SESSION_COOKIE_NAME);
+      return revokedRes;
+    }
+    isAuthorizedCheckout = true;
+  } else if (headerGuestToken) {
+    const guestVerified = await verifyGuestCheckoutToken(headerGuestToken);
+    if (!guestVerified) {
+      return NextResponse.json(
+        { error: "UNAUTHORIZED", message: "Invalid or expired guest checkout token." },
+        { status: 401 }
+      );
+    }
+    isAuthorizedCheckout = true;
+  }
+
+  if (!isAuthorizedCheckout) {
+    return NextResponse.json(
+      {
+        error: "UNAUTHORIZED",
+        message: "Active authenticated session or signed guest checkout token is required.",
+      },
+      { status: 401 }
+    );
+  }
+
   const sortedStops = sortStopsAscending(input.stops);
   const calculatedStops = propagateTourDates(input.startDate, sortedStops);
 
@@ -210,9 +310,14 @@ export async function POST(request: NextRequest) {
   }
   serverBookingsStore.set(bookingRef, record);
 
-  const merchantId = process.env.PAYHERE_MERCHANT_ID || "1211149";
+  const merchantId =
+    process.env.PAYHERE_MERCHANT_ID ||
+    (process.env.NODE_ENV !== "production" ? "1211149" : "");
   const merchantSecret =
-    process.env.PAYHERE_MERCHANT_SECRET || "sandbox_merchant_secret_dev_only";
+    process.env.PAYHERE_MERCHANT_SECRET ||
+    (process.env.NODE_ENV !== "production"
+      ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret"
+      : "");
 
   const expectedAmountCents = Math.round(serverPricing.amountDueNow * 100);
   serverPaymentsStore.set(bookingRef, {
@@ -266,4 +371,3 @@ export async function POST(request: NextRequest) {
     { status: 201 }
   );
 }
-

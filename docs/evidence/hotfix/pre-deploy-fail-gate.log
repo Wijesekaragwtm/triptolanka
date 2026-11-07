@@ -1,0 +1,241 @@
+# EVIDENCE: pre-deploy-fail-gate
+# command: node scripts/pre-deploy-check.mjs --allow-any-branch --allow-dirty
+# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# TZ: (inherited: unset, system Asia/Colombo)
+# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# git status --porcelain at start: 
+#   M .env.example
+#    M docs/DEPLOY_RUNBOOK.md
+#    M docs/PAYHERE_SPECS.md
+#    M playwright.config.ts
+#    M scripts/pre-deploy-check.mjs
+#    M src/app/api/account/manifest/route.ts
+#    M src/app/api/admin/alerts/route.ts
+#    M src/app/api/auth/bootstrap/route.ts
+#    M src/app/api/auth/mfa/route.ts
+#    M src/app/api/auth/session/route.ts
+#    M src/app/api/checkout/route.ts
+#    M src/app/api/vehicles/route.ts
+#    M src/app/api/webhooks/payhere/route.ts
+#    M src/app/auth/sign-in/page.tsx
+#    M src/app/checkout/page.tsx
+#    M src/lib/auth/bootstrap.ts
+#    M src/lib/auth/session.ts
+#    M src/lib/auth/user-resolver.ts
+#    M src/lib/payments/payhere.ts
+#    M src/lib/pricing.ts
+#    M src/lib/security/client-ip.ts
+#    M src/lib/security/otp-manager.ts
+#    M src/lib/security/rate-limit.ts
+#    M src/middleware.ts
+#    M supabase/migrations/009_bootstrap_session_and_alerts.sql
+#    M supabase/tests/schema_and_triggers.test.ts
+#    M tests/unit/admin_alerts.test.ts
+#    M tests/unit/admin_bootstrap_safety.test.ts
+#    M tests/unit/api_and_middleware.test.ts
+#    M tests/unit/auth_and_security.test.ts
+#    M tests/unit/auth_escalation_negative.test.ts
+#    M tests/unit/payhere_webhook.test.ts
+#   ?? docs/evidence/hotfix/
+#   ?? tests/unit/__temp_fail_gate.test.ts
+#   ?? tests/unit/pre_deploy_check.test.ts
+#   ?? tests/unit/session_latency_benchmark.test.ts
+# started: 2026-11-07T05:47:08.390Z  ended: 2026-11-07T05:47:31.937Z
+# exit code: 1
+# ---------------- raw combined stdout+stderr ----------------
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+⏳ [CHECK] Checking active Git branch and working tree cleanliness...
+✅ [PASS] Git branch verified: hotfix/security-hardening-2
+✅ [PASS] Working tree clean.
+
+⏳ [CHECK] ESLint (max-warnings=0)...
+
+> pearlians@0.1.0 lint
+> eslint . --max-warnings 0
+
+✅ [PASS] ESLint (max-warnings=0)
+
+⏳ [CHECK] TypeScript strict typecheck...
+
+> pearlians@0.1.0 typecheck
+> tsc --noEmit
+
+✅ [PASS] TypeScript strict typecheck
+
+⏳ [CHECK] Vitest unit test suite...
+
+> pearlians@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Latency Benchmark (Fix 10)[2m > [22m[2mmeasures uncached database lookup vs 30-second cache hit latency
+[22m[39m[BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=44.229ms | 30s Cache Hit (N=1000): avg=0.04959ms
+
+ [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 502[2mms[22m[39m
+   [32m✓[39m Session Active-Check Latency Benchmark (Fix 10) [2m(1)[22m
+     [33m[2m✓[22m[39m measures uncached database lookup vs 30-second cache hit latency[33m 499[2mms[22m[39m
+ [32m✓[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 223[2mms[22m[39m
+[90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
+[22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
+
+ [32m✓[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 1276[2mms[22m[39m
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mResponse Table: mismatch after a valid signature (amount underpayment) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=AMOUNT_MISMATCH details=Expected 51000 cents, received 50999 cents
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mResponse Table: mismatch after a valid signature (wrong currency) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=CURRENCY_MISMATCH details=Expected currency "USD", received "LKR"
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mResponse Table: mismatch after a valid signature (wrong merchant) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=MERCHANT_MISMATCH details=Expected merchant_id "1211111", received "9999999"
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mResponse Table: transient database error gives 500 and rolls back event
+[22m[39mWebhook atomic confirmation failure: TypeError: Cannot read properties of null (reading 'finalTourTotal')
+    at Object.confirmBookingFn (C:/Users/G.W.Thushan Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:215:48)
+    at executeAtomicWebhookConfirmation (C:/Users/G.W.Thushan Menaka/Documents/perlians/src/lib/payments/webhook-store.ts:250:18)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at POST (C:/Users/G.W.Thushan Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:199:32)
+    at C:/Users/G.W.Thushan Menaka/Documents/perlians/tests/unit/payhere_webhook.test.ts:237:21
+    at [90mfile:///C:/Users/G.W.Thushan%20Menaka/Documents/perlians/[39mnode_modules/[4mvitest[24m/dist/chunks/run.BPv-BBRv.js:2801:20
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mFix 8 (Item H): computes deposit threshold via calculateTourPricing (group + promo discount + statutory permits + LKR FX) and tests exact boundary, -1 cent, and +1 cent
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 cents, received 18094274 cents
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)[2m > [22m[2mFix 8 (Item H): computes deposit threshold via calculateTourPricing (group + promo discount + statutory permits + LKR FX) and tests exact boundary, -1 cent, and +1 cent
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 cents, received 18094276 cents
+
+ [32m✓[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 152[2mms[22m[39m
+ [32m✓[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 316[2mms[22m[39m
+ [32m✓[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 162[2mms[22m[39m
+ [32m✓[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22m[2mstrictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, website manager)
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
+
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22m[2mverifies GET /api/admin/alerts returns NO personal data (SEC-03, FIND-05)
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
+
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22m[2mresolves alert with CONFIRM_MANUALLY, REFUND, and DISMISS via PATCH /api/admin/alerts
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
+
+ [32m✓[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32m✓[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+[90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
+[22m[39mDatabase rate limit RPC unconfigured in production; failing closed.
+
+[90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
+[22m[39mRate limit RPC returned HTTP 500 in production; failing closed.
+
+ [32m✓[39m tests/unit/auth_and_security.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m src/server/env.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
+[22m[39m
+⏳ [CHECK] Lint...
+✅ [PASS] Lint
+
+⏳ [CHECK] Unit Tests...
+
+[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
+[22m[39m
+❌ [FAIL] Unit Tests failed! Halting pre-deploy.
+
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, or failing gate, and 0 when all pass
+[22m[39m
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+⏳ [CHECK] Checking active Git branch and working tree cleanliness...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+⏳ [CHECK] Checking active Git branch and working tree cleanliness...
+
+🚀 ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
+==================================================
+
+⏳ [CHECK] Checking active Git branch and working tree cleanliness...
+✅ [PASS] Git branch verified: main
+✅ [PASS] Working tree clean.
+
+⏳ [CHECK] ESLint (max-warnings=0)...
+✅ [PASS] ESLint (max-warnings=0)
+
+⏳ [CHECK] TypeScript strict typecheck...
+✅ [PASS] TypeScript strict typecheck
+
+⏳ [CHECK] Vitest unit test suite...
+✅ [PASS] Vitest unit test suite
+
+⏳ [CHECK] Database schema and trigger tests...
+✅ [PASS] Database schema and trigger tests
+
+⏳ [CHECK] Next.js production build...
+✅ [PASS] Next.js production build
+
+🎉 ==================================================
+   ALL QUALITY GATES PASSED! READY FOR DEPLOY.
+==================================================
+
+
+[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, or failing gate, and 0 when all pass
+[22m[39m❌ [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
+❌ [FAIL] Working tree contains uncommitted changes:
+M package.json
+
+ [32m✓[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [31m❯[39m tests/unit/__temp_fail_gate.test.ts [2m([22m[2m1 test[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 9[2mms[22m[39m
+   [31m❯[39m Temporary Failing Gate Verification [2m(1)[22m
+[31m     [31m×[31m intentionally fails to verify pre-deploy halts with non-zero exit code[39m[32m 7[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/unit/__temp_fail_gate.test.ts[2m > [22mTemporary Failing Gate Verification[2m > [22mintentionally fails to verify pre-deploy halts with non-zero exit code
+[31m[1mAssertionError[22m: expected 1 to be 2 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 2[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m tests/unit/__temp_fail_gate.test.ts:[2m5:15[22m[39m
+    [90m  3|[39m describe("Temporary Failing Gate Verification", () => {
+    [90m  4|[39m   it("intentionally fails to verify pre-deploy halts with non-zero exi…
+    [90m  5|[39m     expect(1).toBe(2);
+    [90m   |[39m               [31m^[39m
+    [90m  6|[39m   });
+    [90m  7|[39m });
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m22 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m156 passed[39m[22m[90m (157)[39m
+[2m   Start at [22m 11:17:23
+[2m   Duration [22m 8.10s[2m (import 62%, tests 26%, worker 6%, transform 5%)[22m
+
+[2m    Isolate [22m [33m23 workers spawned[39m[2m · ~419ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~2.79s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+❌ [FAIL] Vitest unit test suite failed! Halting pre-deploy.
+
+# ---------------- end (exit code 1) ----------------

@@ -11,6 +11,7 @@ import {
 } from "@/lib/payments/webhook-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
+import { evaluateDepositThresholdCents } from "@/lib/pricing";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
 
@@ -68,7 +69,9 @@ export async function POST(request: NextRequest) {
     (process.env.NODE_ENV !== "production" ? "1211149" : "");
   const merchantSecret =
     process.env.PAYHERE_MERCHANT_SECRET ||
-    (process.env.NODE_ENV !== "production" ? "sandbox_merchant_secret_dev_only" : "");
+    (process.env.NODE_ENV !== "production"
+      ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret"
+      : "");
 
   // 1. Constant-time signature verification on raw body parameters (SEC-06, PAY-02)
   // On invalid signature: Return 401 with NO database write beyond rate limiting
@@ -207,24 +210,22 @@ export async function POST(request: NextRequest) {
         }
         if (booking) {
           // SPEC Section 6.2 (Deposit & Balance Settlement Rules) and Section 12 (Foreign Exchange Conversion)
-          const depositThresholdPct = 30; // Configurable by ADMIN via app_settings
-          const totalTourUsdCents = Math.round((booking.pricing.finalTourTotal || expectedAmountCents / 100) * 100);
-          const depositThresholdUsdCents = Math.ceil((totalTourUsdCents * depositThresholdPct) / 100);
+          // Computed strictly via src/lib/pricing.ts (evaluateDepositThresholdCents)
+          const thresholdEval = evaluateDepositThresholdCents({
+            finalTourTotalUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
+            depositThresholdPercent: 30,
+            receivedAmountCents: receivedCents,
+            paymentCurrency: payload.payhere_currency,
+            exchangeRateLocked: payment?.exchangeRateLocked,
+            contractAmountUsdCents: payment?.contractAmountUsdCents,
+            previousPaidUsdCents: (booking as any).paidAmountCents || 0,
+          });
 
-          let paymentUsdCents = receivedCents;
-          if (payload.payhere_currency !== "USD" && payment?.exchangeRateLocked && payment.exchangeRateLocked > 0) {
-            paymentUsdCents = Math.round(receivedCents / payment.exchangeRateLocked);
-          } else if (payment?.contractAmountUsdCents) {
-            paymentUsdCents = payment.contractAmountUsdCents;
-          }
-
-          const currentPaidUsdCents = (booking as any).paidAmountCents || 0;
-          const newPaidUsdCents = currentPaidUsdCents + paymentUsdCents;
-          (booking as any).paidAmountCents = newPaidUsdCents;
+          (booking as any).paidAmountCents = thresholdEval.cumulativePaidUsdCents;
 
           if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
             // Already locked/confirmed: keep status, balance payment updates balance only
-          } else if (newPaidUsdCents >= depositThresholdUsdCents) {
+          } else if (thresholdEval.meetsDepositThreshold) {
             // Deposit threshold (30%) satisfied in contract currency -> lock booking
             booking.status = "PAID_LOCKED";
           } else {

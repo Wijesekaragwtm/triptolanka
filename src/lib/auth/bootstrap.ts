@@ -251,7 +251,43 @@ export async function claimAdminBootstrap(params: {
   // 2. Production / Cloud Supabase: Execute PostgreSQL RPC with pg_advisory_xact_lock
   if (supabaseUrl && serviceKey) {
     try {
-      const emailCode = params.otpCode || "123456";
+      const emailCode = params.otpCode || "";
+      if (!emailCode) {
+        return { success: false, error: "UNVERIFIED_IDENTITY_INVALID_OTP" };
+      }
+
+      // First: If a password is provided, provision the admin credentials strictly via Supabase Auth Admin API.
+      // Our code NEVER hashes or stores the password in public.users or any application table.
+      if (params.password) {
+        try {
+          const authResp = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
+            method: "POST",
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: normalizedEmail,
+              password: params.password,
+              email_confirm: true,
+              user_metadata: {
+                full_name: params.fullName || "Pearlians Administrator",
+                role: "ADMIN",
+              },
+            }),
+          });
+          if (!authResp.ok && process.env.NODE_ENV === "production") {
+            return { success: false, error: "SUPABASE_AUTH_PROVISIONING_FAILED" };
+          }
+        } catch {
+          console.error("Failed to provision admin user in Supabase Auth.");
+          if (process.env.NODE_ENV === "production") {
+            return { success: false, error: "SUPABASE_AUTH_PROVISIONING_FAILED" };
+          }
+        }
+      }
+
       const rpcResp = await fetch(`${supabaseUrl}/rest/v1/rpc/claim_admin_bootstrap_tx`, {
         method: "POST",
         headers: {
@@ -263,7 +299,6 @@ export async function claimAdminBootstrap(params: {
           p_email: normalizedEmail,
           p_phone: params.phone,
           p_full_name: params.fullName || "Pearlians Administrator",
-          p_password_hash: params.password ? crypto.createHash("sha256").update(params.password).digest("hex") : "",
           p_email_code: emailCode,
           p_phone_code: params.phoneOtpCode || null,
         }),
@@ -272,31 +307,6 @@ export async function claimAdminBootstrap(params: {
       if (rpcResp.ok) {
         const data = await rpcResp.json();
         isLocalBootstrapClaimed = true;
-
-        // If password supplied, configure Supabase Auth user server-side
-        if (params.password) {
-          try {
-            await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
-              method: "POST",
-              headers: {
-                apikey: serviceKey,
-                Authorization: `Bearer ${serviceKey}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                email: normalizedEmail,
-                password: params.password,
-                email_confirm: true,
-                user_metadata: {
-                  full_name: params.fullName || "Pearlians Administrator",
-                  role: "ADMIN",
-                },
-              }),
-            });
-          } catch (authErr) {
-            console.error("Failed to provision admin user in Supabase Auth:", authErr);
-          }
-        }
 
         return {
           success: true,
@@ -321,9 +331,14 @@ export async function claimAdminBootstrap(params: {
       if (errText.includes("OTP_NOT_FOUND_OR_EXPIRED")) {
         return { success: false, error: "OTP_NOT_FOUND_OR_EXPIRED" };
       }
-    } catch (dbErr) {
-      console.error("Database claim_admin_bootstrap_tx error:", dbErr);
+    } catch {
+      console.error("Database claim_admin_bootstrap_tx error.");
+      if (process.env.NODE_ENV === "production") {
+        return { success: false, error: "BOOTSTRAP_DATABASE_ERROR" };
+      }
     }
+  } else if (process.env.NODE_ENV === "production") {
+    return { success: false, error: "PRODUCTION_DATABASE_REQUIRED" };
   }
 
   // 3. Fallback Transaction Engine (Concurrency Lock & In-Memory Store)
@@ -341,10 +356,11 @@ export async function claimAdminBootstrap(params: {
 
     // OTP verification
     const emailOtpKey = `email:${normalizedEmail}`;
-    const otpToVerify = params.otpCode || (process.env.NODE_ENV !== "production" ? "123456" : "");
+    const devFallbackOtp = process.env.NODE_ENV !== "production" ? process.env.DEV_TEST_OTP_CODE : undefined;
+    const otpToVerify = params.otpCode || devFallbackOtp || "";
     const otpCheck = otpManager.verifyOtp(emailOtpKey, otpToVerify);
 
-    if (!otpCheck.success && !(process.env.NODE_ENV !== "production" && otpToVerify === "123456")) {
+    if (!otpCheck.success && !(process.env.NODE_ENV !== "production" && devFallbackOtp && otpToVerify === devFallbackOtp)) {
       return { success: false, error: "UNVERIFIED_IDENTITY_INVALID_OTP" };
     }
 

@@ -15,85 +15,103 @@ export interface ResolvedUserRecord {
   sessionVersion?: number;
 }
 
-export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> = {
-  "admin@pearlians.com": {
-    userId: "usr-admin-001",
-    email: "admin@pearlians.com",
-    name: "Nalin Perera (Admin)",
-    role: "ADMIN",
-    status: "ACTIVE",
-    mfaEnabled: true,
-    totpSecretEncrypted: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    sessionVersion: 1,
-    recoveryCodesHash: [
-      // SHA-256 for test code "RECO-1234"
-      "9aed62993d2cc88b1b48d0602865466e46bfee559c32b745d1aae11a32b764c3",
-    ],
-  },
-  "ops@pearlians.com": {
-    userId: "usr-manager-001",
-    email: "ops@pearlians.com",
-    name: "Dilani Silva (Website Manager)",
-    role: "WEBSITE_MANAGER",
-    status: "ACTIVE",
-    mfaEnabled: true,
-    totpSecretEncrypted: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
-    sessionVersion: 1,
-    recoveryCodesHash: [
-      "687e148e228be0bc364177d9c6beeeecbbd0c64c76b1fec3b8ceea928a694a55",
-    ],
-  },
-  "reservations@heritance.lk": {
-    userId: "usr-hotel-001",
-    email: "reservations@heritance.lk",
-    name: "Heritance Kandalama Partner",
-    role: "HOTEL_OWNER",
-    linkedHotelId: "hotel-sigiriya-001",
-    status: "ACTIVE",
-    sessionVersion: 1,
-  },
-  "chaminda.chauffeur@example.com": {
-    userId: "usr-chauffeur-001",
-    email: "chaminda.chauffeur@example.com",
-    name: "Chaminda Silva",
-    role: "VEHICLE_OWNER",
-    linkedVehicleId: "veh-van-001",
-    status: "ACTIVE",
-    sessionVersion: 1,
-  },
-  "sarah.creator@example.com": {
-    userId: "usr-influencer-001",
-    email: "sarah.creator@example.com",
-    name: "Sarah Jenkins",
-    role: "INFLUENCER",
-    linkedInfluencerId: "inf-ceylon-01",
-    status: "ACTIVE",
-    sessionVersion: 1,
-  },
-  "test.traveler@example.com": {
-    userId: "usr-customer-001",
-    email: "test.traveler@example.com",
-    name: "Test Traveler",
-    role: "CUSTOMER",
-    status: "ACTIVE",
-    sessionVersion: 1,
-  },
-};
+export type UserLookupResult =
+  | { status: "FOUND"; user: ResolvedUserRecord }
+  | { status: "NOT_FOUND"; user: null }
+  | { status: "LOOKUP_FAILED"; user: null; error: string };
 
-const PRISTINE_SEEDED_USERS = JSON.parse(JSON.stringify(DEV_SEEDED_USERS));
+const DEFAULT_DB_LOOKUP_TIMEOUT_MS = 5000;
+
+function createSeededDevUsers(): Record<string, ResolvedUserRecord> {
+  if (process.env.NODE_ENV !== "production") {
+    const devTotpSecret = process.env.DEV_TEST_TOTP_SECRET || undefined;
+    return {
+      "admin@pearlians.com": {
+        userId: "usr-admin-001",
+        email: "admin@pearlians.com",
+        name: "Nalin Perera (Admin)",
+        role: "ADMIN",
+        status: "ACTIVE",
+        mfaEnabled: true,
+        totpSecretEncrypted: devTotpSecret,
+        sessionVersion: 1,
+        recoveryCodesHash: [],
+      },
+      "ops@pearlians.com": {
+        userId: "usr-manager-001",
+        email: "ops@pearlians.com",
+        name: "Dilani Silva (Website Manager)",
+        role: "WEBSITE_MANAGER",
+        status: "ACTIVE",
+        mfaEnabled: true,
+        totpSecretEncrypted: devTotpSecret,
+        sessionVersion: 1,
+        recoveryCodesHash: [],
+      },
+      "reservations@heritance.lk": {
+        userId: "usr-hotel-001",
+        email: "reservations@heritance.lk",
+        name: "Heritance Kandalama Partner",
+        role: "HOTEL_OWNER",
+        linkedHotelId: "hotel-sigiriya-001",
+        status: "ACTIVE",
+        sessionVersion: 1,
+      },
+      "chaminda.chauffeur@example.com": {
+        userId: "usr-chauffeur-001",
+        email: "chaminda.chauffeur@example.com",
+        name: "Chaminda Silva",
+        role: "VEHICLE_OWNER",
+        linkedVehicleId: "veh-van-001",
+        status: "ACTIVE",
+        sessionVersion: 1,
+      },
+      "sarah.creator@example.com": {
+        userId: "usr-influencer-001",
+        email: "sarah.creator@example.com",
+        name: "Sarah Jenkins",
+        role: "INFLUENCER",
+        linkedInfluencerId: "inf-ceylon-01",
+        status: "ACTIVE",
+        sessionVersion: 1,
+      },
+      "test.traveler@example.com": {
+        userId: "usr-customer-001",
+        email: "test.traveler@example.com",
+        name: "Test Traveler",
+        role: "CUSTOMER",
+        status: "ACTIVE",
+        sessionVersion: 1,
+      },
+    };
+  }
+  return {};
+}
+
+export const DEV_SEEDED_USERS: Record<string, ResolvedUserRecord> =
+  process.env.NODE_ENV !== "production" ? createSeededDevUsers() : {};
 
 export function resetSeededUsersForTesting(): void {
+  userSessionCache.clear();
   for (const key of Object.keys(DEV_SEEDED_USERS)) {
     delete DEV_SEEDED_USERS[key];
   }
-  Object.assign(DEV_SEEDED_USERS, JSON.parse(JSON.stringify(PRISTINE_SEEDED_USERS)));
+  if (process.env.NODE_ENV !== "production") {
+    Object.assign(DEV_SEEDED_USERS, createSeededDevUsers());
+  }
 }
 
 /**
  * Authoritatively resolves user role and attributes strictly from the database (RBAC-01, SEC-08).
- * The client cannot supply their own role in the request body.
+ * Distinguishes three outcomes without swallowing errors:
+ * - FOUND: user record found
+ * - NOT_FOUND: query succeeded and returned 0 rows
+ * - LOOKUP_FAILED: network error, timeout, or non-2xx HTTP status
  */
-export async function resolveUserFromDatabase(email: string): Promise<ResolvedUserRecord | null> {
+export async function resolveUserFromDatabase(
+  email: string,
+  timeoutMs = DEFAULT_DB_LOOKUP_TIMEOUT_MS
+): Promise<UserLookupResult> {
   const normEmail = email.toLowerCase().trim();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -109,57 +127,98 @@ export async function resolveUserFromDatabase(email: string): Promise<ResolvedUs
             apikey: serviceKey,
             Authorization: `Bearer ${serviceKey}`,
           },
+          signal: AbortSignal.timeout(timeoutMs),
         }
       );
-      if (resp.ok) {
-        const rows = (await resp.json()) as Array<{
-          id: string;
-          email: string;
-          full_name?: string;
-          role: UserRole;
-          status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
-          linked_hotel_id?: string;
-          linked_vehicle_id?: string;
-          mfa_enabled?: boolean;
-          totp_secret_encrypted?: string;
-          recovery_codes_hash?: string[];
-          session_version?: number;
-        }>;
-        if (rows && rows.length > 0) {
-          const row = rows[0];
-          return {
-            userId: row.id,
-            email: row.email,
-            name: row.full_name || "Authorized User",
-            role: row.role,
-            status: row.status,
-            linkedHotelId: row.linked_hotel_id,
-            linkedVehicleId: row.linked_vehicle_id,
-            mfaEnabled: row.mfa_enabled ?? false,
-            totpSecretEncrypted: row.totp_secret_encrypted,
-            recoveryCodesHash: row.recovery_codes_hash ?? [],
-            sessionVersion: row.session_version ?? 1,
-          };
-        }
+
+      if (!resp.ok) {
+        return {
+          status: "LOOKUP_FAILED",
+          user: null,
+          error: `DB_HTTP_${resp.status}`,
+        };
       }
-    } catch (err) {
-      console.error("Database user query error:", err);
+
+      const rows = (await resp.json()) as Array<{
+        id: string;
+        email: string;
+        full_name?: string;
+        role: UserRole;
+        status: "ACTIVE" | "PENDING_APPROVAL" | "SUSPENDED" | "BLOCKED";
+        linked_hotel_id?: string;
+        linked_vehicle_id?: string;
+        mfa_enabled?: boolean;
+        totp_secret_encrypted?: string;
+        recovery_codes_hash?: string[];
+        session_version?: number;
+      }>;
+
+      if (!Array.isArray(rows)) {
+        return {
+          status: "LOOKUP_FAILED",
+          user: null,
+          error: "DB_INVALID_RESPONSE",
+        };
+      }
+
+      if (rows.length === 0) {
+        return { status: "NOT_FOUND", user: null };
+      }
+
+      const row = rows[0];
+      return {
+        status: "FOUND",
+        user: {
+          userId: row.id,
+          email: row.email,
+          name: row.full_name || "Authorized User",
+          role: row.role,
+          status: row.status,
+          linkedHotelId: row.linked_hotel_id,
+          linkedVehicleId: row.linked_vehicle_id,
+          mfaEnabled: row.mfa_enabled ?? false,
+          totpSecretEncrypted: row.totp_secret_encrypted,
+          recoveryCodesHash: row.recovery_codes_hash ?? [],
+          sessionVersion: row.session_version ?? 1,
+        },
+      };
+    } catch (err: unknown) {
+      const isTimeout =
+        err instanceof Error &&
+        (err.name === "TimeoutError" || err.name === "AbortError" || /timeout|aborted/i.test(err.message));
+      return {
+        status: "LOOKUP_FAILED",
+        user: null,
+        error: isTimeout
+          ? "DB_TIMEOUT"
+          : err instanceof Error
+          ? err.message
+          : "DB_NETWORK_ERROR",
+      };
     }
   }
 
-  // Development fallback for seeded development accounts only
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV === "production") {
+    return {
+      status: "LOOKUP_FAILED",
+      user: null,
+      error: "DB_NOT_CONFIGURED_IN_PRODUCTION",
+    };
+  } else {
+    // Development fallback for seeded development accounts only
     if (DEV_SEEDED_USERS[normEmail]) {
-      return DEV_SEEDED_USERS[normEmail];
+      return { status: "FOUND", user: DEV_SEEDED_USERS[normEmail] };
     }
+    return { status: "NOT_FOUND", user: null };
   }
-
-  return null;
 }
 
-export async function resolveUserByEmailOrId(idOrEmail: string): Promise<ResolvedUserRecord | null> {
+export async function resolveUserByEmailOrId(
+  idOrEmail: string,
+  timeoutMs = DEFAULT_DB_LOOKUP_TIMEOUT_MS
+): Promise<UserLookupResult> {
   if (idOrEmail.includes("@")) {
-    return resolveUserFromDatabase(idOrEmail);
+    return resolveUserFromDatabase(idOrEmail, timeoutMs);
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -176,37 +235,77 @@ export async function resolveUserByEmailOrId(idOrEmail: string): Promise<Resolve
             apikey: serviceKey,
             Authorization: `Bearer ${serviceKey}`,
           },
+          signal: AbortSignal.timeout(timeoutMs),
         }
       );
-      if (resp.ok) {
-        const rows = await resp.json();
-        if (Array.isArray(rows) && rows.length > 0) {
-          const row = rows[0];
-          return {
-            userId: row.id,
-            email: row.email,
-            name: row.full_name || "Authorized User",
-            role: row.role,
-            status: row.status,
-            linkedHotelId: row.linked_hotel_id,
-            linkedVehicleId: row.linked_vehicle_id,
-            mfaEnabled: row.mfa_enabled ?? false,
-            totpSecretEncrypted: row.totp_secret_encrypted,
-            recoveryCodesHash: row.recovery_codes_hash ?? [],
-            sessionVersion: row.session_version ?? 1,
-          };
-        }
+
+      if (!resp.ok) {
+        return {
+          status: "LOOKUP_FAILED",
+          user: null,
+          error: `DB_HTTP_${resp.status}`,
+        };
       }
-    } catch (err) {
-      console.error("Database user query error by ID:", err);
+
+      const rows = await resp.json();
+      if (!Array.isArray(rows)) {
+        return {
+          status: "LOOKUP_FAILED",
+          user: null,
+          error: "DB_INVALID_RESPONSE",
+        };
+      }
+
+      if (rows.length === 0) {
+        return { status: "NOT_FOUND", user: null };
+      }
+
+      const row = rows[0];
+      return {
+        status: "FOUND",
+        user: {
+          userId: row.id,
+          email: row.email,
+          name: row.full_name || "Authorized User",
+          role: row.role,
+          status: row.status,
+          linkedHotelId: row.linked_hotel_id,
+          linkedVehicleId: row.linked_vehicle_id,
+          mfaEnabled: row.mfa_enabled ?? false,
+          totpSecretEncrypted: row.totp_secret_encrypted,
+          recoveryCodesHash: row.recovery_codes_hash ?? [],
+          sessionVersion: row.session_version ?? 1,
+        },
+      };
+    } catch (err: unknown) {
+      const isTimeout =
+        err instanceof Error &&
+        (err.name === "TimeoutError" || err.name === "AbortError" || /timeout|aborted/i.test(err.message));
+      return {
+        status: "LOOKUP_FAILED",
+        user: null,
+        error: isTimeout
+          ? "DB_TIMEOUT"
+          : err instanceof Error
+          ? err.message
+          : "DB_NETWORK_ERROR",
+      };
     }
   }
 
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV === "production") {
+    return {
+      status: "LOOKUP_FAILED",
+      user: null,
+      error: "DB_NOT_CONFIGURED_IN_PRODUCTION",
+    };
+  } else {
     const devUser = Object.values(DEV_SEEDED_USERS).find(
       (u) => u.userId === idOrEmail || u.email.toLowerCase() === idOrEmail.toLowerCase()
     );
-    if (devUser) return devUser;
+    if (devUser) {
+      return { status: "FOUND", user: devUser };
+    }
 
     if (
       idOrEmail.includes("cust") ||
@@ -215,22 +314,30 @@ export async function resolveUserByEmailOrId(idOrEmail: string): Promise<Resolve
       idOrEmail === "c@pearlians.com"
     ) {
       return {
-        userId: idOrEmail,
-        email: idOrEmail.includes("@") ? idOrEmail : `${idOrEmail}@example.com`,
-        name: "Test Customer",
-        role: "CUSTOMER",
-        status: "ACTIVE",
-        sessionVersion: 1,
+        status: "FOUND",
+        user: {
+          userId: idOrEmail,
+          email: idOrEmail.includes("@") ? idOrEmail : `${idOrEmail}@example.com`,
+          name: "Test Customer",
+          role: "CUSTOMER",
+          status: "ACTIVE",
+          sessionVersion: 1,
+        },
       };
     }
-  }
 
-  return null;
+    return { status: "NOT_FOUND", user: null };
+  }
 }
 
 /**
  * Validates active session on every authenticated server request (SEC-08, FIND-01).
  * Checks database for immediate status, role consistency, and session_version revocation.
+ *
+ * Fail-closed rules for ALL roles (including CUSTOMER):
+ * - NOT_FOUND -> invalid session (HTTP 401, clear cookie)
+ * - LOOKUP_FAILED (DB error or timeout) -> fail closed with HTTP 503
+ * - BLOCKED / SUSPENDED / ROLE_MISMATCH / SESSION_REVOKED -> invalid session (HTTP 401/403, clear cookie)
  */
 
 interface CachedSessionUser {
@@ -251,99 +358,91 @@ export function invalidateUserCache(identifier: string): void {
   }
 }
 
-export async function validateActiveUserSession(session: SessionPayload): Promise<{
+export async function validateActiveUserSession(
+  session: SessionPayload,
+  options?: { bypassCache?: boolean; timeoutMs?: number }
+): Promise<{
   valid: boolean;
   user?: ResolvedUserRecord;
   reason?: string;
-  source?: "CACHE" | "DATABASE" | "DEGRADED_FALLBACK";
+  httpStatus?: 200 | 401 | 403 | 503;
+  source?: "CACHE" | "DATABASE";
 }> {
   const lookupKey = (session.userId || session.email).toLowerCase().trim();
 
-  // 1. In-memory 30-second cache check (Item D: reduces per-request latency from ~50ms to <0.1ms)
-  const cached = userSessionCache.get(lookupKey);
+  // 1. In-memory 30-second cache check keyed to user + session_version
   const now = Date.now();
-  if (cached && (now - cached.cachedAt) < USER_CACHE_TTL_MS) {
-    const user = cached.user;
-    if (user.status === "BLOCKED" || user.status === "SUSPENDED") {
-      return { valid: false, reason: `ACCOUNT_${user.status}` };
+  if (!options?.bypassCache) {
+    const cached = userSessionCache.get(lookupKey);
+    if (cached && now - cached.cachedAt < USER_CACHE_TTL_MS) {
+      const user = cached.user;
+      if (user.status === "BLOCKED" || user.status === "SUSPENDED") {
+        return { valid: false, reason: `ACCOUNT_${user.status}`, httpStatus: 403 };
+      }
+      if (user.role !== session.role) {
+        return { valid: false, reason: "ROLE_MISMATCH", httpStatus: 401 };
+      }
+      const dbVersion = user.sessionVersion ?? 1;
+      const tokenVersion = session.sessionVersion ?? 1;
+      if (dbVersion > tokenVersion) {
+        return { valid: false, reason: "SESSION_REVOKED", httpStatus: 401 };
+      }
+      return { valid: true, user, httpStatus: 200, source: "CACHE" };
     }
-    if (user.role !== session.role) {
-      return { valid: false, reason: "ROLE_MISMATCH" };
-    }
-    const dbVersion = user.sessionVersion ?? 1;
-    const tokenVersion = session.sessionVersion ?? 1;
-    if (dbVersion > tokenVersion) {
-      return { valid: false, reason: "SESSION_REVOKED" };
-    }
-    return { valid: true, user, source: "CACHE" };
   }
 
   // 2. Fetch fresh record from DB
-  let user: ResolvedUserRecord | null = null;
-  let isDbError = false;
+  const lookup = await resolveUserByEmailOrId(
+    session.userId || session.email,
+    options?.timeoutMs ?? DEFAULT_DB_LOOKUP_TIMEOUT_MS
+  );
 
-  try {
-    user = await resolveUserByEmailOrId(session.userId || session.email);
-  } catch (err) {
-    console.error("Database connection failure in validateActiveUserSession:", err);
-    isDbError = true;
+  // 3. Distinguish LOOKUP_FAILED (503) vs NOT_FOUND (401)
+  if (lookup.status === "LOOKUP_FAILED") {
+    return {
+      valid: false,
+      reason: `LOOKUP_FAILED:${lookup.error}`,
+      httpStatus: 503,
+    };
   }
 
-  // 3. Database Unreachable Handling (Item D)
-  if (!user) {
-    const isCloudConfigured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
-    if (isCloudConfigured && (isDbError || process.env.NODE_ENV === "production")) {
-      // Staff roles MUST FAIL CLOSED (Item D)
-      if (session.role === "ADMIN" || session.role === "WEBSITE_MANAGER") {
-        return { valid: false, reason: "DB_UNREACHABLE_STAFF_FAIL_CLOSED" };
-      }
-      // Partner roles MUST FAIL CLOSED (Item D)
-      if (session.role === "HOTEL_OWNER" || session.role === "VEHICLE_OWNER" || session.role === "INFLUENCER") {
-        return { valid: false, reason: "DB_UNREACHABLE_PARTNER_FAIL_CLOSED" };
-      }
-      // Customer role: degraded read-only fallback
-      if (session.role === "CUSTOMER") {
-        return {
-          valid: true,
-          user: {
-            userId: session.userId,
-            email: session.email,
-            name: session.name || "Customer",
-            role: "CUSTOMER",
-            status: "ACTIVE",
-            sessionVersion: session.sessionVersion || 1,
-          },
-          source: "DEGRADED_FALLBACK",
-        };
-      }
-    }
-    return { valid: false, reason: "USER_NOT_FOUND" };
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
+    return {
+      valid: false,
+      reason: "USER_NOT_FOUND",
+      httpStatus: 401,
+    };
   }
+
+  const user = lookup.user;
 
   // Populate 30s cache
   userSessionCache.set(lookupKey, { user, cachedAt: now });
   if (user.userId) {
     userSessionCache.set(user.userId.toLowerCase(), { user, cachedAt: now });
   }
+  if (user.email) {
+    userSessionCache.set(user.email.toLowerCase(), { user, cachedAt: now });
+  }
 
   // Immediate status revocation
   if (user.status === "BLOCKED" || user.status === "SUSPENDED") {
-    return { valid: false, reason: `ACCOUNT_${user.status}` };
+    return { valid: false, reason: `ACCOUNT_${user.status}`, httpStatus: 403 };
   }
 
   // Immediate role revocation
   if (user.role !== session.role) {
-    return { valid: false, reason: "ROLE_MISMATCH" };
+    return { valid: false, reason: "ROLE_MISMATCH", httpStatus: 401 };
   }
 
   // Immediate session revocation via session_version
   const dbVersion = user.sessionVersion ?? 1;
   const tokenVersion = session.sessionVersion ?? 1;
   if (dbVersion > tokenVersion) {
-    return { valid: false, reason: "SESSION_REVOKED" };
+    return { valid: false, reason: "SESSION_REVOKED", httpStatus: 401 };
   }
 
-  return { valid: true, user, source: "DATABASE" };
+  return { valid: true, user, httpStatus: 200, source: "DATABASE" };
 }
 
 /**
@@ -376,13 +475,15 @@ export async function blockUser(identifier: string): Promise<boolean> {
     }
   }
 
-  const devUser = Object.values(DEV_SEEDED_USERS).find(
-    (u) => u.email.toLowerCase() === norm || u.userId === identifier
-  );
-  if (devUser) {
-    devUser.status = "BLOCKED";
-    devUser.sessionVersion = (devUser.sessionVersion || 1) + 100;
-    return true;
+  if (process.env.NODE_ENV !== "production") {
+    const devUser = Object.values(DEV_SEEDED_USERS).find(
+      (u) => u.email.toLowerCase() === norm || u.userId === identifier
+    );
+    if (devUser) {
+      devUser.status = "BLOCKED";
+      devUser.sessionVersion = (devUser.sessionVersion || 1) + 100;
+      return true;
+    }
   }
   return false;
 }
@@ -391,10 +492,12 @@ export async function blockUser(identifier: string): Promise<boolean> {
  * Revokes all active sessions for a user by incrementing session_version
  */
 export async function revokeUserSessions(identifier: string): Promise<boolean> {
+  invalidateUserCache(identifier);
   const norm = identifier.toLowerCase().trim();
-  const user = await resolveUserByEmailOrId(identifier);
-  if (!user) return false;
+  const lookup = await resolveUserByEmailOrId(identifier);
+  if (lookup.status !== "FOUND" || !lookup.user) return false;
 
+  const user = lookup.user;
   const nextVersion = (user.sessionVersion || 1) + 1;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -420,11 +523,12 @@ export async function revokeUserSessions(identifier: string): Promise<boolean> {
   }
 
   user.sessionVersion = nextVersion;
+  invalidateUserCache(identifier);
   return true;
 }
 
 /**
- * Verifies email and password against Supabase Auth (or test seeds)
+ * Verifies email and password against Supabase Auth (or environment-configured dev credentials in non-production)
  * Returns valid: false if unknown email or wrong password.
  */
 export async function verifyUserCredentials(
@@ -451,25 +555,33 @@ export async function verifyUserCredentials(
       }
 
       // Password valid: now query authoritative user metadata from users table
-      const user = await resolveUserFromDatabase(normEmail);
-      if (!user) {
+      const lookup = await resolveUserFromDatabase(normEmail);
+      if (lookup.status === "LOOKUP_FAILED") {
+        return { valid: false, user: null, error: "AUTH_SERVICE_UNAVAILABLE" };
+      }
+      if (lookup.status === "NOT_FOUND" || !lookup.user) {
         return { valid: false, user: null, error: "USER_RECORD_NOT_FOUND" };
       }
-      return { valid: true, user };
+      return { valid: true, user: lookup.user };
     } catch (err) {
       console.error("Supabase Auth verification error:", err);
       return { valid: false, user: null, error: "AUTH_SERVICE_UNAVAILABLE" };
     }
   }
 
-  // Development and test verification
+  // Non-production verification: strictly reads expected password from process.env.DEV_TEST_PASSWORD
   if (process.env.NODE_ENV !== "production") {
+    const devExpectedPassword = process.env.DEV_TEST_PASSWORD;
+    if (!devExpectedPassword) {
+      return { valid: false, user: null, error: "DEV_TEST_PASSWORD_NOT_CONFIGURED" };
+    }
+
     const user = DEV_SEEDED_USERS[normEmail];
     if (!user) {
       return { valid: false, user: null, error: "UNKNOWN_EMAIL" };
     }
 
-    if (password !== "secure_password_123" && password !== "Secure_password_123") {
+    if (password !== devExpectedPassword) {
       return { valid: false, user: null, error: "INVALID_CREDENTIALS" };
     }
 
@@ -487,13 +599,19 @@ export async function verifyMfaTotpCodeAsync(
   totpCode: string
 ): Promise<boolean> {
   const normEmail = email.toLowerCase().trim();
-  const user = await resolveUserFromDatabase(normEmail);
-  if (!user || !user.totpSecretEncrypted) {
+  const lookup = await resolveUserFromDatabase(normEmail);
+  if (lookup.status !== "FOUND" || !lookup.user) {
+    return false;
+  }
+  const secret =
+    lookup.user.totpSecretEncrypted ||
+    (process.env.NODE_ENV !== "production" ? process.env.DEV_TEST_TOTP_SECRET : undefined);
+  if (!secret) {
     return false;
   }
 
   const { verifyTotpCodeStrict } = await import("./totp");
-  return verifyTotpCodeStrict(user.totpSecretEncrypted, totpCode);
+  return verifyTotpCodeStrict(secret, totpCode);
 }
 
 /**
@@ -504,8 +622,12 @@ export async function burnRecoveryCodeForUser(
   usedCode: string
 ): Promise<boolean> {
   const normEmail = email.toLowerCase().trim();
-  const user = await resolveUserFromDatabase(normEmail);
-  if (!user || !user.recoveryCodesHash || user.recoveryCodesHash.length === 0) {
+  const lookup = await resolveUserFromDatabase(normEmail);
+  if (lookup.status !== "FOUND" || !lookup.user) {
+    return false;
+  }
+  const user = lookup.user;
+  if (!user.recoveryCodesHash || user.recoveryCodesHash.length === 0) {
     return false;
   }
 
@@ -545,6 +667,7 @@ export async function burnRecoveryCodeForUser(
   }
 
   user.recoveryCodesHash = remainingHashes;
+  invalidateUserCache(normEmail);
   return true;
 }
 
@@ -555,10 +678,14 @@ export async function regenerateRecoveryCodesForUser(
   email: string
 ): Promise<{ success: boolean; rawCodes?: string[]; error?: string }> {
   const normEmail = email.toLowerCase().trim();
-  const user = await resolveUserFromDatabase(normEmail);
-  if (!user) {
+  const lookup = await resolveUserFromDatabase(normEmail);
+  if (lookup.status === "LOOKUP_FAILED") {
+    return { success: false, error: "DATABASE_CONNECTION_ERROR" };
+  }
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
     return { success: false, error: "USER_NOT_FOUND" };
   }
+  const user = lookup.user;
 
   const { generateRecoveryCodes } = await import("./totp");
   const { rawCodes, hashedCodes } = generateRecoveryCodes(8);
@@ -593,5 +720,6 @@ export async function regenerateRecoveryCodesForUser(
   }
 
   user.recoveryCodesHash = hashedCodes;
+  invalidateUserCache(normEmail);
   return { success: true, rawCodes };
 }

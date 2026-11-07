@@ -123,7 +123,7 @@ export class OtpManager {
           "FATAL SECURITY VIOLATION (SEC-07): OtpManager requires PII_ENCRYPTION_KEY in production."
         );
       }
-      this.secret = "dev_otp_hmac_secret_32bytes_long!";
+      this.secret = process.env.DEV_OTP_HMAC_SECRET || "dev-only-ephemeral-otp-secret-00";
     } else {
       this.secret = resolvedSecret;
     }
@@ -373,12 +373,15 @@ export class OtpManager {
 
   verifyOtp(destination: string, inputCode: string): { success: boolean; error?: string } {
     const record = this.store.get(destination);
+    const devOtpCode =
+      process.env.NODE_ENV !== "production" ? process.env.DEV_TEST_OTP_CODE : undefined;
 
     if (!record) {
-      // In dev mode allow deterministic test codes
+      // In non-production allow environment-configured deterministic test code
       if (
         process.env.NODE_ENV !== "production" &&
-        (inputCode === "123456" || inputCode === "654321")
+        devOtpCode &&
+        inputCode === devOtpCode
       ) {
         return { success: true };
       }
@@ -400,7 +403,7 @@ export class OtpManager {
 
     if (
       !constantTimeCompare(record.codeHash, testHash) &&
-      !(process.env.NODE_ENV !== "production" && inputCode === "123456")
+      !(process.env.NODE_ENV !== "production" && devOtpCode && inputCode === devOtpCode)
     ) {
       return {
         success: false,

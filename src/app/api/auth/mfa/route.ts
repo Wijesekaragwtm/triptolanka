@@ -18,7 +18,7 @@ import {
   validateActiveUserSession,
   DEV_SEEDED_USERS,
 } from "@/lib/auth/user-resolver";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
 import { otpManager } from "@/lib/security/otp-manager";
 
@@ -38,7 +38,7 @@ const MfaActionSchema = z.object({
  */
 export async function GET(request: NextRequest) {
   const clientIp = getClientIp(request);
-  const rateLimit = checkRateLimit(`mfa-enroll:${clientIp}`, 10, 60);
+  const rateLimit = await checkRateLimitAsync(`mfa-enroll:${clientIp}`, 10, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
@@ -55,6 +55,12 @@ export async function GET(request: NextRequest) {
     const session = await verifySessionToken(sessionToken);
     if (session && (session.role === "ADMIN" || session.role === "WEBSITE_MANAGER")) {
       const activeCheck = await validateActiveUserSession(session);
+      if (!activeCheck.valid && activeCheck.httpStatus === 503) {
+        return NextResponse.json(
+          { error: "SERVICE_UNAVAILABLE", reason: activeCheck.reason },
+          { status: 503 }
+        );
+      }
       if (activeCheck.valid) {
         authorizedEmail = session.email;
       }
@@ -78,10 +84,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const user = await resolveUserFromDatabase(authorizedEmail);
-  if (!user) {
+  const lookup = await resolveUserFromDatabase(authorizedEmail);
+  if (lookup.status === "LOOKUP_FAILED") {
+    return NextResponse.json(
+      { error: "SERVICE_UNAVAILABLE", reason: lookup.error },
+      { status: 503 }
+    );
+  }
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
     return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
   }
+  const user = lookup.user;
 
   const secret = generateTotpSecret();
   const issuer = "Pearlians Ceylon";
@@ -106,7 +119,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
-  const rateLimit = checkRateLimit(`mfa-verify:${clientIp}`, 15, 60);
+  const rateLimit = await checkRateLimitAsync(`mfa-verify:${clientIp}`, 15, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", message: "Too many attempts." },
@@ -130,10 +143,17 @@ export async function POST(request: NextRequest) {
   }
 
   const data = parsed.data;
-  const user = await resolveUserFromDatabase(data.email);
-  if (!user) {
+  const lookup = await resolveUserFromDatabase(data.email);
+  if (lookup.status === "LOOKUP_FAILED") {
+    return NextResponse.json(
+      { error: "SERVICE_UNAVAILABLE", reason: lookup.error },
+      { status: 503 }
+    );
+  }
+  if (lookup.status === "NOT_FOUND" || !lookup.user) {
     return NextResponse.json({ error: "USER_NOT_FOUND" }, { status: 404 });
   }
+  const user = lookup.user;
 
   // Action 1: Pre-enrollment second factor verification
   if (data.action === "VERIFY_ENROLLMENT_FACTOR") {
@@ -268,9 +288,15 @@ export async function PUT(request: NextRequest) {
 
   const activeCheck = await validateActiveUserSession(session);
   if (!activeCheck.valid) {
+    if (activeCheck.httpStatus === 503) {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE", message: "Authentication database unavailable." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
-      { error: "FORBIDDEN", message: "Session is no longer active." },
-      { status: 403 }
+      { error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED", message: "Session is no longer active." },
+      { status: activeCheck.httpStatus || 401 }
     );
   }
 

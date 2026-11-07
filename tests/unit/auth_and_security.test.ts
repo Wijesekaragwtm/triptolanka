@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { isRouteAllowed, UserRole } from "@/middleware";
 import { constantTimeCompare, encryptPii, decryptPii, generateHmacSha256 } from "@/lib/security/crypto";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimit, checkRateLimitAsync, cleanupExpiredRateLimitsAsync, resetRateLimitsForTesting } from "@/lib/security/rate-limit";
+import { getClientIp } from "@/lib/security/client-ip";
 import { registrationSchema } from "@/lib/security/auth-schemas";
 import { OtpManager, MockWhatsAppAdapter, MockSmsAdapter } from "@/lib/security/otp-manager";
+import { NextRequest } from "next/server";
+import { vi } from "vitest";
 
 describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
   // 1. Password Policy & Registration Validation (FLOW-05)
@@ -137,6 +140,75 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
     const sig2 = generateHmacSha256(bookingRef, secret);
     expect(sig1).toBe(sig2);
     expect(sig1.length).toBe(64); // 256-bit hex
+  });
+
+  // 7. Fix 5: Production Client IP Refuses Spoofable X-Forwarded-For & Database-Backed Rate Limiter Fails Closed
+  it("Fix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production", async () => {
+    resetRateLimitsForTesting();
+    const prevNodeEnv = process.env.NODE_ENV;
+    (process.env as any).NODE_ENV = "production";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      // 1. Authoritative x-nf-client-connection-ip present in production -> returned
+      const reqWithNf = new NextRequest("http://localhost:3000/api/auth/session", {
+        headers: {
+          "x-nf-client-connection-ip": "198.51.100.42",
+          "x-forwarded-for": "10.0.0.1",
+        },
+      });
+      expect(getClientIp(reqWithNf)).toBe("198.51.100.42");
+
+      // 2. Missing x-nf-client-connection-ip in production -> does NOT fall back to x-forwarded-for or x-real-ip
+      const reqSpoofed = new NextRequest("http://localhost:3000/api/auth/session", {
+        headers: {
+          "x-forwarded-for": "203.0.113.99",
+          "x-real-ip": "203.0.113.88",
+        },
+      });
+      expect(getClientIp(reqSpoofed)).toBe("missing-platform-ip");
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Missing authoritative x-nf-client-connection-ip header in production")
+      );
+
+      // 3. checkRateLimitAsync in production with no Supabase config -> fails closed (no in-memory fallback)
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const unconfigRes = await checkRateLimitAsync("prod:unconfig:1", 10, 60);
+      expect(unconfigRes.success).toBe(false);
+
+      // 4. checkRateLimitAsync in production when DB RPC returns HTTP 500 -> fails closed
+      process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+      process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(
+        new Response("RPC Error", { status: 500 })
+      );
+      const rpcFailRes = await checkRateLimitAsync("prod:rpc-fail:1", 10, 60);
+      expect(rpcFailRes.success).toBe(false);
+
+      // 5. checkRateLimitAsync in production when DB RPC succeeds -> returns DB decision
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify({ allowed: true, remaining: 9, reset_seconds: 60 }), {
+          status: 200,
+        })
+      );
+      const rpcOkRes = await checkRateLimitAsync("prod:rpc-ok:1", 10, 60);
+      expect(rpcOkRes.success).toBe(true);
+      expect(rpcOkRes.remaining).toBe(9);
+
+      // 6. cleanupExpiredRateLimitsAsync calls cleanup_expired_rate_limits RPC
+      vi.spyOn(global, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify(12), { status: 200 })
+      );
+      const cleanupRes = await cleanupExpiredRateLimitsAsync();
+      expect(cleanupRes.ok).toBe(true);
+      expect(cleanupRes.deletedCount).toBe(12);
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      vi.restoreAllMocks();
+    }
   });
 });
 

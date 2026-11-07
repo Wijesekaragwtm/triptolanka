@@ -43,10 +43,10 @@ describe("Payment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)", (
   });
 
   it("strictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, website manager)", async () => {
-    // 1. Unauthenticated request
+    // 1. Unauthenticated request -> 401
     const unauthReq = new NextRequest("http://localhost:3000/api/admin/alerts");
     const unauthRes = await alertsGet(unauthReq);
-    expect(unauthRes.status).toBe(403);
+    expect(unauthRes.status).toBe(401);
 
     // 2. Customer role
     const custReq = new NextRequest("http://localhost:3000/api/admin/alerts", {

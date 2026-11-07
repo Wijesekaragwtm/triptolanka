@@ -5,6 +5,8 @@ import {
   upsertDynamicVehicle,
 } from "@/lib/vehicles/store";
 import { DynamicVehicle } from "@/lib/vehicles/types";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
+import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -29,6 +31,47 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (token) {
+    const session = await verifySessionToken(token);
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "UNAUTHORIZED", message: "Invalid session token." },
+        { status: 401 }
+      );
+    }
+    const activeCheck = await validateActiveUserSession(session);
+    if (!activeCheck.valid) {
+      if (activeCheck.httpStatus === 503) {
+        return NextResponse.json(
+          { success: false, error: "SERVICE_UNAVAILABLE", message: "Authentication database unavailable." },
+          { status: 503 }
+        );
+      }
+      const res = NextResponse.json(
+        { success: false, error: activeCheck.httpStatus === 403 ? "FORBIDDEN" : "UNAUTHORIZED", message: "Session revoked." },
+        { status: activeCheck.httpStatus || 401 }
+      );
+      res.cookies.delete(SESSION_COOKIE_NAME);
+      return res;
+    }
+    if (
+      session.role !== "ADMIN" &&
+      session.role !== "WEBSITE_MANAGER" &&
+      session.role !== "VEHICLE_OWNER"
+    ) {
+      return NextResponse.json(
+        { success: false, error: "FORBIDDEN", message: "Role not permitted to modify fleet." },
+        { status: 403 }
+      );
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { success: false, error: "UNAUTHORIZED", message: "Authentication required." },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await req.json();
     if (!body.name || !body.vehicle_type || !body.max_passengers) {

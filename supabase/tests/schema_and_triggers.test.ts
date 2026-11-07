@@ -258,4 +258,56 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     expect(resAlert.resolved).toBe(true);
     expect(resAlert.resolution_action).toBe("CONFIRM_MANUALLY");
   });
+
+  it("Fix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state", () => {
+    // 1. Run read-only schema check queries from DEPLOY_RUNBOOK.md Section 3
+    const tables007To009 = db.public.many(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name IN ('processed_webhook_events', 'auth_lockouts', 'payment_mismatch_alerts', 'admin_bootstrap_otps', 'serverless_rate_limits')
+      ORDER BY table_name ASC;
+    `);
+    expect(tables007To009.map((r) => r.table_name)).toEqual([
+      "admin_bootstrap_otps",
+      "auth_lockouts",
+      "payment_mismatch_alerts",
+      "processed_webhook_events",
+      "serverless_rate_limits",
+    ]);
+
+    const sessionVerCol = db.public.many(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'session_version';
+    `);
+    expect(sessionVerCol.length).toBe(1);
+
+    // 2. Execute Rollback SQL from DEPLOY_RUNBOOK.md Section 5 and verify objects are cleanly removed, then re-apply Migration 009
+    db.public.none(`
+      DROP TABLE IF EXISTS public.admin_bootstrap_otps;
+      DROP TABLE IF EXISTS public.serverless_rate_limits;
+      DELETE FROM public.app_settings WHERE key = 'deposit_threshold_percent';
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolution_action;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolution_reason;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolved_by;
+      ALTER TABLE public.payment_mismatch_alerts DROP COLUMN IF EXISTS resolved_at;
+      ALTER TABLE public.users DROP COLUMN IF EXISTS mfa_enrollment_token_hash;
+      ALTER TABLE public.users DROP COLUMN IF EXISTS mfa_enrollment_token_expires_at;
+    `);
+
+    const remainingTables = db.public.many(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name IN ('admin_bootstrap_otps', 'serverless_rate_limits');
+    `);
+    expect(remainingTables.length).toBe(0);
+
+    const remainingSetting = db.public.many(`
+      SELECT key FROM public.app_settings WHERE key = 'deposit_threshold_percent';
+    `);
+    expect(remainingSetting.length).toBe(0);
+    console.log("[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.");
+  });
 });

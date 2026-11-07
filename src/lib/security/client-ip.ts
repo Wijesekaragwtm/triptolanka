@@ -23,13 +23,24 @@ export function getClientIp(request: Request | NextRequest): string {
     return netlifyIp.trim();
   }
 
-  // 2. Standard Reverse Proxy Real IP
+  // In production, NEVER fall back to spoofable x-forwarded-for or x-real-ip headers.
+  if (
+    typeof process !== "undefined" &&
+    process.env?.NODE_ENV === "production"
+  ) {
+    console.warn(
+      "[SECURITY WARNING] Missing authoritative x-nf-client-connection-ip header in production; refusing spoofable X-Forwarded-For fallback."
+    );
+    return "missing-platform-ip";
+  }
+
+  // 2. Standard Reverse Proxy Real IP (Development/Test only)
   const realIp = headers.get("x-real-ip");
   if (realIp && realIp.trim().length > 0) {
     return realIp.trim();
   }
 
-  // 3. Fallback X-Forwarded-For (take left-most IP)
+  // 3. Fallback X-Forwarded-For (Development/Test only)
   const forwardedFor = headers.get("x-forwarded-for");
   if (forwardedFor && forwardedFor.trim().length > 0) {
     const firstIp = forwardedFor.split(",")[0]?.trim();

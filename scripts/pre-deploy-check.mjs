@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 /**
- * Pre-Deploy Quality Gate & Safety Verification Script (Item 10)
+ * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9)
  *
  * Enforces:
  * 1. Active git branch must be 'main' (unless --allow-any-branch is passed)
- * 2. Working tree must be clean with zero uncommitted changes
+ * 2. Working tree must be clean with zero uncommitted changes (unless --allow-dirty is passed)
  * 3. Strict ESLint with zero warnings (`npm run lint`)
  * 4. TypeScript compilation with zero errors (`npm run typecheck`)
  * 5. Unit test suite passes 100% (`npm test`)
@@ -15,63 +15,96 @@
 
 import { execSync } from "child_process";
 import process from "process";
+import { fileURLToPath } from "url";
 
-const args = process.argv.slice(2);
-const allowAnyBranch = args.includes("--allow-any-branch");
+export function evaluatePreDeploySafety(params) {
+  const { currentBranch, gitStatusPorcelain, allowAnyBranch = false, allowDirty = false } = params;
+  const branch = String(currentBranch || "").trim();
+  const dirty = String(gitStatusPorcelain || "").trim();
 
-console.log("\n🚀 ==================================================");
-console.log("   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)");
-console.log("==================================================\n");
-
-function runStep(label, cmd) {
-  console.log(`\n⏳ [CHECK] ${label}...`);
-  try {
-    execSync(cmd, { stdio: "inherit", shell: true });
-    console.log(`✅ [PASS] ${label}`);
-  } catch {
-    console.error(`\n❌ [FAIL] ${label} failed! Halting pre-deploy.`);
-    process.exit(1);
+  if (branch !== "main" && !allowAnyBranch) {
+    return {
+      ok: false,
+      reason: "WRONG_BRANCH",
+      message: `Deployments must originate from 'main'. Active branch: '${branch}'.`,
+    };
   }
+
+  if (dirty.length > 0 && !allowDirty) {
+    return {
+      ok: false,
+      reason: "DIRTY_WORKING_TREE",
+      message: `Working tree contains uncommitted changes:\n${dirty}`,
+    };
+  }
+
+  return { ok: true, reason: "OK", message: "Branch and working tree verified." };
 }
 
-// 1. Branch verification
-console.log("⏳ [CHECK] Checking active Git branch...");
-const currentBranch = execSync("git branch --show-current", { encoding: "utf8" }).trim();
-if (currentBranch !== "main" && !allowAnyBranch) {
-  console.error(
-    `❌ [FAIL] Deployments must originate from 'main'. Active branch: '${currentBranch}'.`
-  );
-  console.error("   Merge to main or run with --allow-any-branch for test verification.");
-  process.exit(1);
+export function runQualityGates(steps, executor = execSync) {
+  for (const step of steps) {
+    console.log(`\n⏳ [CHECK] ${step.label}...`);
+    try {
+      executor(step.cmd, { stdio: "inherit", shell: true });
+      console.log(`✅ [PASS] ${step.label}`);
+    } catch {
+      console.error(`\n❌ [FAIL] ${step.label} failed! Halting pre-deploy.`);
+      return { ok: false, failedStep: step.label };
+    }
+  }
+  return { ok: true, failedStep: null };
 }
-console.log(`✅ [PASS] Git branch verified: ${currentBranch}`);
 
-// 2. Working tree cleanliness check
-console.log("⏳ [CHECK] Checking Git status cleanliness...");
-const gitStatus = execSync("git status --porcelain", { encoding: "utf8" }).trim();
-if (gitStatus.length > 0 && !args.includes("--allow-dirty")) {
-  console.error("❌ [FAIL] Working tree contains uncommitted changes:");
-  console.error(gitStatus);
-  console.error("\n   Commit or stash all changes before deploying.");
-  process.exit(1);
+export const DEFAULT_QUALITY_GATE_STEPS = [
+  { label: "ESLint (max-warnings=0)", cmd: "npm run lint" },
+  { label: "TypeScript strict typecheck", cmd: "npm run typecheck" },
+  { label: "Vitest unit test suite", cmd: "npm test" },
+  { label: "Database schema and trigger tests", cmd: "npm run test:db" },
+  { label: "Next.js production build", cmd: "npm run build" },
+];
+
+export function main(argv = process.argv.slice(2), executor = execSync) {
+  const allowAnyBranch = argv.includes("--allow-any-branch");
+  const allowDirty = argv.includes("--allow-dirty");
+
+  console.log("\n🚀 ==================================================");
+  console.log("   PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)");
+  console.log("==================================================\n");
+
+  console.log("⏳ [CHECK] Checking active Git branch and working tree cleanliness...");
+  const currentBranch = executor("git branch --show-current", { encoding: "utf8" }).trim();
+  const gitStatus = executor("git status --porcelain", { encoding: "utf8" }).trim();
+
+  const safety = evaluatePreDeploySafety({
+    currentBranch,
+    gitStatusPorcelain: gitStatus,
+    allowAnyBranch,
+    allowDirty,
+  });
+
+  if (!safety.ok) {
+    console.error(`❌ [FAIL] ${safety.message}`);
+    return 1;
+  }
+
+  console.log(`✅ [PASS] Git branch verified: ${currentBranch}`);
+  console.log("✅ [PASS] Working tree clean.");
+
+  const gateResult = runQualityGates(DEFAULT_QUALITY_GATE_STEPS, executor);
+  if (!gateResult.ok) {
+    return 1;
+  }
+
+  console.log("\n🎉 ==================================================");
+  console.log("   ALL QUALITY GATES PASSED! READY FOR DEPLOY.");
+  console.log("==================================================\n");
+  return 0;
 }
-console.log("✅ [PASS] Working tree clean.");
 
-// 3. Lint check
-runStep("ESLint (max-warnings=0)", "npm run lint");
+const isMainModule =
+  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
-// 4. Typecheck
-runStep("TypeScript strict typecheck", "npm run typecheck");
-
-// 5. Unit test suite
-runStep("Vitest unit test suite", "npm test");
-
-// 6. Database tests
-runStep("Database schema and trigger tests", "npm run test:db");
-
-// 7. Next.js production build
-runStep("Next.js production build", "npm run build");
-
-console.log("\n🎉 ==================================================");
-console.log("   ALL QUALITY GATES PASSED! READY FOR DEPLOY.");
-console.log("==================================================\n");
+if (isMainModule) {
+  const code = main();
+  process.exit(code);
+}

@@ -23,8 +23,8 @@ function SignInContent() {
   const [authMode, setAuthMode] = useState<"EMAIL_PASSWORD" | "WHATSAPP_OTP">("EMAIL_PASSWORD");
 
   // Credentials state
-  const [email, setEmail] = useState("admin@pearlians.com");
-  const [password, setPassword] = useState("demo-password-123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   // WhatsApp OTP state
   const [phoneNumber, setPhoneNumber] = useState("+94771234567");
@@ -122,28 +122,11 @@ function SignInContent() {
     }
   };
 
-  // Mock OAuth Handler for Dev / Sandbox (WS1)
+  // Social OAuth Sign-In Handler
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "EMAIL_PASSWORD",
-          email: `${provider}.traveler@pearlians.com`,
-          password: "demo-password-123",
-          name: `${provider === "google" ? "Google" : "Apple"} Traveler`,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "OAuth failed");
-      window.location.href = nextParam || data.redirectUrl || "/account";
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "OAuth error");
-      setLoading(false);
-    }
+    setErrorMsg(
+      `${provider === "google" ? "Google" : "Apple"} OAuth is not yet enabled on this deployment. Please sign in with Email & Password or WhatsApp OTP.`
+    );
   };
 
   return (

@@ -1,0 +1,62 @@
+# EVIDENCE: test-db-colombo
+# command: npm run test:db
+# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# TZ: Asia/Colombo
+# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# git status --porcelain at start: 
+#   M .env.example
+#    M docs/DEPLOY_RUNBOOK.md
+#    M docs/PAYHERE_SPECS.md
+#    M scripts/pre-deploy-check.mjs
+#    M src/app/api/account/manifest/route.ts
+#    M src/app/api/admin/alerts/route.ts
+#    M src/app/api/auth/bootstrap/route.ts
+#    M src/app/api/auth/mfa/route.ts
+#    M src/app/api/auth/session/route.ts
+#    M src/app/api/checkout/route.ts
+#    M src/app/api/vehicles/route.ts
+#    M src/app/api/webhooks/payhere/route.ts
+#    M src/app/checkout/page.tsx
+#    M src/lib/auth/bootstrap.ts
+#    M src/lib/auth/session.ts
+#    M src/lib/auth/user-resolver.ts
+#    M src/lib/payments/payhere.ts
+#    M src/lib/pricing.ts
+#    M src/lib/security/client-ip.ts
+#    M src/lib/security/otp-manager.ts
+#    M src/lib/security/rate-limit.ts
+#    M src/middleware.ts
+#    M supabase/migrations/009_bootstrap_session_and_alerts.sql
+#    M supabase/tests/schema_and_triggers.test.ts
+#    M tests/unit/admin_alerts.test.ts
+#    M tests/unit/admin_bootstrap_safety.test.ts
+#    M tests/unit/api_and_middleware.test.ts
+#    M tests/unit/auth_and_security.test.ts
+#    M tests/unit/auth_escalation_negative.test.ts
+#    M tests/unit/payhere_webhook.test.ts
+#   ?? docs/evidence/hotfix/
+#   ?? tests/unit/pre_deploy_check.test.ts
+#   ?? tests/unit/session_latency_benchmark.test.ts
+# started: 2026-11-07T05:29:03.280Z  ended: 2026-11-07T05:29:08.385Z
+# exit code: 0
+# ---------------- raw combined stdout+stderr ----------------
+
+> pearlians@0.1.0 test:db
+> vitest run supabase/tests
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+ [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+[90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
+[22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
+
+ [32m✓[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 923[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+[2m   Start at [22m 10:59:05
+[2m   Duration [22m 2.48s[2m (tests 66%, import 26%, worker 4%, transform 3%)[22m
+
+
+# ---------------- end (exit code 0) ----------------
