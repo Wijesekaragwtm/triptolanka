@@ -14,10 +14,11 @@ import {
   UserPlus,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { sanitizeReturnUrl } from "@/lib/security/url";
 
 function SignInContent() {
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get("next");
+  const rawTarget = searchParams.get("returnTo") || searchParams.get("next");
   const errorParam = searchParams.get("error");
 
   const [authMode, setAuthMode] = useState<"EMAIL_PASSWORD" | "WHATSAPP_OTP">("EMAIL_PASSWORD");
@@ -60,7 +61,8 @@ function SignInContent() {
         throw new Error(data.message || data.error || "Authentication failed");
       }
 
-      const targetUrl = nextParam || data.redirectUrl || "/account";
+      const fallback = data.redirectUrl || "/account";
+      const targetUrl = sanitizeReturnUrl(rawTarget, fallback);
       window.location.href = targetUrl;
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Sign-in error");
@@ -100,7 +102,7 @@ function SignInContent() {
     if (!otpCode) return;
     setLoading(true);
     setErrorMsg(null);
-    const targetUrl = nextParam || "/account";
+    const targetUrl = sanitizeReturnUrl(rawTarget, "/account");
     try {
       const res = await fetch("/api/auth/session", {
         method: "POST",

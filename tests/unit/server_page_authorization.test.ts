@@ -7,6 +7,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/lib/auth/session";
 import { assertPageAccess } from "@/lib/auth/server-session";
+import { DEV_SEEDED_USERS, resetSeededUsersForTesting } from "@/lib/auth/user-resolver";
 import { GET as manifestGet, POST as manifestPost } from "@/app/api/account/manifest/route";
 import { AccountPortalView } from "@/app/account/AccountPortalView";
 import { NextRequest } from "next/server";
@@ -39,6 +40,7 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
   beforeEach(() => {
     vi.clearAllMocks();
     mockCookieToken = undefined;
+    resetSeededUsersForTesting();
   });
 
   describe("getDefaultRedirectForRole authoritatively resolves home portal per role", () => {
@@ -75,7 +77,7 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
       expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in?returnTo=%2Fadmin%2Ffinance");
     });
 
-    it("Item 4: redirects authenticated wrong-role user to their role home page (NEVER sign-in)", async () => {
+    it("Item 4 & Item H: redirects authenticated wrong-role user to their role home page with notice=forbidden flag", async () => {
       mockCookieToken = await signSessionToken({
         userId: "usr-customer-001",
         email: "test.traveler@example.com",
@@ -90,12 +92,12 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
       // Customer trying to access ADMIN-only page (/admin/finance)
       await expect(
         assertPageAccess(["ADMIN"], { returnUrl: "/admin/finance" })
-      ).rejects.toThrow("NEXT_REDIRECT:/account");
+      ).rejects.toThrow("NEXT_REDIRECT:/account?notice=forbidden");
 
-      expect(redirectMock).toHaveBeenCalledWith("/account");
+      expect(redirectMock).toHaveBeenCalledWith("/account?notice=forbidden");
     });
 
-    it("Item 3: blocks WEBSITE_MANAGER from ADMIN-only page (/admin/finance) and redirects to /admin", async () => {
+    it("Item 3 & Item H: blocks WEBSITE_MANAGER from ADMIN-only page (/admin/finance) and redirects to /admin?notice=forbidden", async () => {
       mockCookieToken = await signSessionToken({
         userId: "usr-manager-001",
         email: "ops@example.com",
@@ -109,12 +111,12 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
 
       await expect(
         assertPageAccess(["ADMIN"], { returnUrl: "/admin/finance" })
-      ).rejects.toThrow("NEXT_REDIRECT:/admin");
+      ).rejects.toThrow("NEXT_REDIRECT:/admin?notice=forbidden");
 
-      expect(redirectMock).toHaveBeenCalledWith("/admin");
+      expect(redirectMock).toHaveBeenCalledWith("/admin?notice=forbidden");
     });
 
-    it("Item 3: blocks VEHICLE_OWNER from HOTEL_OWNER portal (/partner/hotel) and redirects to /partner/vehicle", async () => {
+    it("Item 3: blocks VEHICLE_OWNER from HOTEL_OWNER portal (/partner/hotel) and redirects to /partner/vehicle?notice=forbidden", async () => {
       mockCookieToken = await signSessionToken({
         userId: "usr-chauffeur-001",
         email: "chaminda.chauffeur@example.com",
@@ -128,12 +130,12 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
 
       await expect(
         assertPageAccess(["HOTEL_OWNER", "ADMIN"], { returnUrl: "/partner/hotel" })
-      ).rejects.toThrow("NEXT_REDIRECT:/partner/vehicle");
+      ).rejects.toThrow("NEXT_REDIRECT:/partner/vehicle?notice=forbidden");
 
-      expect(redirectMock).toHaveBeenCalledWith("/partner/vehicle");
+      expect(redirectMock).toHaveBeenCalledWith("/partner/vehicle?notice=forbidden");
     });
 
-    it("Item 3: blocks HOTEL_OWNER from VEHICLE_OWNER portal (/partner/vehicle) and redirects to /partner/hotel", async () => {
+    it("Item 3: blocks HOTEL_OWNER from VEHICLE_OWNER portal (/partner/vehicle) and redirects to /partner/hotel?notice=forbidden", async () => {
       mockCookieToken = await signSessionToken({
         userId: "usr-hotel-001",
         email: "hotel.partner@example.com",
@@ -147,9 +149,79 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
 
       await expect(
         assertPageAccess(["VEHICLE_OWNER", "ADMIN"], { returnUrl: "/partner/vehicle" })
-      ).rejects.toThrow("NEXT_REDIRECT:/partner/hotel");
+      ).rejects.toThrow("NEXT_REDIRECT:/partner/hotel?notice=forbidden");
 
-      expect(redirectMock).toHaveBeenCalledWith("/partner/hotel");
+      expect(redirectMock).toHaveBeenCalledWith("/partner/hotel?notice=forbidden");
+    });
+
+    it("Item C: immediately rejects blocked user holding a signed valid cookie on page load", async () => {
+      mockCookieToken = await signSessionToken({
+        userId: "usr-customer-001",
+        email: "test.traveler@example.com",
+        name: "Test Traveler",
+        role: "CUSTOMER",
+        status: "ACTIVE",
+        sessionVersion: 1,
+        issuedAt: Math.floor(Date.now() / 1000),
+        lastActive: Math.floor(Date.now() / 1000),
+      });
+
+      // User was blocked in database/resolver after cookie was issued
+      DEV_SEEDED_USERS["test.traveler@example.com"].status = "BLOCKED";
+
+      // assertPageAccess must reject immediately with redirect to /auth/sign-in
+      await expect(
+        assertPageAccess(["CUSTOMER"], { returnUrl: "/account" })
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in?returnTo=%2Faccount");
+
+      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in?returnTo=%2Faccount");
+    });
+
+    it("Item C: immediately rejects revoked session (bumped sessionVersion in DB) on page load", async () => {
+      mockCookieToken = await signSessionToken({
+        userId: "usr-customer-001",
+        email: "test.traveler@example.com",
+        name: "Test Traveler",
+        role: "CUSTOMER",
+        status: "ACTIVE",
+        sessionVersion: 1,
+        issuedAt: Math.floor(Date.now() / 1000),
+        lastActive: Math.floor(Date.now() / 1000),
+      });
+
+      // Admin or security revoked session by bumping sessionVersion to 2 in DB
+      DEV_SEEDED_USERS["test.traveler@example.com"].sessionVersion = 2;
+
+      await expect(
+        assertPageAccess(["CUSTOMER"], { returnUrl: "/account" })
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in?returnTo=%2Faccount");
+
+      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in?returnTo=%2Faccount");
+    });
+
+    it("Item D: sanitizes returnUrl against open-redirect payloads during unauthenticated redirects", async () => {
+      mockCookieToken = undefined;
+
+      // Malicious returnUrl with scheme-relative URL
+      await expect(
+        assertPageAccess(["ADMIN"], { returnUrl: "//evil.com" })
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in");
+
+      // Malicious returnUrl with external https scheme
+      await expect(
+        assertPageAccess(["ADMIN"], { returnUrl: "https://phishing.example.com" })
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in");
+
+      // Malicious returnUrl with javascript: pseudo-scheme
+      await expect(
+        assertPageAccess(["ADMIN"], { returnUrl: "javascript:alert(1)" })
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in");
+
+      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in");
     });
 
     it("allows authorized role and returns verified session without redirect", async () => {

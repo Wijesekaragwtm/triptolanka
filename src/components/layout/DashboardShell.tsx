@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StatusChip } from "@/components/ui/StatusChip";
 import {
@@ -25,6 +25,7 @@ import {
   Briefcase,
   Calendar,
   QrCode,
+  AlertCircle,
 } from "lucide-react";
 import { UserRole } from "@/lib/auth/session";
 import { getNavigationForRole } from "@/config/navigation";
@@ -91,6 +92,38 @@ export function buildNavItemsForRole(role: UserRole): NavItem[] {
     icon: renderNavIconByName(c.iconName),
     badge: c.badge,
   }));
+}
+
+function ForbiddenNoticeBanner() {
+  const searchParams = useSearchParams();
+  const notice = searchParams ? searchParams.get("notice") : null;
+  const [dismissed, setDismissed] = useState(false);
+
+  if (notice !== "forbidden" || dismissed) {
+    return null;
+  }
+
+  return (
+    <div
+      role="alert"
+      className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3 text-xs sm:text-sm animate-fade-in shadow-sm mb-4"
+    >
+      <div className="flex items-center gap-2.5">
+        <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+        <span className="font-medium">
+          You do not have access to that page. You have been redirected to your authorized portal.
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        className="p-1.5 rounded-lg hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 min-w-[32px] min-h-[32px] flex items-center justify-center transition-colors"
+        aria-label="Dismiss access notice"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
 }
 
 export function DashboardShell({
@@ -270,6 +303,9 @@ export function DashboardShell({
         </header>
 
         <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8 pb-24 lg:pb-8">
+          <React.Suspense fallback={null}>
+            <ForbiddenNoticeBanner />
+          </React.Suspense>
           {children}
         </main>
 
