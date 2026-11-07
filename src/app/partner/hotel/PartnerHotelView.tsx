@@ -65,7 +65,10 @@ const INITIAL_ARRIVALS: HotelPartnerArrival[] = [
 ];
 
 export function PartnerHotelView() {
-  const [arrivals, setArrivals] = useState<HotelPartnerArrival[]>(INITIAL_ARRIVALS);
+  const isProduction = process.env.NODE_ENV === "production";
+  const [arrivals, setArrivals] = useState<HotelPartnerArrival[]>(
+    isProduction ? [] : INITIAL_ARRIVALS
+  );
   const [activeTab, setActiveTab] = useState<"arrivals" | "allotment" | "rooms">("arrivals");
   const [rejectingStopId, setRejectingStopId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>("Full Capacity / Overbooked");
@@ -158,11 +161,11 @@ export function PartnerHotelView() {
   return (
     <DashboardShell
       role="HOTEL_OWNER"
-      userName="Heritance Kandalama Reservations"
-      userEmail="reservations@heritancekandalama.lk"
+      userName={isProduction ? "Authorized Hotel Partner" : "Heritance Kandalama Reservations"}
+      userEmail="hotel.partner@example.com"
       navItems={navItems}
-      title="Heritance Kandalama — Partner Portal"
-      subtitle="Hotel ID: H-SIG-01 • SLTDA Certified 5-Star Luxury Eco-Resort"
+      title={isProduction ? "Boutique Hotel Partner Portal" : "Heritance Kandalama — Partner Portal"}
+      subtitle={isProduction ? "SLTDA Certified Luxury Eco-Resort Partner" : "Hotel ID: H-SIG-01 • SLTDA Certified 5-Star Luxury Eco-Resort"}
       actions={
         <div className="flex items-center gap-1.5 rounded-full bg-success/15 text-success px-3.5 py-1 text-xs font-semibold">
           <ShieldCheck className="w-4 h-4" />
@@ -171,6 +174,12 @@ export function PartnerHotelView() {
       }
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Hotel Partner Portal Demo (Simulated Partner Allotment)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
         {/* Navigation Tabs */}
         <div className="flex border-b border-muted/20 text-sm font-semibold gap-6">
           <button
@@ -225,14 +234,14 @@ export function PartnerHotelView() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <KPICard
                 title="Action Required"
-                value="1 Arrival"
-                subtext="Pending 1-tap confirmation"
+                value={isProduction ? "0 Arrivals" : "1 Arrival"}
+                subtext={isProduction ? "No pending reservation requests" : "Pending 1-tap confirmation"}
                 icon={<Clock className="w-5 h-5 text-gold" />}
               />
               <KPICard
                 title="Confirmed Stays"
-                value="1 Booking"
-                subtext="Ready for guest check-in"
+                value={isProduction ? "0 Bookings" : "1 Booking"}
+                subtext={isProduction ? "Confirmed guest stays appear here" : "Ready for guest check-in"}
                 icon={<CheckCircle2 className="w-5 h-5 text-success" />}
               />
               <KPICard
@@ -299,104 +308,114 @@ export function PartnerHotelView() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4">
-              {arrivals.map((arr) => (
-                <div
-                  key={arr.tourStopId}
-                  className="rounded-3xl border border-muted/20 bg-surface p-6 shadow-sm hover:shadow-md transition-shadow space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-muted/15 pb-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-pearl border border-muted/20 text-muted font-bold">
-                          {arr.bookingRef}
-                        </span>
-                        <StatusChip
-                          label={
-                            arr.status === "CONFIRMED"
-                              ? "Confirmed"
-                              : arr.status === "REJECTED"
-                              ? "Declined"
-                              : "Action Required"
-                          }
-                          variant={
-                            arr.status === "CONFIRMED"
-                              ? "success"
-                              : arr.status === "REJECTED"
-                              ? "danger"
-                              : "warning"
-                          }
-                          size="sm"
-                        />
+            {arrivals.length === 0 ? (
+              <div className="p-12 text-center rounded-3xl bg-surface border border-muted/20 space-y-3">
+                <Building2 className="w-10 h-10 text-muted mx-auto" />
+                <p className="font-serif font-bold text-lg text-ink">No Pending Guest Arrivals</p>
+                <p className="text-xs text-muted max-w-md mx-auto">
+                  When travelers book tours with accommodations at your hotel, room allotment requests and guest check-in details will appear here for 1-tap confirmation.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {arrivals.map((arr) => (
+                  <div
+                    key={arr.tourStopId}
+                    className="rounded-3xl border border-muted/20 bg-surface p-6 shadow-sm hover:shadow-md transition-shadow space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-muted/15 pb-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-pearl border border-muted/20 text-muted font-bold">
+                            {arr.bookingRef}
+                          </span>
+                          <StatusChip
+                            label={
+                              arr.status === "CONFIRMED"
+                                ? "Confirmed"
+                                : arr.status === "REJECTED"
+                                ? "Declined"
+                                : "Action Required"
+                            }
+                            variant={
+                              arr.status === "CONFIRMED"
+                                ? "success"
+                                : arr.status === "REJECTED"
+                                ? "danger"
+                                : "warning"
+                            }
+                            size="sm"
+                          />
+                        </div>
+                        <h3 className="font-serif font-bold text-xl text-ink">
+                          Lead Guest: {arr.leadGuestFirstName} & Party ({arr.adults} Adults
+                          {arr.children > 0 ? `, ${arr.children} Child` : ""})
+                        </h3>
                       </div>
-                      <h3 className="font-serif font-bold text-xl text-ink">
-                        Lead Guest: {arr.leadGuestFirstName} & Party ({arr.adults} Adults
-                        {arr.children > 0 ? `, ${arr.children} Child` : ""})
-                      </h3>
-                    </div>
 
-                    {arr.status === "PENDING" && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setRejectingStopId(arr.tourStopId)}
-                          className="px-4 py-2 rounded-full border border-danger/30 text-danger hover:bg-danger/10 text-xs font-semibold transition-colors"
-                        >
-                          Decline
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleConfirm(arr.tourStopId)}
-                          className="px-5 py-2 rounded-full bg-ocean hover:opacity-95 text-white text-xs font-semibold shadow-sm transition-opacity"
-                        >
-                          Confirm Room Allocation
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                    <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
-                      <p className="text-[11px] text-muted uppercase font-semibold">Stay Dates & ETA</p>
-                      <p className="font-bold text-ink">
-                        {arr.checkInDate} to {arr.checkOutDate}
-                      </p>
-                      <p className="text-muted">Estimated Arrival: {arr.eta}</p>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
-                      <p className="text-[11px] text-muted uppercase font-semibold">Room & Bedding</p>
-                      <p className="font-bold text-ink">
-                        {arr.roomQty}× {arr.roomTypeName}
-                      </p>
-                      <p className="text-muted">Bedding: {arr.beddingPref}</p>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
-                      <p className="text-[11px] text-muted uppercase font-semibold">Meal & Chauffeur</p>
-                      <p className="font-bold text-ink">Meal Plan: {arr.mealPlan}</p>
-                      <p className="text-muted">
-                        Driver Room: {arr.providesDriverQuarters ? "Provided" : "Not Required"}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
-                      <p className="text-[11px] text-muted uppercase font-semibold">Special Notes</p>
-                      {arr.specialOccasion && (
-                        <p className="font-bold text-ocean">🎉 {arr.specialOccasion}</p>
+                      {arr.status === "PENDING" && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setRejectingStopId(arr.tourStopId)}
+                            className="px-4 py-2 rounded-full border border-danger/30 text-danger hover:bg-danger/10 text-xs font-semibold transition-colors"
+                          >
+                            Decline
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleConfirm(arr.tourStopId)}
+                            className="px-5 py-2 rounded-full bg-ocean hover:opacity-95 text-white text-xs font-semibold shadow-sm transition-opacity"
+                          >
+                            Confirm Room Allocation
+                          </button>
+                        </div>
                       )}
-                      {arr.dietaryFlags.length > 0 ? (
-                        <p className="text-gold font-bold">
-                          ⚠️ {arr.dietaryFlags.join(", ")}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
+                        <p className="text-[11px] text-muted uppercase font-semibold">Stay Dates & ETA</p>
+                        <p className="font-bold text-ink">
+                          {arr.checkInDate} to {arr.checkOutDate}
                         </p>
-                      ) : (
-                        <p className="text-muted">Standard diet</p>
-                      )}
+                        <p className="text-muted">Estimated Arrival: {arr.eta}</p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
+                        <p className="text-[11px] text-muted uppercase font-semibold">Room & Bedding</p>
+                        <p className="font-bold text-ink">
+                          {arr.roomQty}× {arr.roomTypeName}
+                        </p>
+                        <p className="text-muted">Bedding: {arr.beddingPref}</p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
+                        <p className="text-[11px] text-muted uppercase font-semibold">Meal & Chauffeur</p>
+                        <p className="font-bold text-ink">Meal Plan: {arr.mealPlan}</p>
+                        <p className="text-muted">
+                          Driver Room: {arr.providesDriverQuarters ? "Provided" : "Not Required"}
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-pearl border border-muted/15 space-y-1">
+                        <p className="text-[11px] text-muted uppercase font-semibold">Special Notes</p>
+                        {arr.specialOccasion && (
+                          <p className="font-bold text-ocean">🎉 {arr.specialOccasion}</p>
+                        )}
+                        {arr.dietaryFlags.length > 0 ? (
+                          <p className="text-gold font-bold">
+                            ⚠️ {arr.dietaryFlags.join(", ")}
+                          </p>
+                        ) : (
+                          <p className="text-muted">Standard diet</p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

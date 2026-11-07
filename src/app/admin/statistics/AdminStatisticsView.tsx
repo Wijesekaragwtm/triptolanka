@@ -57,6 +57,8 @@ const HISTORICAL_STATS: MonthlyStat[] = [
 ];
 
 export function AdminStatisticsView() {
+  const isProduction = process.env.NODE_ENV === "production";
+  const effectiveStats = isProduction ? [] : HISTORICAL_STATS;
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
   const handleExportCsv = () => {
@@ -70,7 +72,7 @@ export function AdminStatisticsView() {
       "Influencer Commission (USD)",
     ];
 
-    const rows = HISTORICAL_STATS.map((s) => [
+    const rows = effectiveStats.map((s) => [
       s.month,
       s.gmvUsd,
       s.hotelPayoutUsd,
@@ -124,6 +126,13 @@ export function AdminStatisticsView() {
       }
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Financial Intelligence Demo Matrix (Simulated Settlements)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
+
         {downloadNotice && (
           <div className="p-4 rounded-2xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2 shadow-sm">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -135,26 +144,26 @@ export function AdminStatisticsView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
             title="Total Booked GMV"
-            value="$205,500.00"
-            trend={{ value: "+24% YoY", isPositive: true }}
+            value={isProduction ? "$0.00" : "$205,500.00"}
+            trend={!isProduction ? { value: "+24% YoY", isPositive: true } : undefined}
             icon={<DollarSign className="w-5 h-5 text-ocean" />}
           />
           <KPICard
             title="Realized Platform Margin"
-            value="$41,000.00"
-            subtext="Avg. 20.0% net take rate"
+            value={isProduction ? "$0.00" : "$41,000.00"}
+            subtext={isProduction ? "Net take rate on settled tours" : "Avg. 20.0% net take rate"}
             icon={<TrendingUp className="w-5 h-5 text-success" />}
           />
           <KPICard
             title="Partner Hotelier Payouts"
-            value="$86,400.00"
+            value={isProduction ? "$0.00" : "$86,400.00"}
             subtext="100% On-time bank transfers"
             icon={<Building2 className="w-5 h-5 text-gold" />}
           />
           <KPICard
             title="Fleet Driver Settlements"
-            value="$59,300.00"
-            subtext="Includes $8,400 driver batta"
+            value={isProduction ? "$0.00" : "$59,300.00"}
+            subtext={isProduction ? "Includes driver batta allowances" : "Includes $8,400 driver batta"}
             icon={<Car className="w-5 h-5 text-ocean" />}
           />
         </div>
@@ -176,46 +185,56 @@ export function AdminStatisticsView() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead>
-                <tr className="border-b border-muted/15 text-muted uppercase text-[10px] tracking-wider">
-                  <th className="py-2.5 px-3">Billing Cycle</th>
-                  <th className="py-2.5 px-3">Gross Turnover (USD)</th>
-                  <th className="py-2.5 px-3">Hotel Stays (Net)</th>
-                  <th className="py-2.5 px-3">Fleet Chauffeurs (Net)</th>
-                  <th className="py-2.5 px-3">Gov Permits (Pass-Through)</th>
-                  <th className="py-2.5 px-3">Platform Margin</th>
-                  <th className="py-2.5 px-3">Affiliate Payouts</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-muted/10 font-mono">
-                {HISTORICAL_STATS.map((s) => (
-                  <tr key={s.month} className="hover:bg-pearl/40">
-                    <td className="py-3 px-3 font-sans font-bold text-ink">{s.month}</td>
-                    <td className="py-3 px-3 font-bold text-ocean">
-                      ${s.gmvUsd.toLocaleString()}.00
-                    </td>
-                    <td className="py-3 px-3 text-muted">
-                      ${s.hotelPayoutUsd.toLocaleString()}.00
-                    </td>
-                    <td className="py-3 px-3 text-muted">
-                      ${s.fleetPayoutUsd.toLocaleString()}.00
-                    </td>
-                    <td className="py-3 px-3 text-muted">
-                      ${s.statutoryPermitsUsd.toLocaleString()}.00
-                    </td>
-                    <td className="py-3 px-3 font-bold text-success">
-                      ${s.realizedMarginUsd.toLocaleString()}.00
-                    </td>
-                    <td className="py-3 px-3 text-gold">
-                      ${s.influencerCommissionsUsd.toLocaleString()}.00
-                    </td>
+          {effectiveStats.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
+              <FileSpreadsheet className="w-10 h-10 text-muted mx-auto" />
+              <p className="font-serif font-bold text-lg text-ink">No Financial Settlement Records</p>
+              <p className="text-xs text-muted max-w-md mx-auto">
+                Financial totals and statutory tax breakdowns will populate as completed tours settle.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-muted/15 text-muted uppercase text-[10px] tracking-wider">
+                    <th className="py-2.5 px-3">Billing Cycle</th>
+                    <th className="py-2.5 px-3">Gross Turnover (USD)</th>
+                    <th className="py-2.5 px-3">Hotel Stays (Net)</th>
+                    <th className="py-2.5 px-3">Fleet Chauffeurs (Net)</th>
+                    <th className="py-2.5 px-3">Gov Permits (Pass-Through)</th>
+                    <th className="py-2.5 px-3">Platform Margin</th>
+                    <th className="py-2.5 px-3">Affiliate Payouts</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-muted/10 font-mono">
+                  {effectiveStats.map((s) => (
+                    <tr key={s.month} className="hover:bg-pearl/40">
+                      <td className="py-3 px-3 font-sans font-bold text-ink">{s.month}</td>
+                      <td className="py-3 px-3 font-bold text-ocean">
+                        ${s.gmvUsd.toLocaleString()}.00
+                      </td>
+                      <td className="py-3 px-3 text-muted">
+                        ${s.hotelPayoutUsd.toLocaleString()}.00
+                      </td>
+                      <td className="py-3 px-3 text-muted">
+                        ${s.fleetPayoutUsd.toLocaleString()}.00
+                      </td>
+                      <td className="py-3 px-3 text-muted">
+                        ${s.statutoryPermitsUsd.toLocaleString()}.00
+                      </td>
+                      <td className="py-3 px-3 font-bold text-success">
+                        ${s.realizedMarginUsd.toLocaleString()}.00
+                      </td>
+                      <td className="py-3 px-3 text-gold">
+                        ${s.influencerCommissionsUsd.toLocaleString()}.00
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </DashboardShell>

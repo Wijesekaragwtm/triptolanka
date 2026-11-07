@@ -66,8 +66,11 @@ const MILESTONE_STEPS: { id: MilestoneType; label: string }[] = [
 ];
 
 export function PartnerVehicleView() {
+  const isProduction = process.env.NODE_ENV === "production";
   const [activeTab, setActiveTab] = useState<"duties" | "fleet" | "routes">("duties");
-  const [assignments, setAssignments] = useState<VehiclePartnerAssignment[]>(INITIAL_ASSIGNMENTS);
+  const [assignments, setAssignments] = useState<VehiclePartnerAssignment[]>(
+    isProduction ? [] : INITIAL_ASSIGNMENTS
+  );
   const [breakdownAlert, setBreakdownAlert] = useState<string | null>(null);
 
   // Sync hash links with active tab (PR-G1, Item 5)
@@ -261,16 +264,16 @@ export function PartnerVehicleView() {
   return (
     <DashboardShell
       role="VEHICLE_OWNER"
-      userName="Priyantha Silva"
-      userEmail="priyantha.chauffeur@pearlians.lk"
+      userName={isProduction ? "Authorized Chauffeur Partner" : "Priyantha Silva"}
+      userEmail="chaminda.chauffeur@example.com"
       navItems={navItems}
       title="Lanka Chauffeur & Fleet Portal"
-      subtitle="Fleet ID: V-LKA-01 • SLTDA National Tourist Chauffeur Partner"
+      subtitle={isProduction ? "SLTDA National Tourist Chauffeur Partner" : "Fleet ID: V-LKA-01 • SLTDA National Tourist Chauffeur Partner"}
       actions={
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/15 text-gold text-xs font-semibold">
             <Coins className="w-3.5 h-3.5" />
-            <span>Driver Tips: $85.00 USD</span>
+            <span>Driver Tips: {isProduction ? "$0.00" : "$85.00"} USD</span>
           </div>
           <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-success/15 text-success px-3 py-1 text-xs font-medium">
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -280,6 +283,12 @@ export function PartnerVehicleView() {
       }
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Chauffeur & Fleet Simulator (Simulated Itineraries)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
         {/* Navigation Tabs */}
         <div className="flex border-b border-muted/20 text-sm font-semibold gap-6">
           <button
@@ -344,11 +353,20 @@ export function PartnerVehicleView() {
         {/* Tab 1: Assigned Duties */}
         {activeTab === "duties" && (
           <div className="space-y-6">
-            {assignments.map((assignment) => (
-              <div
-                key={assignment.tourStopId}
-                className="rounded-3xl border border-muted/20 bg-surface p-6 shadow-sm space-y-6"
-              >
+            {assignments.length === 0 ? (
+              <div className="p-12 text-center rounded-3xl bg-surface border border-muted/20 space-y-3">
+                <Car className="w-10 h-10 text-muted mx-auto" />
+                <p className="font-serif font-bold text-lg text-ink">No Active Chauffeur Duties</p>
+                <p className="text-xs text-muted max-w-md mx-auto">
+                  Assigned multi-day guest itineraries, airport paging details, and route dispatches will appear here.
+                </p>
+              </div>
+            ) : (
+              assignments.map((assignment) => (
+                <div
+                  key={assignment.tourStopId}
+                  className="rounded-3xl border border-muted/20 bg-surface p-6 shadow-sm space-y-6"
+                >
                 {/* Trip Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-muted/15 pb-4">
                   <div className="space-y-1">
@@ -491,7 +509,8 @@ export function PartnerVehicleView() {
                   </button>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         )}
 

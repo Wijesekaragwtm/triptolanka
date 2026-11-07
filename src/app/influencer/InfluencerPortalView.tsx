@@ -72,12 +72,16 @@ const INITIAL_BOOKINGS: AttributedBooking[] = [
 ];
 
 export function InfluencerPortalView() {
+  const isProduction = process.env.NODE_ENV === "production";
+  const [bookings] = useState<AttributedBooking[]>(
+    isProduction ? [] : INITIAL_BOOKINGS
+  );
   const [copiedLink, setCopiedLink] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [isRequestingPayout, setIsRequestingPayout] = useState(false);
   const [payoutRequested, setPayoutRequested] = useState(false);
 
-  const referralCode = "SARAH2026";
+  const referralCode = isProduction ? "CREATOR2026" : "SARAH2026";
   const referralUrl = `https://pearlians.com/r/${referralCode}`;
 
   const handleCopyLink = () => {
@@ -107,11 +111,11 @@ export function InfluencerPortalView() {
   return (
     <DashboardShell
       role="INFLUENCER"
-      userName="Sarah Jenkins"
-      userEmail="sarah.travels@pearlians.creator"
+      userName={isProduction ? "Authorized Creator Partner" : "Sarah Jenkins"}
+      userEmail="sarah.creator@example.com"
       navItems={navItems}
       title="Creator & Influencer Affiliate Portal"
-      subtitle="Partner ID: INF-SARAH-01 • 30% Platform Margin Share on First Completed Tours"
+      subtitle={isProduction ? "Partner Creator Program • 30% Margin Share" : "Partner ID: INF-SARAH-01 • 30% Platform Margin Share on First Completed Tours"}
       actions={
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/15 text-gold text-xs font-semibold">
@@ -126,6 +130,13 @@ export function InfluencerPortalView() {
       }
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Creator & Influencer Simulator (Simulated Affiliates)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
+
         {actionNotice && (
           <div className="p-4 rounded-2xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2 shadow-sm">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -137,25 +148,25 @@ export function InfluencerPortalView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
             title="Total Link Clicks"
-            value="1,482"
-            trend={{ value: "+18% this month", isPositive: true }}
+            value={isProduction ? "0" : "1,482"}
+            trend={!isProduction ? { value: "+18% this month", isPositive: true } : undefined}
             icon={<TrendingUp className="w-5 h-5" />}
           />
           <KPICard
             title="Attributed Bookings"
-            value="14"
-            subtext="11 Completed, 3 Upcoming"
+            value={isProduction ? "0" : "14"}
+            subtext={isProduction ? "Completed tours appear here" : "11 Completed, 3 Upcoming"}
             icon={<CheckCircle2 className="w-5 h-5 text-ocean" />}
           />
           <KPICard
             title="Total Commission Earned"
-            value="$1,260.00"
+            value={isProduction ? "$0.00" : "$1,260.00"}
             subtext="30% of platform realized margin"
             icon={<DollarSign className="w-5 h-5 text-success" />}
           />
           <KPICard
             title="Available for Payout"
-            value={payoutRequested ? "$0.00" : "$252.00"}
+            value={isProduction || payoutRequested ? "$0.00" : "$252.00"}
             subtext="Ready for SWIFT / Wise transfer"
             icon={<Building className="w-5 h-5 text-gold" />}
           />
@@ -241,50 +252,60 @@ export function InfluencerPortalView() {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead>
-                <tr className="border-b border-muted/15 text-muted uppercase text-[10px] tracking-wider">
-                  <th className="py-2.5 px-3">Booking Ref</th>
-                  <th className="py-2.5 px-3">Visitor Country</th>
-                  <th className="py-2.5 px-3">Tour Duration</th>
-                  <th className="py-2.5 px-3">Completion Date</th>
-                  <th className="py-2.5 px-3">Platform Margin</th>
-                  <th className="py-2.5 px-3">Your Commission (30%)</th>
-                  <th className="py-2.5 px-3">Payout Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-muted/10">
-                {INITIAL_BOOKINGS.map((b) => (
-                  <tr key={b.id} className="hover:bg-pearl/40">
-                    <td className="py-3 px-3 font-mono font-bold text-ink">{b.maskedRef}</td>
-                    <td className="py-3 px-3 text-muted">{b.guestCountry}</td>
-                    <td className="py-3 px-3 text-ink">{b.tourDays} Days</td>
-                    <td className="py-3 px-3 text-muted">{b.tourCompletedDate}</td>
-                    <td className="py-3 px-3 font-medium text-ink">${b.platformRealizedMarginUsd}.00 USD</td>
-                    <td className="py-3 px-3 font-bold text-success">${b.commissionEarnedUsd}.00 USD</td>
-                    <td className="py-3 px-3">
-                      {b.status === "AVAILABLE" ? (
-                        <span className="px-2 py-0.5 rounded-full bg-success/15 text-success font-semibold text-[10px] inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Ready for Payout</span>
-                        </span>
-                      ) : b.status === "PAID" ? (
-                        <span className="px-2 py-0.5 rounded-full bg-muted/20 text-muted font-semibold text-[10px]">
-                          Paid to Bank
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-gold/15 text-gold font-semibold text-[10px] inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          <span>Tour in Progress</span>
-                        </span>
-                      )}
-                    </td>
+          {bookings.length === 0 ? (
+            <div className="p-12 text-center rounded-3xl bg-pearl border border-muted/15 space-y-3">
+              <Share2 className="w-10 h-10 text-muted mx-auto" />
+              <p className="font-serif font-bold text-lg text-ink">No Attributed Bookings Yet</p>
+              <p className="text-xs text-muted max-w-md mx-auto">
+                Share your referral link or custom itinerary with your audience. Once travelers book and complete their tour, your 30% margin share and payout details will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-muted/15 text-muted uppercase text-[10px] tracking-wider">
+                    <th className="py-2.5 px-3">Booking Ref</th>
+                    <th className="py-2.5 px-3">Visitor Country</th>
+                    <th className="py-2.5 px-3">Tour Duration</th>
+                    <th className="py-2.5 px-3">Completion Date</th>
+                    <th className="py-2.5 px-3">Platform Margin</th>
+                    <th className="py-2.5 px-3">Your Commission (30%)</th>
+                    <th className="py-2.5 px-3">Payout Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-muted/10">
+                  {bookings.map((b) => (
+                    <tr key={b.id} className="hover:bg-pearl/40">
+                      <td className="py-3 px-3 font-mono font-bold text-ink">{b.maskedRef}</td>
+                      <td className="py-3 px-3 text-muted">{b.guestCountry}</td>
+                      <td className="py-3 px-3 text-ink">{b.tourDays} Days</td>
+                      <td className="py-3 px-3 text-muted">{b.tourCompletedDate}</td>
+                      <td className="py-3 px-3 font-medium text-ink">${b.platformRealizedMarginUsd}.00 USD</td>
+                      <td className="py-3 px-3 font-bold text-success">${b.commissionEarnedUsd}.00 USD</td>
+                      <td className="py-3 px-3">
+                        {b.status === "AVAILABLE" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-success/15 text-success font-semibold text-[10px] inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Ready for Payout</span>
+                          </span>
+                        ) : b.status === "PAID" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-muted/20 text-muted font-semibold text-[10px]">
+                            Paid to Bank
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-gold/15 text-gold font-semibold text-[10px] inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            <span>Tour in Progress</span>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     </DashboardShell>

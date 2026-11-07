@@ -85,7 +85,8 @@ const INITIAL_QUEUE: RailwayQueueItem[] = [
 ];
 
 export function AdminRailwayView() {
-  const [queue, setQueue] = useState<RailwayQueueItem[]>(INITIAL_QUEUE);
+  const isProduction = process.env.NODE_ENV === "production";
+  const [queue, setQueue] = useState<RailwayQueueItem[]>(isProduction ? [] : INITIAL_QUEUE);
   const [selectedItem, setSelectedItem] = useState<RailwayQueueItem | null>(null);
   const [pnrInput, setPnrInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -124,6 +125,13 @@ export function AdminRailwayView() {
       subtitle="Sri Lanka Railways (SLR) Observation Saloon & Tourist Train seat allocations"
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Sri Lanka Railways Test Queue (Simulated SLR Allotments)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
+
         {notice && (
           <div className="p-4 rounded-2xl bg-success/15 border border-success/30 text-success text-xs font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
@@ -135,23 +143,23 @@ export function AdminRailwayView() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <KPICard
             title="Window Open Today (T-31)"
-            value="2 Bookings"
-            subtext="Immediate booking at Fort Station or SLR e-service"
+            value={isProduction ? "0 Bookings" : "2 Bookings"}
+            subtext={isProduction ? "No train segments waiting for T-31 fulfillment" : "Immediate booking at Fort Station or SLR e-service"}
             icon={<AlertTriangle className="w-5 h-5 text-gold" />}
-            trend={{ value: "SLR T-31 day opening window", isPositive: false }}
+            trend={!isProduction ? { value: "SLR T-31 day opening window", isPositive: false } : undefined}
           />
           <KPICard
             title="Upcoming in Queue"
-            value="1 Booking"
+            value={isProduction ? "0 Bookings" : "1 Booking"}
             subtext="Waiting for T-31 day reservation window"
             icon={<Clock className="w-5 h-5 text-ocean" />}
           />
           <KPICard
             title="Observation Saloon Demand"
-            value="100% Filled"
+            value={isProduction ? "0% Filled" : "100% Filled"}
             subtext="Kandy to Ella & Nanu Oya scenic legs"
             icon={<Train className="w-5 h-5 text-success" />}
-            trend={{ value: "Peak season allocation", isPositive: true }}
+            trend={!isProduction ? { value: "Peak season allocation", isPositive: true } : undefined}
           />
         </div>
 
@@ -216,87 +224,97 @@ export function AdminRailwayView() {
             <h3 className="font-serif font-bold text-base text-ink">
               Live Observation Saloon Ticket Allocation Queue
             </h3>
-            <span className="text-xs text-muted">3 Bookings Active</span>
+            <span className="text-xs text-muted">{queue.length} Bookings Active</span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-pearl text-muted font-bold uppercase tracking-wider border-b border-muted/20">
-                <tr>
-                  <th className="py-3.5 px-4">Booking Ref</th>
-                  <th className="py-3.5 px-4">Train Route & Name</th>
-                  <th className="py-3.5 px-4">Travel Date</th>
-                  <th className="py-3.5 px-4">Saloon Class</th>
-                  <th className="py-3.5 px-4">Pax / Lead</th>
-                  <th className="py-3.5 px-4">Window Open Date</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-muted/15 text-ink">
-                {queue.map((item) => (
-                  <tr key={item.id} className="hover:bg-pearl/50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-ocean">
-                      {item.bookingRef}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-ink">{item.route}</div>
-                      <span className="text-[11px] text-muted">{item.trainName}</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-ink">{item.travelDate}</td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full bg-gold/15 text-gold font-bold text-[11px]">
-                        {item.saloonClass.replace(/_/g, " ")}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold">{item.leadPassenger}</div>
-                      <span className="text-muted">{item.passengerCount} Passengers</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-muted">{item.windowOpenDate}</td>
-                    <td className="py-3.5 px-4">
-                      <StatusChip
-                        label={
-                          item.status === "WINDOW_OPEN_TODAY"
-                            ? "Window Open (Urgent)"
-                            : item.status === "TICKETS_ISSUED"
-                            ? `Issued: ${item.pnr}`
-                            : "Queued (T-31)"
-                        }
-                        variant={
-                          item.status === "WINDOW_OPEN_TODAY"
-                            ? "danger"
-                            : item.status === "TICKETS_ISSUED"
-                            ? "success"
-                            : "neutral"
-                        }
-                        size="sm"
-                      />
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {item.status !== "TICKETS_ISSUED" ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setPnrInput("");
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-ocean text-white font-semibold text-xs shadow-sm hover:opacity-95"
-                        >
-                          Process & Issue
-                        </button>
-                      ) : (
-                        <span className="text-success font-semibold text-xs flex items-center justify-end gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Confirmed</span>
-                        </span>
-                      )}
-                    </td>
+          {queue.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
+              <Train className="w-10 h-10 text-muted mx-auto" />
+              <p className="font-serif font-bold text-lg text-ink">No Train Bookings in Railway Queue</p>
+              <p className="text-xs text-muted max-w-md mx-auto">
+                When travelers reserve scenic train journeys (such as the Kandy to Ella Observation Saloon), ticket requests appearing within the 30-day Sri Lanka Railways window will appear here for staff fulfillment.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-pearl text-muted font-bold uppercase tracking-wider border-b border-muted/20">
+                  <tr>
+                    <th className="py-3.5 px-4">Booking Ref</th>
+                    <th className="py-3.5 px-4">Train Route & Name</th>
+                    <th className="py-3.5 px-4">Travel Date</th>
+                    <th className="py-3.5 px-4">Saloon Class</th>
+                    <th className="py-3.5 px-4">Pax / Lead</th>
+                    <th className="py-3.5 px-4">Window Open Date</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-muted/15 text-ink">
+                  {queue.map((item) => (
+                    <tr key={item.id} className="hover:bg-pearl/50 transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-ocean">
+                        {item.bookingRef}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-ink">{item.route}</div>
+                        <span className="text-[11px] text-muted">{item.trainName}</span>
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-ink">{item.travelDate}</td>
+                      <td className="py-3.5 px-4">
+                        <span className="px-2.5 py-0.5 rounded-full bg-gold/15 text-gold font-bold text-[11px]">
+                          {item.saloonClass.replace(/_/g, " ")}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold">{item.leadPassenger}</div>
+                        <span className="text-muted">{item.passengerCount} Passengers</span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-muted">{item.windowOpenDate}</td>
+                      <td className="py-3.5 px-4">
+                        <StatusChip
+                          label={
+                            item.status === "WINDOW_OPEN_TODAY"
+                              ? "Window Open (Urgent)"
+                              : item.status === "TICKETS_ISSUED"
+                              ? `Issued: ${item.pnr}`
+                              : "Queued (T-31)"
+                          }
+                          variant={
+                            item.status === "WINDOW_OPEN_TODAY"
+                              ? "danger"
+                              : item.status === "TICKETS_ISSUED"
+                              ? "success"
+                              : "neutral"
+                          }
+                          size="sm"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        {item.status !== "TICKETS_ISSUED" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedItem(item);
+                              setPnrInput("");
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-ocean text-white font-semibold text-xs shadow-sm hover:opacity-95"
+                          >
+                            Process & Issue
+                          </button>
+                        ) : (
+                          <span className="text-success font-semibold text-xs flex items-center justify-end gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Confirmed</span>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </DashboardShell>

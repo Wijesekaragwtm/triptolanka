@@ -17,6 +17,7 @@ import {
   MapPin,
   ArrowRight,
   Star,
+  Compass,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StatusChip } from "@/components/ui/StatusChip";
@@ -28,6 +29,7 @@ interface ManifestPassenger {
 }
 
 export function TourDetailView() {
+  const isProduction = process.env.NODE_ENV === "production";
   const params = useParams<{ id: string }>();
   const bookingRef = params?.id || "PL-2026-8812";
 
@@ -113,6 +115,30 @@ export function TourDetailView() {
     }
   };
 
+  if (isProduction && (!params?.id || params.id === "PL-2026-8812")) {
+    return (
+      <div className="min-h-screen bg-pearl text-ink py-16 px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto text-center space-y-4 p-8 rounded-3xl bg-surface border border-muted/20 shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-ocean/10 text-ocean flex items-center justify-center mx-auto">
+            <Compass className="w-6 h-6" />
+          </div>
+          <h1 className="font-serif font-bold text-2xl text-ink">Tour Booking Not Found</h1>
+          <p className="text-xs sm:text-sm text-muted">
+            No confirmed booking was found matching reference &ldquo;{bookingRef}&rdquo;. Please verify your booking reference or return to your traveler portal.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/account"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ocean text-white text-xs font-semibold hover:opacity-95 shadow-sm"
+            >
+              &larr; Back to My Expeditions
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-pearl text-ink flex flex-col justify-between transition-colors">
       {/* Customer Dashboard Portal Header */}
@@ -137,6 +163,12 @@ export function TourDetailView() {
       </header>
 
       <main className="max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-6 flex-1">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Expedition Detail Demo (Simulated Active Tour)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
         {/* Navigation Breadcrumb */}
         <div className="flex items-center justify-between">
           <Link

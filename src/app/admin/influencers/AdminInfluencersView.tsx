@@ -70,7 +70,10 @@ const INITIAL_INFLUENCERS: InfluencerRecord[] = [
 ];
 
 export function AdminInfluencersView() {
-  const [influencers, setInfluencers] = useState<InfluencerRecord[]>(INITIAL_INFLUENCERS);
+  const isProduction = process.env.NODE_ENV === "production";
+  const [influencers, setInfluencers] = useState<InfluencerRecord[]>(
+    isProduction ? [] : INITIAL_INFLUENCERS
+  );
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const handleApprovePayout = (id: string, name: string, amount: number) => {
@@ -112,6 +115,13 @@ export function AdminInfluencersView() {
       }
     >
       <div className="space-y-6">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Influencer Affiliates Simulator (Mock Creator Network)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
+
         {actionNotice && (
           <div className="p-4 rounded-2xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2 shadow-sm">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -129,14 +139,14 @@ export function AdminInfluencersView() {
           />
           <KPICard
             title="Attributed First Tours"
-            value="28"
+            value={isProduction ? "0" : "28"}
             subtext="100% Verified Guests"
             icon={<CheckCircle2 className="w-5 h-5 text-success" />}
           />
           <KPICard
             title="Total Commission Generated"
-            value="$2,520.00"
-            subtext="From $8,400 realized margin"
+            value={isProduction ? "$0.00" : "$2,520.00"}
+            subtext={isProduction ? "From completed tour margin" : "From $8,400 realized margin"}
             icon={<DollarSign className="w-5 h-5 text-gold" />}
           />
           <KPICard
@@ -151,15 +161,24 @@ export function AdminInfluencersView() {
         <div className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-serif font-bold text-xl text-ink">Creator Roster & Payout Approvals</h2>
+              <h2 className="font-serif font-bold text-xl text-ink">Creator Roster &amp; Payout Approvals</h2>
               <p className="text-xs text-muted">
                 Review influencer performance and approve earned commissions on completed tours.
               </p>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+          {influencers.length === 0 ? (
+            <div className="p-12 text-center space-y-3">
+              <Users className="w-10 h-10 text-muted mx-auto" />
+              <p className="font-serif font-bold text-lg text-ink">No Creator Affiliates Registered Yet</p>
+              <p className="text-xs text-muted max-w-md mx-auto">
+                When content creators and brand ambassadors register through the partner program and share custom itineraries, their referral statistics and commission payout requests will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-muted/15 text-muted uppercase text-[10px] tracking-wider">
                   <th className="py-2.5 px-3">Creator / Handle</th>
@@ -213,6 +232,7 @@ export function AdminInfluencersView() {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
     </DashboardShell>

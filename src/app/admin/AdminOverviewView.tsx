@@ -21,6 +21,7 @@ import { KPICard } from "@/components/ui/KPICard";
 import { StatusChip } from "@/components/ui/StatusChip";
 
 export function AdminOverviewView() {
+  const isProduction = process.env.NODE_ENV === "production";
   const [alerts, setAlerts] = React.useState<
     Array<{
       id: string;
@@ -104,6 +105,13 @@ export function AdminOverviewView() {
       }
     >
       <div className="space-y-8">
+        {!isProduction && (
+          <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
+            <span>Executive Command Center (Simulated Fleet & Allotments)</span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
+          </div>
+        )}
+
         {/* Urgent Security & Operational Mismatch Alerts (FIND-05) */}
         {alerts.length > 0 && (
           <div className="p-4 rounded-3xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 space-y-3">
@@ -187,20 +195,20 @@ export function AdminOverviewView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
             title="Today's Arrivals"
-            value="8 Tours"
+            value={isProduction ? "0 Tours" : "8 Tours"}
             subtext="BIA Airport & Local Pickups"
             icon={<Clock className="w-5 h-5 text-ocean" />}
           />
           <KPICard
             title="Active Mid-Tour"
-            value="24 Tours"
+            value={isProduction ? "0 Tours" : "24 Tours"}
             subtext="Across 9 destinations"
             icon={<TrendingUp className="w-5 h-5 text-gold" />}
-            trend={{ value: "+18% this week", isPositive: true }}
+            trend={!isProduction ? { value: "+18% this week", isPositive: true } : undefined}
           />
           <KPICard
             title="Partner Confirmations"
-            value="96.4%"
+            value={isProduction ? "100.0%" : "96.4%"}
             subtext="Within 4-hour SLA limit"
             icon={<CheckCircle2 className="w-5 h-5 text-success" />}
             trend={{ value: "SLA Compliant", isPositive: true }}
@@ -293,40 +301,46 @@ export function AdminOverviewView() {
               </div>
               <StatusChip label="Chauffeur Portal Sync" variant="info" size="sm" />
             </div>
-            <div className="space-y-3 text-xs">
-              {[
-                {
-                  ref: "PL-2026-8812",
-                  driver: "Priyantha Silva (HiAce)",
-                  event: "Arrived at BIA Arrivals Hall",
-                  time: "10 mins ago",
-                },
-                {
-                  ref: "PL-2026-9041",
-                  driver: "Kasun Jayawardena (Prius)",
-                  event: "En route to Heritance Kandalama",
-                  time: "42 mins ago",
-                },
-                {
-                  ref: "PL-2026-8902",
-                  driver: "Sunil Wickramasinghe (Coaster)",
-                  event: "Tour completed at BIA Airport",
-                  time: "2 hours ago",
-                },
-              ].map((log, i) => (
-                <div
-                  key={i}
-                  className="p-3.5 rounded-2xl bg-pearl border border-muted/15 flex items-center justify-between"
-                >
-                  <div className="space-y-0.5">
-                    <span className="font-mono font-bold text-ocean">{log.ref}</span>
-                    <p className="text-ink font-semibold">{log.event}</p>
-                    <p className="text-muted text-[11px]">{log.driver}</p>
+            {isProduction ? (
+              <div className="p-8 text-center text-xs text-muted">
+                No active fleet movements currently dispatched. Real-time chauffeur status updates appear here during active tour operations.
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs">
+                {[
+                  {
+                    ref: "PL-2026-8812",
+                    driver: "Priyantha Silva (HiAce)",
+                    event: "Arrived at BIA Arrivals Hall",
+                    time: "10 mins ago",
+                  },
+                  {
+                    ref: "PL-2026-9041",
+                    driver: "Kasun Jayawardena (Prius)",
+                    event: "En route to Heritance Kandalama",
+                    time: "42 mins ago",
+                  },
+                  {
+                    ref: "PL-2026-8902",
+                    driver: "Sunil Wickramasinghe (Coaster)",
+                    event: "Tour completed at BIA Airport",
+                    time: "2 hours ago",
+                  },
+                ].map((log, i) => (
+                  <div
+                    key={i}
+                    className="p-3.5 rounded-2xl bg-pearl border border-muted/15 flex items-center justify-between"
+                  >
+                    <div className="space-y-0.5">
+                      <span className="font-mono font-bold text-ocean">{log.ref}</span>
+                      <p className="text-ink font-semibold">{log.event}</p>
+                      <p className="text-muted text-[11px]">{log.driver}</p>
+                    </div>
+                    <span className="text-[11px] text-muted">{log.time}</span>
                   </div>
-                  <span className="text-[11px] text-muted">{log.time}</span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="p-6 rounded-3xl bg-surface border border-muted/20 shadow-sm space-y-4">
@@ -337,38 +351,44 @@ export function AdminOverviewView() {
               </div>
               <StatusChip label="100% Online" variant="success" size="sm" />
             </div>
-            <div className="space-y-3 text-xs">
-              {[
-                {
-                  hotel: "Heritance Kandalama (Sigiriya)",
-                  status: "1 Pending Arrival Confirmation",
-                  driverRoom: "Provided",
-                },
-                {
-                  hotel: "The Grand Hotel (Nuwara Eliya)",
-                  status: "Alloted & Confirmed",
-                  driverRoom: "Provided",
-                },
-                {
-                  hotel: "Earl's Regency (Kandy)",
-                  status: "Alloted & Confirmed",
-                  driverRoom: "Provided",
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className="p-3.5 rounded-2xl bg-pearl border border-muted/15 flex items-center justify-between"
-                >
-                  <div className="space-y-0.5">
-                    <p className="font-bold text-ink">{item.hotel}</p>
-                    <p className="text-muted text-[11px]">{item.status}</p>
+            {isProduction ? (
+              <div className="p-8 text-center text-xs text-muted">
+                No live hotel allotments pending confirmation. Partner hotel bookings will show here upon guest confirmation.
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs">
+                {[
+                  {
+                    hotel: "Heritance Kandalama (Sigiriya)",
+                    status: "1 Pending Arrival Confirmation",
+                    driverRoom: "Provided",
+                  },
+                  {
+                    hotel: "The Grand Hotel (Nuwara Eliya)",
+                    status: "Alloted & Confirmed",
+                    driverRoom: "Provided",
+                  },
+                  {
+                    hotel: "Earl's Regency (Kandy)",
+                    status: "Alloted & Confirmed",
+                    driverRoom: "Provided",
+                  },
+                ].map((item, i) => (
+                  <div
+                    key={i}
+                    className="p-3.5 rounded-2xl bg-pearl border border-muted/15 flex items-center justify-between"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="font-bold text-ink">{item.hotel}</p>
+                      <p className="text-muted text-[11px]">{item.status}</p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-surface border border-muted/20 text-muted font-medium text-[10px]">
+                      Chauffeur Qtrs: {item.driverRoom}
+                    </span>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-surface border border-muted/20 text-muted font-medium text-[10px]">
-                    Chauffeur Qtrs: {item.driverRoom}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
