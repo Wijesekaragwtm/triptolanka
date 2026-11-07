@@ -1,5 +1,5 @@
 /**
- * Edge & Node Compatible HMAC Session Token Manager (SEC-01, RBAC-01..15, FIND-01, FIND-04)
+ * Edge & Node Compatible HMAC Session Token Manager (SEC-01, RBAC-01..15, FIND-01, FIND-04, Hotfix-3 Item 7)
  * Uses Web Crypto API (crypto.subtle) which is standard in Next.js Edge Middleware,
  * Node.js 20+, and Vitest.
  *
@@ -7,6 +7,14 @@
  * - Staff roles (ADMIN, WEBSITE_MANAGER): Max lifetime 8 hours, idle timeout 30 minutes.
  * - Customer & Partner roles: Max lifetime 24 hours.
  * - Supports session_version for instant server-side revocation.
+ *
+ * Guest Checkout Token Invariants (Hotfix-3 Item 7):
+ * - Signed with a dedicated secret (`GUEST_CHECKOUT_HMAC_SECRET`) or a domain-separated HMAC-SHA256 derivation
+ *   (`computeHmacHex("pearlians:guest-checkout-token:v1", SESSION_HMAC_SECRET)`), NEVER a raw reuse of `SESSION_HMAC_SECRET`.
+ * - Short-lived: 15 minutes (900 seconds) default TTL, matching the 15-minute inventory soft-hold window.
+ * - Single-use for draft creation: bound to a unique `guestId`; once a draft booking is created by `guestId`,
+ *   that `guestId` is marked consumed for creation and bound exclusively to that `bookingRef`.
+ * - Strict ownership isolation: a guest checkout token can ONLY read the booking whose `guestId` matches the token's `guestId`.
  */
 
 export type UserRole =
@@ -35,6 +43,8 @@ export interface SessionPayload {
 
 export const SESSION_COOKIE_NAME = "pearlians_session";
 export const GUEST_CHECKOUT_COOKIE_NAME = "pearlians_guest_checkout";
+export const GUEST_CHECKOUT_DOMAIN_LABEL = "pearlians:guest-checkout-token:v1";
+export const DEFAULT_GUEST_CHECKOUT_TTL_SECONDS = 15 * 60; // 15 minutes (900 seconds)
 
 function getSessionSecret(): string {
   const secret =
@@ -54,26 +64,43 @@ function getSessionSecret(): string {
   return secret;
 }
 
+/**
+ * Derives a domain-separated signing key for Guest Checkout Tokens (Hotfix-3 Item 7).
+ * Uses `GUEST_CHECKOUT_HMAC_SECRET` if explicitly configured, or `HMAC-SHA256("pearlians:guest-checkout-token:v1", SESSION_HMAC_SECRET)`
+ * so raw `SESSION_HMAC_SECRET` signatures can never be confused across token types.
+ */
+export async function getGuestCheckoutSigningKey(): Promise<string> {
+  const dedicatedSecret =
+    typeof process !== "undefined" ? process.env?.GUEST_CHECKOUT_HMAC_SECRET : undefined;
+  if (dedicatedSecret && dedicatedSecret.trim().length > 0) {
+    return dedicatedSecret.trim();
+  }
+  return computeHmacHex(GUEST_CHECKOUT_DOMAIN_LABEL, getSessionSecret());
+}
+
 export interface GuestCheckoutTokenPayload {
   type: "GUEST_CHECKOUT";
   guestId: string;
+  singleUseCreation: true;
   issuedAt: number;
   exp: number;
 }
 
 export async function signGuestCheckoutToken(
   guestId = "guest-checkout",
-  ttlSeconds = 3600
+  ttlSeconds = DEFAULT_GUEST_CHECKOUT_TTL_SECONDS
 ): Promise<string> {
   const nowSec = Math.floor(Date.now() / 1000);
   const payload: GuestCheckoutTokenPayload = {
     type: "GUEST_CHECKOUT",
     guestId,
+    singleUseCreation: true,
     issuedAt: nowSec,
     exp: nowSec + ttlSeconds,
   };
   const encodedPayload = toBase64Url(JSON.stringify(payload));
-  const sigHex = await computeHmacHex(encodedPayload, getSessionSecret());
+  const guestKey = await getGuestCheckoutSigningKey();
+  const sigHex = await computeHmacHex(encodedPayload, guestKey);
   return `${encodedPayload}.${sigHex}`;
 }
 
@@ -87,12 +114,19 @@ export async function verifyGuestCheckoutToken(
   if (!encodedPayload || !providedSig) return null;
 
   try {
-    const expectedSig = await computeHmacHex(encodedPayload, getSessionSecret());
+    const guestKey = await getGuestCheckoutSigningKey();
+    const expectedSig = await computeHmacHex(encodedPayload, guestKey);
     if (!timingSafeHexEqual(providedSig, expectedSig)) {
       return null;
     }
     const decoded = JSON.parse(fromBase64Url(encodedPayload)) as GuestCheckoutTokenPayload;
-    if (!decoded || decoded.type !== "GUEST_CHECKOUT" || typeof decoded.exp !== "number") {
+    if (
+      !decoded ||
+      decoded.type !== "GUEST_CHECKOUT" ||
+      typeof decoded.guestId !== "string" ||
+      !decoded.guestId ||
+      typeof decoded.exp !== "number"
+    ) {
       return null;
     }
     const nowSec = Math.floor(Date.now() / 1000);

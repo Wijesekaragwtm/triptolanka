@@ -1,6 +1,6 @@
 # EVIDENCE: pre-deploy-fail-dirty
 # command: node scripts/pre-deploy-check.mjs --allow-any-branch
-# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
 # git branch: hotfix/security-hardening-2  commit: ee6fec3
 # git status --porcelain at start: 

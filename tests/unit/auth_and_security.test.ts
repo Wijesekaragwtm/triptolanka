@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import { isRouteAllowed, UserRole } from "@/middleware";
 import { constantTimeCompare, encryptPii, decryptPii, generateHmacSha256 } from "@/lib/security/crypto";
 import { checkRateLimit, checkRateLimitAsync, cleanupExpiredRateLimitsAsync, resetRateLimitsForTesting } from "@/lib/security/rate-limit";
-import { getClientIp } from "@/lib/security/client-ip";
+import { getClientIp, resolveRateLimitSubject } from "@/lib/security/client-ip";
 import { registrationSchema } from "@/lib/security/auth-schemas";
 import { OtpManager, MockWhatsAppAdapter, MockSmsAdapter } from "@/lib/security/otp-manager";
+import { POST as sessionPost } from "@/app/api/auth/session/route";
+import { resetSeededUsersForTesting } from "@/lib/auth/user-resolver";
 import { NextRequest } from "next/server";
 import { vi } from "vitest";
 
@@ -150,7 +152,7 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     try {
-      // 1. Authoritative x-nf-client-connection-ip present in production -> returned
+      // 1. x-nf-client-connection-ip present in production -> returned
       const reqWithNf = new NextRequest("http://localhost:3000/api/auth/session", {
         headers: {
           "x-nf-client-connection-ip": "198.51.100.42",
@@ -168,7 +170,7 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       });
       expect(getClientIp(reqSpoofed)).toBe("missing-platform-ip");
       expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Missing authoritative x-nf-client-connection-ip header in production")
+        expect.stringContaining("Missing x-nf-client-connection-ip header in production")
       );
 
       // 3. checkRateLimitAsync in production with no Supabase config -> fails closed (no in-memory fallback)
@@ -210,5 +212,156 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       vi.restoreAllMocks();
     }
   });
-});
 
+  // 8. Hotfix-3 Item 3: When x-nf-client-connection-ip is missing in production, never put everyone in one shared bucket
+  it("Hotfix-3 Item 3: when x-nf-client-connection-ip is missing in production, keys on account/token with conservative cap so one attacker cannot lock out other users", async () => {
+    resetRateLimitsForTesting();
+    resetSeededUsersForTesting();
+    const prevNodeEnv = process.env.NODE_ENV;
+    (process.env as any).NODE_ENV = "production";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+    process.env.SESSION_HMAC_SECRET = "prod-test-session-secret-32-bytes-minimum!!";
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const rateLimitCounters = new Map<string, number>();
+
+    vi.spyOn(global, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+
+      if (url.includes("/rest/v1/rpc/check_and_increment_rate_limit")) {
+        const key = String(body.p_key);
+        const maxReq = Number(body.p_max_requests);
+        const current = (rateLimitCounters.get(key) || 0) + 1;
+        rateLimitCounters.set(key, current);
+        const allowed = current <= maxReq;
+        return new Response(
+          JSON.stringify({
+            allowed,
+            remaining: Math.max(0, maxReq - current),
+            reset_seconds: 60,
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (url.includes("/rest/v1/auth_lockouts")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+
+      if (url.includes("/auth/v1/token?grant_type=password")) {
+        if (body.email === "victim@pearlians.com" && body.password === "CorrectVictimPass_2026!#") {
+          return new Response(JSON.stringify({ access_token: "tok-victim" }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 });
+      }
+
+      if (url.includes("/rest/v1/users?email=eq.victim%40pearlians.com")) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: "usr-victim-001",
+              email: "victim@pearlians.com",
+              full_name: "Legitimate User",
+              role: "CUSTOMER",
+              status: "ACTIVE",
+              session_version: 1,
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    try {
+      // 1. Direct unit checks on resolveRateLimitSubject without x-nf-client-connection-ip
+      const reqNoIp = new NextRequest("http://localhost:3000/api/auth/session");
+      const subAcctA = resolveRateLimitSubject(reqNoIp, "login", 20, {
+        accountIdentifier: "attacker@example.com",
+        conservativeCap: 10,
+      });
+      const subAcctB = resolveRateLimitSubject(reqNoIp, "login", 20, {
+        accountIdentifier: "victim@pearlians.com",
+        conservativeCap: 10,
+      });
+
+      expect(subAcctA.missingPlatformIp).toBe(true);
+      expect(subAcctA.limit).toBe(10); // conservative cap applied (10 instead of 20)
+      expect(subAcctA.key).toBe("login:acct:attacker@example.com");
+      expect(subAcctB.key).toBe("login:acct:victim@pearlians.com");
+      expect(subAcctA.key).not.toBe(subAcctB.key); // Never shares a global "missing-platform-ip" bucket!
+
+      const subTok1 = resolveRateLimitSubject(reqNoIp, "checkout", 20, {
+        tokenValue: "token-alpha",
+        conservativeCap: 10,
+      });
+      const subTok2 = resolveRateLimitSubject(reqNoIp, "checkout", 20, {
+        tokenValue: "token-beta",
+        conservativeCap: 10,
+      });
+      expect(subTok1.key).toMatch(/^checkout:tok:/);
+      expect(subTok1.key).not.toBe(subTok2.key);
+
+      const subAnon1 = resolveRateLimitSubject(reqNoIp, "checkout-token", 30, { conservativeCap: 10 });
+      const subAnon2 = resolveRateLimitSubject(reqNoIp, "checkout-token", 30, { conservativeCap: 10 });
+      expect(subAnon1.key).not.toBe(subAnon2.key);
+
+      // 2. End-to-end route test: Attacker sends 11 requests without x-nf-client-connection-ip and gets rate-limited (429),
+      //    while Legitimate User B (also without x-nf-client-connection-ip) still logs in with 200 OK!
+      for (let i = 1; i <= 10; i++) {
+        const attackerReq = new NextRequest("http://localhost:3000/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "EMAIL_PASSWORD",
+            email: "attacker@example.com",
+            password: "WrongPassword123!",
+          }),
+        });
+        const res = await sessionPost(attackerReq);
+        expect(res.status).toBe(401);
+      }
+
+      // 11th request for attacker@example.com hits the conservative cap (10) -> 429 RATE_LIMIT_EXCEEDED
+      const attackerBlockedReq = new NextRequest("http://localhost:3000/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "EMAIL_PASSWORD",
+          email: "attacker@example.com",
+          password: "WrongPassword123!",
+        }),
+      });
+      const blockedRes = await sessionPost(attackerBlockedReq);
+      expect(blockedRes.status).toBe(429);
+
+      // Legitimate User B (victim@pearlians.com) without x-nf-client-connection-ip is NOT locked out!
+      const victimReq = new NextRequest("http://localhost:3000/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "EMAIL_PASSWORD",
+          email: "victim@pearlians.com",
+          password: "CorrectVictimPass_2026!#",
+        }),
+      });
+      const victimRes = await sessionPost(victimReq);
+      expect(victimRes.status).toBe(200);
+      const victimJson = await victimRes.json();
+      expect(victimJson.authenticated).toBe(true);
+      expect(victimJson.session.email).toBe("victim@pearlians.com");
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      delete process.env.SESSION_HMAC_SECRET;
+      vi.restoreAllMocks();
+    }
+  });
+});

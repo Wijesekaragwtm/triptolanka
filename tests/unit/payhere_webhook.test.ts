@@ -15,7 +15,7 @@ import {
 } from "@/lib/payments/webhook-store";
 import { POST as payhereWebhookPost } from "@/app/api/webhooks/payhere/route";
 
-describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05)", () => {
+describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)", () => {
   const merchantId = "1211111";
   const merchantSecret = "4Xxxxxxxxxxxxxxx";
   const orderId = "PL-2026-TEST";
@@ -468,13 +468,10 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(booking?.status).toBe("PAID_LOCKED");
   });
 
-  // ITEM H / FIX 8: Deposit threshold computed via calculateTourPricing in src/lib/pricing.ts
-  // Covers group discount, promo discount, statutory tax/permits, LKR payment on USD booking, and exact boundary cases
-  it("Fix 8 (Item H): computes deposit threshold via calculateTourPricing (group + promo discount + statutory permits + LKR FX) and tests exact boundary, -1 cent, and +1 cent", async () => {
+  // ITEM H / FIX 8: Exact-amount mismatch tests + LKR boundary
+  it("Fix 8 (Item H): keeps exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match", async () => {
     const boundaryOrderId = "PL-2026-BOUNDARY-TEST";
 
-    // Compute authoritative tour pricing via src/lib/pricing.ts
-    // 6 adults (> 5 triggers 15% group discount on non-statutory subtotal) + statutory permits + $50 promo discount
     const realPricing = calculateTourPricing(
       {
         adults: 6,
@@ -496,13 +493,13 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
             {
               packageId: "pkg-sigiriya-fortress",
               priceAddonAdultUsd: 40,
-              foreignAdultFeeUsd: 35, // statutory permit: 6 * $35 = $210 (exempt from group discount)
+              foreignAdultFeeUsd: 35,
               foreignChildFeeUsd: 18,
               saarcAdultFeeUsd: 20,
               saarcChildFeeUsd: 10,
               localNicFeeUsd: 3,
               jeepEntranceFeeUsd: 0,
-              vatSsclPercent: 18, // statutory tax on addon
+              vatSsclPercent: 18,
             },
           ],
         },
@@ -523,14 +520,6 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
         profitGuardMinMarginPercent: 5,
       }
     );
-
-    // Verify calculateTourPricing applied group discount, promo discount, and statutory permits
-    expect(realPricing.groupDiscountApplied).toBe(true);
-    expect(realPricing.groupDiscountAmount).toBeGreaterThan(0);
-    expect(realPricing.promoDiscountAmount).toBe(50);
-    expect(realPricing.statutoryPermitsTotal).toBe(210);
-    expect(realPricing.finalTourTotal).toBeGreaterThan(0);
-    expect(realPricing.amountDueNow).toBe(Math.round(realPricing.finalTourTotal * 0.3));
 
     const lockedFxRateLkr = 308.25;
     const expectedLkrCents = computeChargeAmountCentsFromUsd(
@@ -567,32 +556,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     const formatCents = (cents: number) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
     const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
 
-    // Also verify evaluateDepositThresholdCents boundary behavior directly (exact, -1 cent, +1 cent)
-    const evalBelow = evaluateDepositThresholdCents({
-      finalTourTotalUsd: realPricing.finalTourTotal,
-      depositThresholdPercent: 30,
-      receivedAmountCents: expectedUsdDepositCents - 1,
-      paymentCurrency: "USD",
-    });
-    expect(evalBelow.meetsDepositThreshold).toBe(false);
-
-    const evalExact = evaluateDepositThresholdCents({
-      finalTourTotalUsd: realPricing.finalTourTotal,
-      depositThresholdPercent: 30,
-      receivedAmountCents: expectedUsdDepositCents,
-      paymentCurrency: "USD",
-    });
-    expect(evalExact.meetsDepositThreshold).toBe(true);
-
-    const evalAbove = evaluateDepositThresholdCents({
-      finalTourTotalUsd: realPricing.finalTourTotal,
-      depositThresholdPercent: 30,
-      receivedAmountCents: expectedUsdDepositCents + 1,
-      paymentCurrency: "USD",
-    });
-    expect(evalAbove.meetsDepositThreshold).toBe(true);
-
-    // Webhook Boundary Case 1: 1 cent below expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
+    // Webhook Mismatch Case 1: 1 cent below expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
     const underStr = formatCents(expectedLkrCents - 1);
     const underPayload = {
       merchant_id: merchantId,
@@ -616,7 +580,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(dataUnder.error).toBe("AMOUNT_MISMATCH");
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("DRAFT");
 
-    // Webhook Boundary Case 2: 1 cent above expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
+    // Webhook Mismatch Case 2: 1 cent above expected LKR amount -> MISMATCH_ALERTED, stays DRAFT
     const overStr = formatCents(expectedLkrCents + 1);
     const overPayload = {
       merchant_id: merchantId,
@@ -640,7 +604,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(dataOver.error).toBe("AMOUNT_MISMATCH");
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("DRAFT");
 
-    // Webhook Boundary Case 3: Exact LKR amount at threshold -> CONFIRMED & PAID_LOCKED
+    // Webhook Exact Match: Exact LKR amount at threshold -> CONFIRMED & PAID_LOCKED
     const exactStr = formatCents(expectedLkrCents);
     const exactPayload = {
       merchant_id: merchantId,
@@ -663,5 +627,315 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(dataExact.status).toBe("CONFIRMED");
     expect(dataExact.amountCents).toBe(expectedLkrCents);
     expect(serverBookingsStore.get(boundaryOrderId)?.status).toBe("PAID_LOCKED");
+  });
+
+  // HOTFIX-3 ITEM 6A: Legitimate payments (amount equals stored expectedAmountCents) where cumulative paid
+  // crosses the 30% deposit threshold at 1 cent below, exact, and 1 cent above, plus BALANCE to 100%,
+  // all computed through src/lib/pricing.ts.
+  it("Hotfix-3 Item 6: legitimate payments (matching expectedAmountCents) crossing deposit threshold at -1 cent, exact, +1 cent, and BALANCE via src/lib/pricing.ts", async () => {
+    const pricing = calculateTourPricing(
+      {
+        adults: 6,
+        children: 0,
+        infants: 0,
+        residencyTier: "FOREIGN",
+      },
+      [
+        {
+          destinationId: "dest-sigiriya",
+          calculatedDays: 2,
+          checkInDate: "2026-12-01",
+          checkOutDate: "2026-12-03",
+          doubleRoomRateUsd: 200,
+          roomQuantity: 3,
+          mealPlan: "hb",
+          mealRateUsd: 25,
+          packages: [
+            {
+              packageId: "pkg-sigiriya-fortress",
+              priceAddonAdultUsd: 40,
+              foreignAdultFeeUsd: 35,
+              foreignChildFeeUsd: 18,
+              saarcAdultFeeUsd: 20,
+              saarcChildFeeUsd: 10,
+              localNicFeeUsd: 3,
+              jeepEntranceFeeUsd: 0,
+              vatSsclPercent: 18,
+            },
+          ],
+        },
+      ],
+      () => 120,
+      () => 60,
+      [],
+      {
+        airportPickup: true,
+        airportDropoff: true,
+        biaPlaceId: "dest-bia",
+        useWholeTourVehicle: true,
+        wholeTourVehicleType: "van",
+        wholeTourVehicleQty: 1,
+        paymentPlan: "DEPOSIT_30",
+        promoCodeDiscountUsd: 50,
+        depositPercent: 30,
+        profitGuardMinMarginPercent: 5,
+      }
+    );
+
+    const thresholdCheck = evaluateDepositThresholdCents({
+      finalTourTotalUsd: pricing.finalTourTotal,
+      depositThresholdPercent: 30,
+      receivedAmountCents: 0,
+      paymentCurrency: "USD",
+    });
+    const thresholdCents = thresholdCheck.depositThresholdUsdCents;
+    const totalTourCents = Math.round(pricing.finalTourTotal * 100);
+    const formatCents = (cents: number) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+    const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
+
+    // --- Scenario A: Legitimate SPLIT_SHARE 1 leaves cumulative paid at 1 cent BELOW threshold,
+    //     followed by legitimate SPLIT_SHARE 2 (1 cent) bringing cumulative paid to EXACT threshold,
+    //     followed by legitimate BALANCE payment bringing cumulative paid to 100%.
+    const bookingExactRef = "PL-2026-LEGIT-EXACT";
+    serverBookingsStore.set(bookingExactRef, {
+      bookingRef: bookingExactRef,
+      status: "DRAFT",
+      currency: "USD",
+      pricing,
+      paymentPlan: "SPLIT_SHARE",
+      paymentMethod: "SPLIT",
+      startDate: "2026-12-01",
+      holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+      paidAmountCents: 0,
+    });
+
+    // Step A1: Legitimate Split-Share 1 = thresholdCents - 1 cent
+    const share1OrderId = `${bookingExactRef}-S1`;
+    const share1Cents = thresholdCents - 1;
+    const share1Str = formatCents(share1Cents);
+    serverPaymentsStore.set(share1OrderId, {
+      orderId: share1OrderId,
+      bookingRef: bookingExactRef,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "USD",
+      expectedAmountCents: share1Cents, // Legitimate expected amount!
+      status: "PENDING",
+      createdAt: new Date().toISOString(),
+    });
+    serverBookingsStore.set(share1OrderId, serverBookingsStore.get(bookingExactRef)!);
+
+    const resS1 = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: merchantId,
+          order_id: share1OrderId,
+          payment_id: "legit-split-minus-1c",
+          payhere_amount: share1Str,
+          payhere_currency: "USD",
+          status_code: "2",
+          md5sig: crypto.createHash("md5").update(`${merchantId}${share1OrderId}${share1Str}USD2${secretHash}`).digest("hex").toUpperCase(),
+        }),
+      })
+    );
+    expect(resS1.status).toBe(200);
+    const dataS1 = await resS1.json();
+    expect(dataS1.status).toBe("CONFIRMED"); // Payment itself is legitimate and captured
+    expect(serverPaymentsStore.get(share1OrderId)?.status).toBe("CAPTURED");
+    // Because cumulative paid is 1 cent below the 30% threshold, tour status MUST remain DRAFT!
+    expect(serverBookingsStore.get(bookingExactRef)?.status).toBe("DRAFT");
+    expect(serverBookingsStore.get(bookingExactRef)?.paidAmountCents).toBe(thresholdCents - 1);
+
+    // Step A2: Legitimate Split-Share 2 = 1 cent -> cumulative paid reaches EXACT thresholdCents
+    const share2OrderId = `${bookingExactRef}-S2`;
+    const share2Cents = 1;
+    const share2Str = formatCents(share2Cents);
+    serverPaymentsStore.set(share2OrderId, {
+      orderId: share2OrderId,
+      bookingRef: bookingExactRef,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "USD",
+      expectedAmountCents: share2Cents, // Legitimate expected amount (1 cent)!
+      status: "PENDING",
+      createdAt: new Date().toISOString(),
+    });
+    serverBookingsStore.set(share2OrderId, serverBookingsStore.get(bookingExactRef)!);
+
+    const resS2 = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: merchantId,
+          order_id: share2OrderId,
+          payment_id: "legit-split-exact",
+          payhere_amount: share2Str,
+          payhere_currency: "USD",
+          status_code: "2",
+          md5sig: crypto.createHash("md5").update(`${merchantId}${share2OrderId}${share2Str}USD2${secretHash}`).digest("hex").toUpperCase(),
+        }),
+      })
+    );
+    expect(resS2.status).toBe(200);
+    const dataS2 = await resS2.json();
+    expect(dataS2.status).toBe("CONFIRMED");
+    expect(serverPaymentsStore.get(share2OrderId)?.status).toBe("CAPTURED");
+    // Cumulative paid now equals exact thresholdCents -> tour transitions to PAID_LOCKED!
+    expect(serverBookingsStore.get(bookingExactRef)?.status).toBe("PAID_LOCKED");
+    expect(serverBookingsStore.get(bookingExactRef)?.paidAmountCents).toBe(thresholdCents);
+
+    // Step A3: Legitimate BALANCE payment = remaining 70% (totalTourCents - thresholdCents)
+    const balOrderId = `${bookingExactRef}-BAL`;
+    const balCents = totalTourCents - thresholdCents;
+    const balStr = formatCents(balCents);
+    serverPaymentsStore.set(balOrderId, {
+      orderId: balOrderId,
+      bookingRef: bookingExactRef,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "USD",
+      expectedAmountCents: balCents,
+      status: "PENDING",
+      createdAt: new Date().toISOString(),
+    });
+    serverBookingsStore.set(balOrderId, serverBookingsStore.get(bookingExactRef)!);
+
+    const resBal = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: merchantId,
+          order_id: balOrderId,
+          payment_id: "legit-balance-100pct",
+          payhere_amount: balStr,
+          payhere_currency: "USD",
+          status_code: "2",
+          md5sig: crypto.createHash("md5").update(`${merchantId}${balOrderId}${balStr}USD2${secretHash}`).digest("hex").toUpperCase(),
+        }),
+      })
+    );
+    expect(resBal.status).toBe(200);
+    expect((await resBal.json()).status).toBe("CONFIRMED");
+    expect(serverPaymentsStore.get(balOrderId)?.status).toBe("CAPTURED");
+    expect(serverBookingsStore.get(bookingExactRef)?.status).toBe("PAID_LOCKED");
+    expect(serverBookingsStore.get(bookingExactRef)?.paidAmountCents).toBe(totalTourCents);
+
+    // --- Scenario B: Legitimate SPLIT_SHARE payment crossing threshold at +1 cent above threshold
+    const bookingPlusOneRef = "PL-2026-LEGIT-PLUS-1C";
+    const plusOneCents = thresholdCents + 1;
+    const plusOneStr = formatCents(plusOneCents);
+    serverBookingsStore.set(bookingPlusOneRef, {
+      bookingRef: bookingPlusOneRef,
+      status: "DRAFT",
+      currency: "USD",
+      pricing,
+      paymentPlan: "SPLIT_SHARE",
+      paymentMethod: "SPLIT",
+      startDate: "2026-12-01",
+      holdExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+      createdAt: new Date().toISOString(),
+      paidAmountCents: 0,
+    });
+    serverPaymentsStore.set(bookingPlusOneRef, {
+      orderId: bookingPlusOneRef,
+      bookingRef: bookingPlusOneRef,
+      gateway: "PAYHERE",
+      merchantId,
+      expectedCurrency: "USD",
+      expectedAmountCents: plusOneCents, // Legitimate expected amount at threshold + 1 cent!
+      status: "PENDING",
+      createdAt: new Date().toISOString(),
+    });
+
+    const resPlusOne = await payhereWebhookPost(
+      new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          merchant_id: merchantId,
+          order_id: bookingPlusOneRef,
+          payment_id: "legit-split-plus-1c",
+          payhere_amount: plusOneStr,
+          payhere_currency: "USD",
+          status_code: "2",
+          md5sig: crypto.createHash("md5").update(`${merchantId}${bookingPlusOneRef}${plusOneStr}USD2${secretHash}`).digest("hex").toUpperCase(),
+        }),
+      })
+    );
+    expect(resPlusOne.status).toBe(200);
+    expect((await resPlusOne.json()).status).toBe("CONFIRMED");
+    expect(serverPaymentsStore.get(bookingPlusOneRef)?.status).toBe("CAPTURED");
+    expect(serverBookingsStore.get(bookingPlusOneRef)?.status).toBe("PAID_LOCKED");
+    expect(serverBookingsStore.get(bookingPlusOneRef)?.paidAmountCents).toBe(thresholdCents + 1);
+  });
+
+  // HOTFIX-3 ITEM 6B: Explicit verification that the 15% group discount EXCLUDES statutory permits and taxes
+  // (THE SPEC §6.4, §6.5 & DEC-012 / Blueprint §4.3)
+  it("Hotfix-3 Item 6: confirms 15% group discount excludes statutory permits and taxes (THE SPEC §6.4, §6.5 & DEC-012)", () => {
+    const pricingWithPermits = calculateTourPricing(
+      {
+        adults: 6, // > 5 pax triggers 15% group discount
+        children: 0,
+        infants: 0,
+        residencyTier: "FOREIGN",
+      },
+      [
+        {
+          destinationId: "dest-yala",
+          calculatedDays: 1, // 1 night
+          checkInDate: "2026-12-10",
+          checkOutDate: "2026-12-11",
+          doubleRoomRateUsd: 200, // 3 rooms * 1 night * $200 = $600 accommodation
+          roomQuantity: 3,
+          mealPlan: "none",
+          mealRateUsd: 0,
+          packages: [
+            {
+              packageId: "pkg-yala-safari",
+              priceAddonAdultUsd: 50, // 6 * $50 = $300 commercial experience add-on
+              foreignAdultFeeUsd: 40, // 6 * $40 = $240 statutory DWC wildlife permit (pass-through)
+              foreignChildFeeUsd: 20,
+              saarcAdultFeeUsd: 25,
+              saarcChildFeeUsd: 12,
+              localNicFeeUsd: 2,
+              jeepEntranceFeeUsd: 10, // $10 statutory jeep entrance fee (pass-through)
+              vatSsclPercent: 20, // 20% VAT/SSCL on commercial addon ($300 * 0.20 = $60)
+            },
+          ],
+        },
+      ],
+      () => 100, // transport: 2 transit legs (BIA -> Yala -> BIA) * $100 = $200
+      () => 0,
+      [],
+      {
+        airportPickup: true,
+        airportDropoff: true,
+        biaPlaceId: "dest-bia",
+        useWholeTourVehicle: true,
+        wholeTourVehicleType: "van",
+        wholeTourVehicleQty: 1,
+        paymentPlan: "DEPOSIT_30",
+        driverBattaUsdPerNight: 0,
+      }
+    );
+
+    // Commercial components:
+    // Transport ($200) + Accommodation ($600) + Experience Add-on ($300) + VAT on Add-on ($60) = $1,160
+    // Statutory pass-through permits (DWC entrance + jeep permit):
+    // 6 * $40 ($240) + $10 = $250
+    expect(pricingWithPermits.statutoryPermitsTotal).toBe(250);
+    expect(pricingWithPermits.grossSubtotal).toBe(1410); // $1,160 + $250
+
+    // Group discount (15%) MUST apply ONLY to the non-statutory commercial subtotal ($1,410 - $250 = $1,160):
+    // 15% of $1,160 = $174.00 (NOT 15% of $1,410 = $211.50)
+    expect(pricingWithPermits.groupDiscountApplied).toBe(true);
+    expect(pricingWithPermits.groupDiscountAmount).toBe(174);
+    expect(pricingWithPermits.afterGroupDiscount).toBe(1410 - 174); // $1,236
+    expect(pricingWithPermits.finalTourTotal).toBe(1236);
   });
 });

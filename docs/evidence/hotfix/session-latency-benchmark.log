@@ -1,57 +1,57 @@
 # EVIDENCE: session-latency-benchmark
 # command: npx vitest run tests/unit/session_latency_benchmark.test.ts
-# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
-# TZ: UTC
-# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# cwd: <REPO_ROOT>
+# TZ: (inherited: unset, system Asia/Colombo)
+# git branch: hotfix/security-hardening-3  commit: ecf41cf
 # git status --porcelain at start: 
-#   M .env.example
-#    M docs/DEPLOY_RUNBOOK.md
-#    M docs/PAYHERE_SPECS.md
+#   M docs/DEPLOY_RUNBOOK.md
+#    M docs/evidence/hotfix/build.log
+#    M docs/evidence/hotfix/lint.log
+#    M docs/evidence/hotfix/npm-audit.log
+#    M docs/evidence/hotfix/pre-deploy-fail-branch.log
+#    M docs/evidence/hotfix/pre-deploy-unit-test.log
+#    M docs/evidence/hotfix/test-colombo.log
+#    M docs/evidence/hotfix/test-db-colombo.log
+#    M docs/evidence/hotfix/test-db-utc.log
+#    M docs/evidence/hotfix/test-utc.log
+#    M docs/evidence/hotfix/typecheck.log
 #    M scripts/pre-deploy-check.mjs
-#    M src/app/api/account/manifest/route.ts
 #    M src/app/api/admin/alerts/route.ts
 #    M src/app/api/auth/bootstrap/route.ts
 #    M src/app/api/auth/mfa/route.ts
 #    M src/app/api/auth/session/route.ts
 #    M src/app/api/checkout/route.ts
 #    M src/app/api/vehicles/route.ts
-#    M src/app/api/webhooks/payhere/route.ts
-#    M src/app/checkout/page.tsx
 #    M src/lib/auth/bootstrap.ts
 #    M src/lib/auth/session.ts
-#    M src/lib/auth/user-resolver.ts
-#    M src/lib/payments/payhere.ts
-#    M src/lib/pricing.ts
+#    M src/lib/payments/store.ts
 #    M src/lib/security/client-ip.ts
-#    M src/lib/security/otp-manager.ts
-#    M src/lib/security/rate-limit.ts
 #    M src/middleware.ts
+#    M supabase/migrations/004_rls_policies.sql
 #    M supabase/migrations/009_bootstrap_session_and_alerts.sql
-#    M supabase/tests/schema_and_triggers.test.ts
-#    M tests/unit/admin_alerts.test.ts
+#    M supabase/tests/trigger_logic.test.ts
 #    M tests/unit/admin_bootstrap_safety.test.ts
 #    M tests/unit/api_and_middleware.test.ts
 #    M tests/unit/auth_and_security.test.ts
-#    M tests/unit/auth_escalation_negative.test.ts
 #    M tests/unit/payhere_webhook.test.ts
-#   ?? docs/evidence/hotfix/
-#   ?? tests/unit/pre_deploy_check.test.ts
-#   ?? tests/unit/session_latency_benchmark.test.ts
-# started: 2026-11-07T05:29:21.911Z  ended: 2026-11-07T05:29:26.558Z
+#    M tests/unit/pre_deploy_check.test.ts
+#    M tests/unit/session_latency_benchmark.test.ts
+#   ?? scripts/verify-staging-postgres.mjs
+# started: 2026-11-07T10:19:08.177Z  ended: 2026-11-07T10:19:11.738Z
 # exit code: 0
 # ---------------- raw combined stdout+stderr ----------------
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<REPO_ROOT>[39m
 
-[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Latency Benchmark (Fix 10)[2m > [22m[2mmeasures uncached database lookup vs 30-second cache hit latency
-[22m[39m[BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=23.834ms | 30s Cache Hit (N=1000): avg=0.01463ms
+[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
+[22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=18.949ms | 30s Cache Hit (N=1000): avg=0.01485ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
 
- [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 259[2mms[22m[39m
+ [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 210[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
-[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
-[2m   Start at [22m 05:29:25
-[2m   Duration [22m 1.46s[2m (tests 84%, import 8%, worker 6%, transform 3%)[22m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m   Start at [22m 15:49:10
+[2m   Duration [22m 1.27s[2m (tests 58%, import 33%, transform 5%, worker 4%)[22m
 
 
 # ---------------- end (exit code 0) ----------------

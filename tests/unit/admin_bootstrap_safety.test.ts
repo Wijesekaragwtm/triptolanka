@@ -1,6 +1,8 @@
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { NextRequest } from "next/server";
 import {
   claimAdminBootstrap,
@@ -16,7 +18,7 @@ import { resetRateLimitsForTesting } from "@/lib/security/rate-limit";
 
 const TEST_DEV_PASSWORD = "TestDevPassword_2026!#";
 
-describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)", () => {
+describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)", () => {
   beforeEach(() => {
     process.env.DEV_TEST_PASSWORD = TEST_DEV_PASSWORD;
     process.env.DEV_TEST_OTP_CODE = "123456";
@@ -319,8 +321,8 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
     expect(strongData.success).toBe(true);
   });
 
-  // 12. Fix 4: Bootstrap password handled strictly via Supabase Auth Admin API; zero password or OTP logging
-  it("Fix 4: provisions admin password exclusively via Supabase Auth Admin API (no p_password_hash in RPC) and writes zero passwords or OTP codes to console.log/error", async () => {
+  // 12. Fix 4 & Hotfix-3 Item 4: Bootstrap password handled via Supabase Auth Admin API; NO role in user_metadata; zero password or OTP logging
+  it("Fix 4 & Hotfix-3 Item 4: provisions admin password via Supabase Auth Admin API with NO role in user_metadata, and writes zero passwords or OTP codes to console", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -330,12 +332,13 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
 
     const secretPassword = "UniqueAdminSecret_2026!#";
     const secretOtp = "849201";
-    const capturedCalls: Array<{ url: string; body: any }> = [];
+    const capturedCalls: Array<{ url: string; method: string; body: any }> = [];
 
     vi.spyOn(global, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
+      const method = init?.method || "GET";
       const parsedBody = init?.body ? JSON.parse(String(init.body)) : null;
-      capturedCalls.push({ url, body: parsedBody });
+      capturedCalls.push({ url, method, body: parsedBody });
 
       if (url.includes("/rest/v1/rpc/check_and_increment_rate_limit")) {
         return new Response(JSON.stringify({ allowed: true, remaining: 4, reset_seconds: 300 }), { status: 200 });
@@ -343,7 +346,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       if (url.includes("/rest/v1/users?role=eq.ADMIN")) {
         return new Response(JSON.stringify([]), { status: 200 });
       }
-      if (url.includes("/auth/v1/admin/users")) {
+      if (url.includes("/auth/v1/admin/users") && method === "POST") {
         return new Response(JSON.stringify({ id: "auth-usr-001" }), { status: 200 });
       }
       if (url.includes("/rest/v1/rpc/claim_admin_bootstrap_tx")) {
@@ -372,11 +375,12 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       const res = await bootstrapPost(bootReq);
       expect(res.status).toBe(200);
 
-      // 1. Verify Supabase Auth Admin API received the password
-      const authAdminCall = capturedCalls.find((c) => c.url.includes("/auth/v1/admin/users"));
+      // 1. Verify Supabase Auth Admin API received the password and user_metadata has NO role property (Hotfix-3 Item 4)
+      const authAdminCall = capturedCalls.find((c) => c.url.includes("/auth/v1/admin/users") && c.method === "POST");
       expect(authAdminCall).toBeDefined();
       expect(authAdminCall?.body.password).toBe(secretPassword);
       expect(authAdminCall?.body.email).toBe("owner.bootstrap@pearlians.com");
+      expect(authAdminCall?.body.user_metadata).not.toHaveProperty("role");
 
       // 2. Verify claim_admin_bootstrap_tx RPC payload has NO p_password_hash or password field
       const rpcCall = capturedCalls.find((c) => c.url.includes("/rest/v1/rpc/claim_admin_bootstrap_tx"));
@@ -400,6 +404,98 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2)
       expect(allConsoleOutput).not.toContain(sha256Password);
       expect(allConsoleOutput).not.toContain(secretOtp);
     } finally {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+  });
+
+  // 13. Hotfix-3 Item 4: Codebase-wide search test proving no code under src/ reads user_metadata for authorization or role
+  it("Hotfix-3 Item 4: verifies no source file under src/ reads user_metadata for authorization or role", () => {
+    const srcDir = path.join(__dirname, "../../src");
+    function collectTsFiles(dir: string): string[] {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...collectTsFiles(full));
+        } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+          files.push(full);
+        }
+      }
+      return files;
+    }
+
+    const allSrcFiles = collectTsFiles(srcDir);
+    expect(allSrcFiles.length).toBeGreaterThan(20);
+
+    for (const file of allSrcFiles) {
+      const content = fs.readFileSync(file, "utf-8");
+      // Ensure no code reads user_metadata.role or user_metadata["role"]
+      expect(content).not.toMatch(/user_metadata\s*(\?\.|\.)\s*role/);
+      expect(content).not.toMatch(/user_metadata\s*\[\s*['"]role['"]\s*\]/);
+    }
+  });
+
+  // 14. Hotfix-3 Item 9: If claim_admin_bootstrap_tx fails after Supabase Auth user was created, deletes the orphan Auth user so flow is retryable and lost race leaves no usable admin credential
+  it("Hotfix-3 Item 9: deletes orphan Supabase Auth user when claim_admin_bootstrap_tx fails (lost race or invalid OTP), leaving no usable admin credential and allowing clean retry", async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    (process.env as any).NODE_ENV = "production";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+
+    const deletedAuthUserIds: string[] = [];
+    let rpcShouldFailWith = "INVALID_EMAIL_OTP_CODE";
+
+    vi.spyOn(global, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const method = init?.method || "GET";
+
+      if (url.includes("/rest/v1/users?role=eq.ADMIN")) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (url.includes("/auth/v1/admin/users") && method === "POST") {
+        return new Response(JSON.stringify({ id: "orphan-auth-id-999" }), { status: 200 });
+      }
+      if (url.includes("/auth/v1/admin/users/") && method === "DELETE") {
+        const id = url.split("/auth/v1/admin/users/")[1];
+        deletedAuthUserIds.push(decodeURIComponent(id));
+        return new Response(JSON.stringify({}), { status: 200 });
+      }
+      if (url.includes("/rest/v1/rpc/claim_admin_bootstrap_tx")) {
+        if (rpcShouldFailWith) {
+          return new Response(JSON.stringify({ message: rpcShouldFailWith }), { status: 400 });
+        }
+        return new Response(JSON.stringify({ success: true, user_id: "usr-admin-final-001" }), { status: 200 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    try {
+      // Attempt 1: RPC fails with INVALID_EMAIL_OTP_CODE -> orphan Auth user is immediately deleted
+      const failedAttempt = await claimAdminBootstrap({
+        email: "owner.bootstrap@pearlians.com",
+        phone: "+94771234567",
+        otpCode: "000000",
+        password: "StrongAdminPassword_2026!#",
+      });
+      expect(failedAttempt.success).toBe(false);
+      expect(failedAttempt.error).toBe("UNVERIFIED_IDENTITY_INVALID_OTP");
+      expect(failedAttempt.orphanAuthUserCleanedUp).toBe(true);
+      expect(deletedAuthUserIds).toEqual(["orphan-auth-id-999"]);
+
+      // Attempt 2: Retry with valid OTP after orphan cleanup -> succeeds cleanly!
+      rpcShouldFailWith = "";
+      const retryAttempt = await claimAdminBootstrap({
+        email: "owner.bootstrap@pearlians.com",
+        phone: "+94771234567",
+        otpCode: "849201",
+        password: "StrongAdminPassword_2026!#",
+      });
+      expect(retryAttempt.success).toBe(true);
+      expect(retryAttempt.adminUser?.userId).toBe("usr-admin-final-001");
+    } finally {
+      (process.env as any).NODE_ENV = prevNodeEnv;
       delete process.env.NEXT_PUBLIC_SUPABASE_URL;
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     }

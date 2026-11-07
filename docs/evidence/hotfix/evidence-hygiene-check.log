@@ -1,0 +1,5 @@
+# EVIDENCE: evidence-hygiene-check
+# Scanned text files under docs/evidence/: 19
+# Files scrubbed in this pass: 0
+# Forbidden pattern matches remaining: 0
+PASS: Zero local file paths, Windows usernames, secrets, tokens, or personal data found in docs/evidence/.

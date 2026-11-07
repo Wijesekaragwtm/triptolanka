@@ -3,10 +3,11 @@ import type { NextRequest } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
-import { getClientIp } from "@/lib/security/client-ip";
+import { resolveRateLimitSubject } from "@/lib/security/client-ip";
 import {
   SESSION_COOKIE_NAME,
   GUEST_CHECKOUT_COOKIE_NAME,
+  DEFAULT_GUEST_CHECKOUT_TTL_SECONDS,
   verifySessionToken,
   signGuestCheckoutToken,
   verifyGuestCheckoutToken,
@@ -21,6 +22,7 @@ import {
 import {
   serverBookingsStore,
   serverPaymentsStore,
+  guestTokenBookingsMap,
   type ServerBookingRecord,
 } from "@/lib/payments/store";
 
@@ -118,11 +120,21 @@ const PACKAGE_PRICING_CATALOG: Record<
 
 /**
  * GET /api/checkout
- * Issues a short-lived signed guest checkout token for unauthenticated travelers on the checkout page.
+ * - When `?bookingRef=...` is passed: reads the booking draft only if the caller's session or
+ *   guestCheckoutToken owns that exact booking (Hotfix-3 Item 7: guest token can only read its own booking).
+ * - Otherwise: issues a short-lived (15-minute), single-use signed guest checkout token.
  */
 export async function GET(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimit = await checkRateLimitAsync(`checkout-token:${clientIp}`, 30, 60);
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const headerGuestToken =
+    request.headers.get("x-guest-checkout-token") ||
+    request.cookies.get(GUEST_CHECKOUT_COOKIE_NAME)?.value;
+
+  const rlSubject = resolveRateLimitSubject(request, "checkout-token", 30, {
+    tokenValue: sessionToken || headerGuestToken || null,
+    conservativeCap: 10,
+  });
+  const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
   if (!rateLimit.success) {
     return NextResponse.json(
       { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
@@ -130,32 +142,106 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const guestToken = await signGuestCheckoutToken(`guest-${crypto.randomUUID()}`, 3600);
-  const response = NextResponse.json({ guestCheckoutToken: guestToken });
+  const bookingRef = request.nextUrl.searchParams.get("bookingRef");
+  if (bookingRef) {
+    const booking = serverBookingsStore.get(bookingRef);
+    if (!booking) {
+      return NextResponse.json({ error: "BOOKING_NOT_FOUND" }, { status: 404 });
+    }
+
+    if (sessionToken) {
+      const session = await verifySessionToken(sessionToken);
+      if (!session) {
+        return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+      }
+      const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
+      if (!activeCheck.valid) {
+        return NextResponse.json(
+          { error: activeCheck.httpStatus === 503 ? "SERVICE_UNAVAILABLE" : "UNAUTHORIZED" },
+          { status: activeCheck.httpStatus || 401 }
+        );
+      }
+      const isStaff = session.role === "ADMIN" || session.role === "WEBSITE_MANAGER";
+      if (!isStaff && booking.ownerUserId !== session.userId) {
+        return NextResponse.json(
+          { error: "FORBIDDEN", message: "Cannot access another user's booking." },
+          { status: 403 }
+        );
+      }
+      return NextResponse.json({ booking });
+    }
+
+    if (headerGuestToken) {
+      const guestVerified = await verifyGuestCheckoutToken(headerGuestToken);
+      if (!guestVerified) {
+        return NextResponse.json(
+          { error: "UNAUTHORIZED", message: "Invalid or expired guest checkout token." },
+          { status: 401 }
+        );
+      }
+      const boundRef = guestTokenBookingsMap.get(guestVerified.guestId);
+      if (!booking.guestId || booking.guestId !== guestVerified.guestId || boundRef !== bookingRef) {
+        return NextResponse.json(
+          {
+            error: "FORBIDDEN",
+            message: "Guest checkout token is bound to a different draft and cannot read this booking.",
+          },
+          { status: 403 }
+        );
+      }
+      return NextResponse.json({ booking });
+    }
+
+    return NextResponse.json(
+      { error: "UNAUTHORIZED", message: "Authentication or owning guest checkout token required." },
+      { status: 401 }
+    );
+  }
+
+  const guestId = `guest-${crypto.randomUUID()}`;
+  const guestToken = await signGuestCheckoutToken(guestId, DEFAULT_GUEST_CHECKOUT_TTL_SECONDS);
+  const response = NextResponse.json({
+    guestCheckoutToken: guestToken,
+    guestId,
+    expiresInSeconds: DEFAULT_GUEST_CHECKOUT_TTL_SECONDS,
+  });
   response.cookies.set(GUEST_CHECKOUT_COOKIE_NAME, guestToken, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 3600,
+    maxAge: DEFAULT_GUEST_CHECKOUT_TTL_SECONDS,
   });
   return response;
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp = getClientIp(request);
-  const rateLimit = await checkRateLimitAsync(`checkout:${clientIp}`, 20, 60);
-  if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
-      { status: 429 }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+
+  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const rawBodyToken =
+    body && typeof body === "object" && "guestCheckoutToken" in body && typeof (body as { guestCheckoutToken?: unknown }).guestCheckoutToken === "string"
+      ? (body as { guestCheckoutToken: string }).guestCheckoutToken
+      : null;
+  const headerGuestToken =
+    request.headers.get("x-guest-checkout-token") ||
+    request.cookies.get(GUEST_CHECKOUT_COOKIE_NAME)?.value ||
+    rawBodyToken;
+
+  const rlSubject = resolveRateLimitSubject(request, "checkout", 20, {
+    tokenValue: sessionToken || headerGuestToken || null,
+    conservativeCap: 10,
+  });
+  const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "RATE_LIMIT_EXCEEDED", resetSeconds: rateLimit.resetSeconds },
+      { status: 429 }
+    );
   }
 
   const parsed = CheckoutRequestSchema.safeParse(body);
@@ -168,16 +254,14 @@ export async function POST(request: NextRequest) {
 
   const input = parsed.data;
 
-  // Checkout authorization rule (Fix 2):
-  // Requires EITHER an active session checked against the database OR a valid signed guest checkout token.
+  // Checkout authorization rule (Fix 2 & Hotfix-3 Item 7 & Item 8):
+  // Requires EITHER an active session checked against the database (with bypassCache: true)
+  // OR a valid signed, single-use guest checkout token.
   // Fails closed with 401 (if invalid/missing) or 503 (if database lookup fails).
-  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const headerGuestToken =
-    request.headers.get("x-guest-checkout-token") ||
-    request.cookies.get(GUEST_CHECKOUT_COOKIE_NAME)?.value ||
-    input.guestCheckoutToken;
-
   let isAuthorizedCheckout = false;
+  let ownerUserId: string | undefined;
+  let verifiedGuestId: string | undefined;
+
   if (sessionToken) {
     const session = await verifySessionToken(sessionToken);
     if (!session) {
@@ -189,7 +273,8 @@ export async function POST(request: NextRequest) {
       return unauthRes;
     }
 
-    const activeCheck = await validateActiveUserSession(session);
+    // Hotfix-3 Item 8: Money/checkout actions always bypass the 30s session cache
+    const activeCheck = await validateActiveUserSession(session, { bypassCache: true });
     if (!activeCheck.valid) {
       if (activeCheck.httpStatus === 503) {
         return NextResponse.json(
@@ -213,6 +298,7 @@ export async function POST(request: NextRequest) {
       return revokedRes;
     }
     isAuthorizedCheckout = true;
+    ownerUserId = session.userId;
   } else if (headerGuestToken) {
     const guestVerified = await verifyGuestCheckoutToken(headerGuestToken);
     if (!guestVerified) {
@@ -221,7 +307,20 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+    // Hotfix-3 Item 7: Single-use for draft creation (bound to one draft per guestId)
+    const existingBoundRef = guestTokenBookingsMap.get(guestVerified.guestId);
+    if (existingBoundRef) {
+      return NextResponse.json(
+        {
+          error: "GUEST_TOKEN_ALREADY_USED",
+          message: "This guest checkout token has already been used to create a booking draft.",
+          boundBookingRef: existingBoundRef,
+        },
+        { status: 403 }
+      );
+    }
     isAuthorizedCheckout = true;
+    verifiedGuestId = guestVerified.guestId;
   }
 
   if (!isAuthorizedCheckout) {
@@ -302,6 +401,8 @@ export async function POST(request: NextRequest) {
     startDate: input.startDate,
     holdExpiresAt,
     createdAt: new Date().toISOString(),
+    ownerUserId,
+    guestId: verifiedGuestId,
   };
 
   if (serverBookingsStore.size >= 1000) {
@@ -309,6 +410,13 @@ export async function POST(request: NextRequest) {
     if (oldest) serverBookingsStore.delete(oldest);
   }
   serverBookingsStore.set(bookingRef, record);
+  if (verifiedGuestId) {
+    if (guestTokenBookingsMap.size >= 1000) {
+      const oldestGuest = guestTokenBookingsMap.keys().next().value;
+      if (oldestGuest) guestTokenBookingsMap.delete(oldestGuest);
+    }
+    guestTokenBookingsMap.set(verifiedGuestId, bookingRef);
+  }
 
   const merchantId =
     process.env.PAYHERE_MERCHANT_ID ||

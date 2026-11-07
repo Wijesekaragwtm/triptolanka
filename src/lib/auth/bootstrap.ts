@@ -1,12 +1,17 @@
 /**
- * One-Time Database-Backed Admin Bootstrap Engine (OSC-2, WS1, SEC-08)
+ * One-Time Database-Backed Admin Bootstrap Engine (OSC-2, WS1, SEC-08, Hotfix-3 Item 4 & Item 9)
  *
  * Securely bootstraps the initial ADMIN account using server-side secrets and PostgreSQL transactions:
  * - Employs pg_advisory_xact_lock to serialize concurrent requests at the database level.
  * - Authoritatively checks for an existing ADMIN in public.users; if found, raises exception.
  * - Enforces database-backed OTP codes stored in public.admin_bootstrap_otps with 10-minute expiry,
  *   hashed values (SHA-256), maximum 5 attempts, and per-phone/email/IP send rate limits.
- * - Sets the admin password server-side via Supabase Auth Admin API upon verified claim.
+ * - Sets the admin password server-side via Supabase Auth Admin API upon verified claim:
+ *   - NEVER puts `role` into `user_metadata` (Hotfix-3 Item 4).
+ *   - Pre-checks `checkAdminExistsInDatabase()` before creating the Supabase Auth user, and if
+ *     `claim_admin_bootstrap_tx` fails for any reason after Auth creation, immediately deletes the
+ *     orphan Supabase Auth user (`DELETE /auth/v1/admin/users/:id`) so a lost race or failed OTP
+ *     never leaves an orphan Auth record or usable admin credential, and the flow remains safely retryable (Hotfix-3 Item 9).
  * - Disables bootstrap immediately and authoritatively in the database.
  */
 
@@ -202,6 +207,7 @@ export async function sendBootstrapOtp(params: {
 export interface BootstrapResult {
   success: boolean;
   error?: string;
+  orphanAuthUserCleanedUp?: boolean;
   adminUser?: {
     userId: string;
     email: string;
@@ -212,6 +218,29 @@ export interface BootstrapResult {
 }
 
 let simulatedDbMutexLocked = false;
+
+async function cleanupOrphanSupabaseAuthUser(
+  supabaseUrl: string,
+  serviceKey: string,
+  authUserId: string
+): Promise<boolean> {
+  try {
+    const delResp = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(authUserId)}`,
+      {
+        method: "DELETE",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+        },
+      }
+    );
+    return delResp.ok;
+  } catch {
+    console.error("Failed to clean up orphan Supabase Auth user after bootstrap rollback.");
+    return false;
+  }
+}
 
 /**
  * Claims the ADMIN bootstrap atomically using PostgreSQL advisory transaction lock
@@ -250,14 +279,21 @@ export async function claimAdminBootstrap(params: {
 
   // 2. Production / Cloud Supabase: Execute PostgreSQL RPC with pg_advisory_xact_lock
   if (supabaseUrl && serviceKey) {
+    let createdAuthUserId: string | null = null;
     try {
       const emailCode = params.otpCode || "";
       if (!emailCode) {
         return { success: false, error: "UNVERIFIED_IDENTITY_INVALID_OTP" };
       }
 
+      // Pre-check before provisioning Supabase Auth user so an already-claimed bootstrap never creates an Auth user
+      const alreadyExists = await checkAdminExistsInDatabase();
+      if (alreadyExists) {
+        return { success: false, error: "ADMIN_ALREADY_BOOTSTRAPPED" };
+      }
+
       // First: If a password is provided, provision the admin credentials strictly via Supabase Auth Admin API.
-      // Our code NEVER hashes or stores the password in public.users or any application table.
+      // Hotfix-3 Item 4: NEVER place `role` in `user_metadata` (user_metadata is user-modifiable in Supabase Auth).
       if (params.password) {
         try {
           const authResp = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
@@ -273,11 +309,17 @@ export async function claimAdminBootstrap(params: {
               email_confirm: true,
               user_metadata: {
                 full_name: params.fullName || "Pearlians Administrator",
-                role: "ADMIN",
               },
             }),
           });
-          if (!authResp.ok && process.env.NODE_ENV === "production") {
+          if (authResp.ok) {
+            try {
+              const authJson = (await authResp.json()) as { id?: string; user?: { id?: string } };
+              createdAuthUserId = authJson?.id || authJson?.user?.id || null;
+            } catch {
+              createdAuthUserId = null;
+            }
+          } else if (process.env.NODE_ENV === "production") {
             return { success: false, error: "SUPABASE_AUTH_PROVISIONING_FAILED" };
           }
         } catch {
@@ -320,21 +362,64 @@ export async function claimAdminBootstrap(params: {
         };
       }
 
+      // Hotfix-3 Item 9: If `claim_admin_bootstrap_tx` failed after Supabase Auth user was created,
+      // immediately delete the orphan Auth user so a lost race or failed OTP cannot leave an orphan
+      // or usable credential, and so a legitimate retry succeeds cleanly.
+      let orphanCleanedUp = false;
+      if (createdAuthUserId) {
+        orphanCleanedUp = await cleanupOrphanSupabaseAuthUser(
+          supabaseUrl,
+          serviceKey,
+          createdAuthUserId
+        );
+      }
+
       const errText = await rpcResp.text();
       if (errText.includes("ADMIN_ALREADY_EXISTS")) {
         isLocalBootstrapClaimed = true;
-        return { success: false, error: "ADMIN_ALREADY_BOOTSTRAPPED" };
+        return {
+          success: false,
+          error: "ADMIN_ALREADY_BOOTSTRAPPED",
+          orphanAuthUserCleanedUp: orphanCleanedUp,
+        };
       }
       if (errText.includes("INVALID_EMAIL_OTP_CODE")) {
-        return { success: false, error: "UNVERIFIED_IDENTITY_INVALID_OTP" };
+        return {
+          success: false,
+          error: "UNVERIFIED_IDENTITY_INVALID_OTP",
+          orphanAuthUserCleanedUp: orphanCleanedUp,
+        };
       }
       if (errText.includes("OTP_NOT_FOUND_OR_EXPIRED")) {
-        return { success: false, error: "OTP_NOT_FOUND_OR_EXPIRED" };
+        return {
+          success: false,
+          error: "OTP_NOT_FOUND_OR_EXPIRED",
+          orphanAuthUserCleanedUp: orphanCleanedUp,
+        };
+      }
+      if (process.env.NODE_ENV === "production") {
+        return {
+          success: false,
+          error: "BOOTSTRAP_DATABASE_ERROR",
+          orphanAuthUserCleanedUp: orphanCleanedUp,
+        };
       }
     } catch {
+      let orphanCleanedUp = false;
+      if (createdAuthUserId) {
+        orphanCleanedUp = await cleanupOrphanSupabaseAuthUser(
+          supabaseUrl,
+          serviceKey,
+          createdAuthUserId
+        );
+      }
       console.error("Database claim_admin_bootstrap_tx error.");
       if (process.env.NODE_ENV === "production") {
-        return { success: false, error: "BOOTSTRAP_DATABASE_ERROR" };
+        return {
+          success: false,
+          error: "BOOTSTRAP_DATABASE_ERROR",
+          orphanAuthUserCleanedUp: orphanCleanedUp,
+        };
       }
     }
   } else if (process.env.NODE_ENV === "production") {
@@ -356,11 +441,12 @@ export async function claimAdminBootstrap(params: {
 
     // OTP verification
     const emailOtpKey = `email:${normalizedEmail}`;
-    const devFallbackOtp = process.env.NODE_ENV !== "production" ? process.env.DEV_TEST_OTP_CODE : undefined;
+    const isProdEnv = String(process.env.NODE_ENV) === "production";
+    const devFallbackOtp = !isProdEnv ? process.env.DEV_TEST_OTP_CODE : undefined;
     const otpToVerify = params.otpCode || devFallbackOtp || "";
     const otpCheck = otpManager.verifyOtp(emailOtpKey, otpToVerify);
 
-    if (!otpCheck.success && !(process.env.NODE_ENV !== "production" && devFallbackOtp && otpToVerify === devFallbackOtp)) {
+    if (!otpCheck.success && !(!isProdEnv && devFallbackOtp && otpToVerify === devFallbackOtp)) {
       return { success: false, error: "UNVERIFIED_IDENTITY_INVALID_OTP" };
     }
 

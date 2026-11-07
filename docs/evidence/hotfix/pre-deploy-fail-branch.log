@@ -1,45 +1,41 @@
 # EVIDENCE: pre-deploy-fail-branch
 # command: npm run pre-deploy
-# cwd: C:\Users\G.W.Thushan Menaka\Documents\perlians
+# cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
-# git branch: hotfix/security-hardening-2  commit: ee6fec3
+# git branch: hotfix/security-hardening-3  commit: ecf41cf
 # git status --porcelain at start: 
-#   M .env.example
-#    M docs/DEPLOY_RUNBOOK.md
-#    M docs/PAYHERE_SPECS.md
-#    M playwright.config.ts
+#   M docs/DEPLOY_RUNBOOK.md
+#    M docs/evidence/hotfix/build.log
+#    M docs/evidence/hotfix/lint.log
+#    M docs/evidence/hotfix/npm-audit.log
+#    M docs/evidence/hotfix/test-colombo.log
+#    M docs/evidence/hotfix/test-db-colombo.log
+#    M docs/evidence/hotfix/test-db-utc.log
+#    M docs/evidence/hotfix/test-utc.log
+#    M docs/evidence/hotfix/typecheck.log
 #    M scripts/pre-deploy-check.mjs
-#    M src/app/api/account/manifest/route.ts
 #    M src/app/api/admin/alerts/route.ts
 #    M src/app/api/auth/bootstrap/route.ts
 #    M src/app/api/auth/mfa/route.ts
 #    M src/app/api/auth/session/route.ts
 #    M src/app/api/checkout/route.ts
 #    M src/app/api/vehicles/route.ts
-#    M src/app/api/webhooks/payhere/route.ts
-#    M src/app/auth/sign-in/page.tsx
-#    M src/app/checkout/page.tsx
 #    M src/lib/auth/bootstrap.ts
 #    M src/lib/auth/session.ts
-#    M src/lib/auth/user-resolver.ts
-#    M src/lib/payments/payhere.ts
-#    M src/lib/pricing.ts
+#    M src/lib/payments/store.ts
 #    M src/lib/security/client-ip.ts
-#    M src/lib/security/otp-manager.ts
-#    M src/lib/security/rate-limit.ts
 #    M src/middleware.ts
+#    M supabase/migrations/004_rls_policies.sql
 #    M supabase/migrations/009_bootstrap_session_and_alerts.sql
-#    M supabase/tests/schema_and_triggers.test.ts
-#    M tests/unit/admin_alerts.test.ts
+#    M supabase/tests/trigger_logic.test.ts
 #    M tests/unit/admin_bootstrap_safety.test.ts
 #    M tests/unit/api_and_middleware.test.ts
 #    M tests/unit/auth_and_security.test.ts
-#    M tests/unit/auth_escalation_negative.test.ts
 #    M tests/unit/payhere_webhook.test.ts
-#   ?? docs/evidence/hotfix/
-#   ?? tests/unit/pre_deploy_check.test.ts
-#   ?? tests/unit/session_latency_benchmark.test.ts
-# started: 2026-11-07T05:46:33.307Z  ended: 2026-11-07T05:46:34.208Z
+#    M tests/unit/pre_deploy_check.test.ts
+#    M tests/unit/session_latency_benchmark.test.ts
+#   ?? scripts/verify-staging-postgres.mjs
+# started: 2026-11-07T10:19:03.702Z  ended: 2026-11-07T10:19:04.410Z
 # exit code: 1
 # ---------------- raw combined stdout+stderr ----------------
 
@@ -51,7 +47,7 @@
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch and working tree cleanliness...
-❌ [FAIL] Deployments must originate from 'main'. Active branch: 'hotfix/security-hardening-2'.
+⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+❌ [FAIL] Deployments must originate from 'main'. Active branch: 'hotfix/security-hardening-3'.
 
 # ---------------- end (exit code 1) ----------------

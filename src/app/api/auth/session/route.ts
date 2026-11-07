@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { getClientIp } from "@/lib/security/client-ip";
+import { resolveRateLimitSubject } from "@/lib/security/client-ip";
 import {
   checkRateLimitAsync,
   checkAuthLockoutAsync,
@@ -160,7 +160,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false, session: null }, { status: 200 });
   }
 
-  const activeCheck = await validateActiveUserSession(session);
+  const isStaff = session.role === "ADMIN" || session.role === "WEBSITE_MANAGER";
+  const activeCheck = await validateActiveUserSession(session, { bypassCache: isStaff });
   if (!activeCheck.valid) {
     if (activeCheck.httpStatus === 503) {
       return NextResponse.json(
@@ -188,22 +189,30 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const clientIp = getClientIp(request);
-
-  // Rate limit: 20 login attempts per minute per IP (Database-backed serverless limiter)
-  const rateLimit = await checkRateLimitAsync(`login:${clientIp}`, 20, 60);
-  if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: "RATE_LIMIT_EXCEEDED", message: "Too many authentication attempts." },
-      { status: 429 }
-    );
-  }
-
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+
+  const rawEmail =
+    body && typeof body === "object" && "email" in body && typeof (body as { email?: unknown }).email === "string"
+      ? ((body as { email: string }).email.toLowerCase().trim())
+      : null;
+
+  // Rate limit: 20 login attempts per minute per IP; when x-nf-client-connection-ip is missing in production,
+  // keys on account identifier (email) with conservative cap (10/min) so one actor never locks out all users (Item 3).
+  const rlSubject = resolveRateLimitSubject(request, "login", 20, {
+    accountIdentifier: rawEmail,
+    conservativeCap: 10,
+  });
+  const rateLimit = await checkRateLimitAsync(rlSubject.key, rlSubject.limit, 60);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "RATE_LIMIT_EXCEEDED", message: "Too many authentication attempts." },
+      { status: 429 }
+    );
   }
 
   const parsed = SessionRequestSchema.safeParse(body);
@@ -320,9 +329,11 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  // Check lockout on IP and Email
+  // Check lockout on IP (only when platform IP is present) and Email (never shared across users when IP header is missing)
   const normEmail = data.email.toLowerCase().trim();
-  const ipLockout = await checkAuthLockoutAsync(`auth:ip:${clientIp}`);
+  const ipLockout = rlSubject.missingPlatformIp
+    ? { locked: false, attempts: 0, resetSeconds: 0 }
+    : await checkAuthLockoutAsync(`auth:ip:${rlSubject.key}`);
   const emailLockout = await checkAuthLockoutAsync(`auth:email:${normEmail}`);
 
   if (ipLockout.locked || emailLockout.locked) {
@@ -340,7 +351,9 @@ export async function POST(request: NextRequest) {
   // EMAIL_PASSWORD: The role comes strictly from the database, and password must be verified (RBAC-01, SEC-08)
   const credCheck = await verifyUserCredentials(data.email, data.password);
   if (!credCheck.valid || !credCheck.user) {
-    await recordFailedAuthAttemptAsync(`auth:ip:${clientIp}`);
+    if (!rlSubject.missingPlatformIp) {
+      await recordFailedAuthAttemptAsync(`auth:ip:${rlSubject.key}`);
+    }
     await recordFailedAuthAttemptAsync(`auth:email:${normEmail}`);
     return NextResponse.json(
       { error: "INVALID_CREDENTIALS", message: "Invalid email or credentials." },
@@ -349,7 +362,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Clear failed attempts upon valid credentials
-  await clearAuthLockoutAsync(`auth:ip:${clientIp}`);
+  if (!rlSubject.missingPlatformIp) {
+    await clearAuthLockoutAsync(`auth:ip:${rlSubject.key}`);
+  }
   await clearAuthLockoutAsync(`auth:email:${normEmail}`);
 
   const user = credCheck.user;

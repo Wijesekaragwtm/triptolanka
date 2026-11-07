@@ -131,17 +131,31 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
   return response;
 }
 
+/**
+ * Checks whether a route is an admin or money action that must ALWAYS bypass the 30s session cache (Hotfix-3 Item 8)
+ */
+export function isAdminOrMoneyRoute(pathname: string): boolean {
+  const norm = pathname.startsWith("/api/") ? pathname.slice(4) : pathname;
+  return (
+    norm.startsWith("/admin") ||
+    norm.startsWith("/auth/mfa") ||
+    norm.startsWith("/auth/bootstrap") ||
+    norm.startsWith("/checkout")
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   // Enforce authentication & RBAC on non-public routes (SEC-01)
   if (!isPublicRoute(pathname)) {
-    const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     const session = await verifySessionToken(token);
 
     let isSessionValid = Boolean(session && session.status === "ACTIVE");
     if (session && isSessionValid) {
-      const activeCheck = await validateActiveUserSession(session);
+      const bypassCache = isAdminOrMoneyRoute(pathname);
+      const activeCheck = await validateActiveUserSession(session, { bypassCache });
       if (!activeCheck.valid) {
         if (activeCheck.httpStatus === 503) {
           return applySecurityHeaders(
@@ -190,6 +204,15 @@ export async function middleware(request: NextRequest) {
       forbiddenUrl.searchParams.set("error", "forbidden");
       forbiddenUrl.searchParams.set("next", pathname);
       return applySecurityHeaders(NextResponse.redirect(forbiddenUrl));
+    }
+  } else if (token && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/checkout")) {
+    // Public routes (Hotfix-3 Item 2):
+    // Never fail with 401 or 503 on a bad session; treat as guest and clear stale/forged cookie if invalid.
+    const session = await verifySessionToken(token);
+    if (!session) {
+      const response = NextResponse.next();
+      response.cookies.delete(SESSION_COOKIE_NAME);
+      return applySecurityHeaders(response);
     }
   }
 
