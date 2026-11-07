@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * Real PostgreSQL / Staging Database Verification Script (Hotfix-3 Item 5)
+ * Real PostgreSQL / Staging Database Verification Suite (Hotfix-4 Items 1, 2 & 4)
  *
  * Why this script exists:
  * Local `npm run test:db` runs on `pg-mem@3.0.14` (an in-memory SQL AST emulator), which tests
- * table DDL, constraints, and views, but strips PL/pgSQL RPC bodies, `pg_advisory_xact_lock`,
- * and PostgreSQL Row-Level Security (RLS) / column privileges.
+ * table DDL, CHECK/UNIQUE constraints, and view projections, but DOES NOT enforce PostgreSQL
+ * `GRANT`, `REVOKE`, `SET ROLE`, `ENABLE ROW LEVEL SECURITY` / `CREATE POLICY`, PL/pgSQL RPC
+ * execution, or `pg_advisory_xact_lock`.
  *
  * This script connects to a real PostgreSQL instance (`STAGING_DATABASE_URL`, e.g., a staging
- * Supabase Postgres project or local PostgreSQL 15+), applies migrations `001` through `009`,
+ * Supabase Postgres project or local PostgreSQL 15+), applies migrations `001` through `010`,
  * and proves against the real Postgres engine:
  *   1. Parallel `claim_admin_bootstrap_tx` calls across 2 concurrent `pg.Pool` connections
  *      (`pg_advisory_xact_lock` serializes them; exactly 1 succeeds and 1 raises `ADMIN_ALREADY_EXISTS`).
@@ -16,8 +17,14 @@
  *      (row lock + `processed_webhook_events` idempotency; 1 confirms, 1 returns `ALREADY_PROCESSED`).
  *   3. Atomic transaction rollback on `confirm_payhere_webhook_tx` when an exception occurs midway
  *      (neither `processed_webhook_events` nor `tours` is left in a half-committed state).
- *   4. RLS & column-privilege negative tests on `public.users` (`authenticated` role cannot update
- *      their own `role`, `status`, `mfa_enabled`, or `session_version`, while updating `full_name` succeeds).
+ *   4. Forged UPDATE of `role`, `status`, `mfa_enabled`, and `session_version` on `public.users`
+ *      by role `authenticated` (`SET LOCAL ROLE authenticated`) — MUST FAIL, while updating
+ *      `full_name` succeeds.
+ *   5. Serverless rate-limit RPC (`check_and_increment_rate_limit`) and deterministic cleanup
+ *      function (`cleanup_expired_rate_limits`).
+ *   6. Parallel `claim_guest_checkout_token_tx` race test across 2 concurrent connections for the
+ *      same `guest_id` (unique constraint ensures 1 returns `claimed: true` and 1 returns
+ *      `claimed: false, reason: 'GUEST_TOKEN_ALREADY_USED'`).
  *
  * Usage:
  *   STAGING_DATABASE_URL="postgresql://postgres:[PASSWORD]@db.[STAGING-REF].supabase.co:5432/postgres" \
@@ -50,38 +57,44 @@ const pool = new Pool({
   max: 5,
 });
 
-const MIGRATION_FILES = [
+export const MIGRATION_FILES = [
   "supabase/migrations/001_initial_schema.sql",
   "supabase/migrations/002_blueprint_tables.sql",
   "supabase/migrations/003_triggers_views_procedures.sql",
   "supabase/migrations/004_rls_policies.sql",
-  "supabase/migrations/005_marketplace_v2.sql",
-  "supabase/migrations/006_vehicles_and_stays_v3.sql",
+  "supabase/migrations/005_security_hardening.sql",
+  "supabase/migrations/006_v2_marketplace.sql",
   "supabase/migrations/007_processed_webhook_events.sql",
   "supabase/migrations/008_atomic_webhook_and_auth_hardening.sql",
   "supabase/migrations/009_bootstrap_session_and_alerts.sql",
+  "supabase/migrations/010_users_column_privileges_and_guest_tokens.sql",
 ];
 
 async function main() {
-  console.log("=== PEARLIANS REAL POSTGRESQL VERIFICATION SUITE (HOTFIX-3 ITEM 5) ===");
+  console.log("=== PEARLIANS REAL POSTGRESQL VERIFICATION SUITE (HOTFIX-4 ITEMS 1, 2 & 4) ===");
 
-  // 1. Apply migrations 001 to 009
+  // 1. Apply migrations 001 to 010
   const setupClient = await pool.connect();
   try {
     await setupClient.query("CREATE EXTENSION IF NOT EXISTS pgcrypto;");
     for (const relPath of MIGRATION_FILES) {
       const fullPath = path.resolve(process.cwd(), relPath);
-      if (fs.existsSync(fullPath)) {
-        const sql = fs.readFileSync(fullPath, "utf-8");
-        console.log(`[MIGRATION] Applying ${relPath}...`);
-        await setupClient.query(sql);
+      if (!fs.existsSync(fullPath)) {
+        throw new Error(`Missing migration file: ${relPath}`);
       }
+      const sql = fs.readFileSync(fullPath, "utf-8");
+      console.log(`[MIGRATION] Applying ${relPath}...`);
+      await setupClient.query(sql);
     }
-    console.log("[PASS] Migrations 001 through 009 applied cleanly.");
+    console.log("[PASS] Migrations 001 through 010 applied cleanly.");
 
     // Clean test fixtures before running concurrency and RLS tests
-    await setupClient.query("DELETE FROM public.users WHERE email LIKE '%@staging-test.pearlians.com' OR role = 'ADMIN';");
-    await setupClient.query("DELETE FROM public.admin_bootstrap_otps WHERE identifier LIKE '%@staging-test.pearlians.com';");
+    await setupClient.query(
+      "DELETE FROM public.users WHERE email LIKE '%@staging-test.pearlians.com' OR role = 'ADMIN';"
+    );
+    await setupClient.query(
+      "DELETE FROM public.admin_bootstrap_otps WHERE identifier LIKE '%@staging-test.pearlians.com';"
+    );
 
     const rawOtp = "739204";
     const otpHash = crypto.createHash("sha256").update(rawOtp).digest("hex");
@@ -94,14 +107,18 @@ async function main() {
     // 2. Concurrency Test 1: Parallel `claim_admin_bootstrap_tx` across 2 separate DB connections
     console.log("[TEST 1] Running parallel claim_admin_bootstrap_tx across 2 concurrent connections...");
     const [resA, resB] = await Promise.allSettled([
-      pool.query(
-        "SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res",
-        ["bootstrap@staging-test.pearlians.com", "+94771234567", "Staging Admin A", rawOtp]
-      ),
-      pool.query(
-        "SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res",
-        ["bootstrap@staging-test.pearlians.com", "+94771234567", "Staging Admin B", rawOtp]
-      ),
+      pool.query("SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res", [
+        "bootstrap@staging-test.pearlians.com",
+        "+94771234567",
+        "Staging Admin A",
+        rawOtp,
+      ]),
+      pool.query("SELECT public.claim_admin_bootstrap_tx($1, $2, $3, $4, NULL) AS res", [
+        "bootstrap@staging-test.pearlians.com",
+        "+94771234567",
+        "Staging Admin B",
+        rawOtp,
+      ]),
     ]);
 
     const fulfilled = [resA, resB].filter((r) => r.status === "fulfilled");
@@ -138,9 +155,9 @@ async function main() {
       [tourId, orderId, customerId]
     );
     await setupClient.query(
-      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status)
-       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 510.00, 510.00, 'PENDING')`,
-      [paymentId, tourId, orderId]
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 510.00, 510.00, 'PENDING', $4)`,
+      [paymentId, tourId, orderId, `idem-${orderId}`]
     );
 
     // Test 3 first: RPC rollback on amount mismatch / error
@@ -150,7 +167,7 @@ async function main() {
         "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-bad', $2, 50999, 'USD', '1211149', 'DEPOSIT')",
         [`${eventId}-fail`, orderId]
       );
-    } catch (err) {
+    } catch {
       const evtCheck = await setupClient.query(
         "SELECT COUNT(*)::int AS cnt FROM public.processed_webhook_events WHERE event_id = $1",
         [`${eventId}-fail`]
@@ -181,8 +198,8 @@ async function main() {
     }
     console.log(`[PASS] Test 2: Parallel duplicate webhooks returned ${JSON.stringify(statuses)} (idempotent).`);
 
-    // 4. RLS & Column-Privilege Negative Test on `public.users`
-    console.log("[TEST 4] Testing RLS and column-privilege / trigger protection on public.users as role authenticated...");
+    // 4. Forged UPDATE of role, status, mfa_enabled, and session_version by authenticated role (MUST FAIL)
+    console.log("[TEST 4] Testing forged UPDATE of role, status, mfa_enabled, and session_version as role authenticated...");
     await setupClient.query("BEGIN");
     await setupClient.query("SET LOCAL ROLE authenticated");
     await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${customerId}'`);
@@ -193,10 +210,10 @@ async function main() {
       customerId,
     ]);
 
-    // Forbidden: updating own role, status, mfa_enabled, or session_version
+    // Forbidden: forged UPDATE of role, status, mfa_enabled, or session_version
     for (const forbiddenSql of [
       "UPDATE public.users SET role = 'ADMIN' WHERE id = $1",
-      "UPDATE public.users SET status = 'BLOCKED' WHERE id = $1",
+      "UPDATE public.users SET status = 'SUSPENDED' WHERE id = $1",
       "UPDATE public.users SET mfa_enabled = true WHERE id = $1",
       "UPDATE public.users SET session_version = 99 WHERE id = $1",
     ]) {
@@ -214,7 +231,74 @@ async function main() {
     }
     await setupClient.query("COMMIT");
     console.log(
-      "[PASS] Test 4: Non-admin user prevented from updating role, status, mfa_enabled, or session_version."
+      "[PASS] Test 4: Forged UPDATE of role, status, mfa_enabled, and session_version by authenticated role blocked."
+    );
+
+    // 5. Rate-Limit RPC (`check_and_increment_rate_limit`) and Cleanup (`cleanup_expired_rate_limits`)
+    console.log("[TEST 5] Testing check_and_increment_rate_limit and cleanup_expired_rate_limits RPCs...");
+    const rlKey = `stg-rl-${Date.now()}`;
+    const rl1 = await setupClient.query(
+      "SELECT public.check_and_increment_rate_limit($1, 2, 60) AS res",
+      [rlKey]
+    );
+    const rl2 = await setupClient.query(
+      "SELECT public.check_and_increment_rate_limit($1, 2, 60) AS res",
+      [rlKey]
+    );
+    const rl3 = await setupClient.query(
+      "SELECT public.check_and_increment_rate_limit($1, 2, 60) AS res",
+      [rlKey]
+    );
+    if (
+      rl1.rows[0].res.allowed !== true ||
+      rl2.rows[0].res.allowed !== true ||
+      rl3.rows[0].res.allowed !== false
+    ) {
+      throw new Error(
+        `Rate limit RPC test failed: rl1=${JSON.stringify(rl1.rows[0].res)}, rl2=${JSON.stringify(
+          rl2.rows[0].res
+        )}, rl3=${JSON.stringify(rl3.rows[0].res)}`
+      );
+    }
+
+    // Insert an already-expired rate-limit row and verify cleanup_expired_rate_limits deletes it
+    const expiredKey = `stg-rl-expired-${Date.now()}`;
+    await setupClient.query(
+      `INSERT INTO public.serverless_rate_limits (key, count, window_start, expires_at)
+       VALUES ($1, 5, NOW() - INTERVAL '120 seconds', NOW() - INTERVAL '60 seconds')`,
+      [expiredKey]
+    );
+    const cleanupRes = await setupClient.query("SELECT public.cleanup_expired_rate_limits() AS deleted_count");
+    if (Number(cleanupRes.rows[0].deleted_count) < 1) {
+      throw new Error(
+        `cleanup_expired_rate_limits expected >= 1 deleted row, got ${cleanupRes.rows[0].deleted_count}`
+      );
+    }
+    console.log(
+      `[PASS] Test 5: check_and_increment_rate_limit enforced cap (2 allowed, 3rd blocked) and cleanup_expired_rate_limits deleted ${cleanupRes.rows[0].deleted_count} expired row(s).`
+    );
+
+    // 6. Parallel `claim_guest_checkout_token_tx` Race Test (Hotfix-4 Item 4)
+    console.log("[TEST 6] Running parallel claim_guest_checkout_token_tx race test across 2 connections...");
+    const raceGuestId = `guest-stg-race-${Date.now()}`;
+    const [claimA, claimB] = await Promise.all([
+      pool.query("SELECT public.claim_guest_checkout_token_tx($1, $2, 900) AS res", [
+        raceGuestId,
+        "PEARL-STG-RACE-A",
+      ]),
+      pool.query("SELECT public.claim_guest_checkout_token_tx($1, $2, 900) AS res", [
+        raceGuestId,
+        "PEARL-STG-RACE-B",
+      ]),
+    ]);
+    const claims = [claimA.rows[0].res, claimB.rows[0].res];
+    const winners = claims.filter((c) => c.claimed === true);
+    const losers = claims.filter((c) => c.claimed === false && c.reason === "GUEST_TOKEN_ALREADY_USED");
+    if (winners.length !== 1 || losers.length !== 1) {
+      throw new Error(`Guest token race test failed: ${JSON.stringify(claims)}`);
+    }
+    console.log(
+      `[PASS] Test 6: Parallel guest token claim race serialized by PRIMARY KEY (1 claimed, 1 rejected with GUEST_TOKEN_ALREADY_USED).`
     );
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");

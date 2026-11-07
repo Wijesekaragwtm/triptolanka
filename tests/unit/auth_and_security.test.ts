@@ -2,7 +2,13 @@ import { describe, it, expect } from "vitest";
 import { isRouteAllowed, UserRole } from "@/middleware";
 import { constantTimeCompare, encryptPii, decryptPii, generateHmacSha256 } from "@/lib/security/crypto";
 import { checkRateLimit, checkRateLimitAsync, cleanupExpiredRateLimitsAsync, resetRateLimitsForTesting } from "@/lib/security/rate-limit";
-import { getClientIp, resolveRateLimitSubject } from "@/lib/security/client-ip";
+import {
+  getClientIp,
+  resolveRateLimitSubject,
+  getObservedRequestHeaderNames,
+  getDegradedMissingIpCount,
+  resetDegradedMissingIpCountForTesting,
+} from "@/lib/security/client-ip";
 import { registrationSchema } from "@/lib/security/auth-schemas";
 import { OtpManager, MockWhatsAppAdapter, MockSmsAdapter } from "@/lib/security/otp-manager";
 import { POST as sessionPost } from "@/app/api/auth/session/route";
@@ -213,10 +219,11 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
     }
   });
 
-  // 8. Hotfix-3 Item 3: When x-nf-client-connection-ip is missing in production, never put everyone in one shared bucket
-  it("Hotfix-3 Item 3: when x-nf-client-connection-ip is missing in production, keys on account/token with conservative cap so one attacker cannot lock out other users", async () => {
+  // 8. Hotfix-3 Item 3 & Hotfix-4 Item 3: Degraded mode when x-nf-client-connection-ip is missing in production
+  it("Hotfix-4 Item 3: when x-nf-client-connection-ip is missing in production, isolates by account/token/bookingRef, enforces degraded_anon_surge_cap for anonymous callers, increments degraded counter, and logs header names only", async () => {
     resetRateLimitsForTesting();
     resetSeededUsersForTesting();
+    resetDegradedMissingIpCountForTesting();
     const prevNodeEnv = process.env.NODE_ENV;
     (process.env as any).NODE_ENV = "production";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
@@ -279,7 +286,17 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
 
     try {
       // 1. Direct unit checks on resolveRateLimitSubject without x-nf-client-connection-ip
-      const reqNoIp = new NextRequest("http://localhost:3000/api/auth/session");
+      const reqNoIp = new NextRequest("http://localhost:3000/api/auth/session", {
+        headers: {
+          "x-forwarded-for": "203.0.113.55",
+          authorization: "Bearer secret-do-not-log-this-value",
+        },
+      });
+      const observedNames = getObservedRequestHeaderNames(reqNoIp);
+      expect(observedNames).toContain("x-forwarded-for");
+      expect(observedNames).toContain("authorization");
+      expect(JSON.stringify(observedNames)).not.toContain("secret-do-not-log-this-value");
+
       const subAcctA = resolveRateLimitSubject(reqNoIp, "login", 20, {
         accountIdentifier: "attacker@example.com",
         conservativeCap: 10,
@@ -290,10 +307,11 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
       });
 
       expect(subAcctA.missingPlatformIp).toBe(true);
+      expect(subAcctA.degradedModeReason).toBe("IDENTIFIED_BY_ACCOUNT");
       expect(subAcctA.limit).toBe(10); // conservative cap applied (10 instead of 20)
       expect(subAcctA.key).toBe("login:acct:attacker@example.com");
       expect(subAcctB.key).toBe("login:acct:victim@pearlians.com");
-      expect(subAcctA.key).not.toBe(subAcctB.key); // Never shares a global "missing-platform-ip" bucket!
+      expect(subAcctA.key).not.toBe(subAcctB.key);
 
       const subTok1 = resolveRateLimitSubject(reqNoIp, "checkout", 20, {
         tokenValue: "token-alpha",
@@ -303,12 +321,32 @@ describe("Phase 3: Auth, RBAC Matrix & Security Baseline", () => {
         tokenValue: "token-beta",
         conservativeCap: 10,
       });
+      expect(subTok1.degradedModeReason).toBe("IDENTIFIED_BY_TOKEN");
       expect(subTok1.key).toMatch(/^checkout:tok:/);
       expect(subTok1.key).not.toBe(subTok2.key);
 
+      const subRef = resolveRateLimitSubject(reqNoIp, "checkout-get", 60, {
+        bookingRef: "PL-2026-BOOK1",
+        conservativeCap: 20,
+      });
+      expect(subRef.degradedModeReason).toBe("IDENTIFIED_BY_BOOKING_REF");
+      expect(subRef.key).toBe("checkout-get:ref:PL-2026-BOOK1");
+      expect(subRef.limit).toBe(20);
+
       const subAnon1 = resolveRateLimitSubject(reqNoIp, "checkout-token", 30, { conservativeCap: 10 });
       const subAnon2 = resolveRateLimitSubject(reqNoIp, "checkout-token", 30, { conservativeCap: 10 });
-      expect(subAnon1.key).not.toBe(subAnon2.key);
+      expect(subAnon1.degradedModeReason).toBe("ANONYMOUS_SURGE_CAP");
+      expect(subAnon1.key).toBe("checkout-token:degraded_anon_surge_cap");
+      expect(subAnon1.key).toBe(subAnon2.key); // Bounded endpoint surge cap for anonymous callers (never unthrottled random UUID)
+      expect(subAnon1.limit).toBe(10);
+      expect(getDegradedMissingIpCount()).toBe(7);
+
+      // Verify structured alert logged header NAMES only and never header values
+      const warnCalls = warnSpy.mock.calls.map((c) => String(c[0])).join("\n");
+      expect(warnCalls).toContain("[DEGRADED RATE-LIMIT ALERT]");
+      expect(warnCalls).toContain("headerNames=");
+      expect(warnCalls).not.toContain("secret-do-not-log-this-value");
+      expect(warnCalls).not.toContain("203.0.113.55");
 
       // 2. End-to-end route test: Attacker sends 11 requests without x-nf-client-connection-ip and gets rate-limited (429),
       //    while Legitimate User B (also without x-nf-client-connection-ip) still logs in with 200 OK!

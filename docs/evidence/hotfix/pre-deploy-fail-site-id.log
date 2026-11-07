@@ -1,4 +1,4 @@
-# EVIDENCE: pre-deploy-fail-site-id
+﻿# EVIDENCE: pre-deploy-fail-site-id
 # command: npx vitest run tests/unit/pre_deploy_check.test.ts -t NETLIFY_SITE_ID
 # cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
@@ -54,60 +54,60 @@
 
 [90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
 [22m[39m
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-✅ [PASS] Git branch verified: main
-✅ [PASS] Working tree clean.
-✅ [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+âœ… [PASS] Git branch verified: main
+âœ… [PASS] Working tree clean.
+âœ… [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
 
-⏳ [CHECK] ESLint (max-warnings=0)...
-✅ [PASS] ESLint (max-warnings=0)
+â³ [CHECK] ESLint (max-warnings=0)...
+âœ… [PASS] ESLint (max-warnings=0)
 
-⏳ [CHECK] TypeScript strict typecheck...
-✅ [PASS] TypeScript strict typecheck
+â³ [CHECK] TypeScript strict typecheck...
+âœ… [PASS] TypeScript strict typecheck
 
-⏳ [CHECK] Vitest unit test suite...
-✅ [PASS] Vitest unit test suite
+â³ [CHECK] Vitest unit test suite...
+âœ… [PASS] Vitest unit test suite
 
-⏳ [CHECK] Database schema and trigger tests...
-✅ [PASS] Database schema and trigger tests
+â³ [CHECK] Database schema and trigger tests...
+âœ… [PASS] Database schema and trigger tests
 
-⏳ [CHECK] Next.js production build...
-✅ [PASS] Next.js production build
+â³ [CHECK] Next.js production build...
+âœ… [PASS] Next.js production build
 
-🎉 ==================================================
+ðŸŽ‰ ==================================================
    ALL QUALITY GATES PASSED! READY FOR DEPLOY.
 ==================================================
 
 
 [90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
-[22m[39m❌ [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
-❌ [FAIL] Working tree contains uncommitted changes:
+[22m[39mâŒ [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
+âŒ [FAIL] Working tree contains uncommitted changes:
 M package.json
-❌ [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: '(unset)'.
+âŒ [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: '(unset)'.
 
- [32m✓[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m3 skipped[39m[2m)[22m[32m 7[2mms[22m[39m
+ [32mâœ“[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m3 skipped[39m[2m)[22m[32m 7[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
 [2m      Tests [22m [1m[32m3 passed[39m[22m[2m | [22m[33m3 skipped[39m[90m (6)[39m
@@ -116,3 +116,4 @@ M package.json
 
 
 # ---------------- end (exit code 0) ----------------
+

@@ -42,7 +42,7 @@ The Pearlians V2 Marketplace evolution (Phases 2 through 8) has been completed, 
 Tested under both `TZ=UTC` and `TZ=Asia/Colombo`:
 
 ```text
- RUN  v5.0.5 C:/Users/G.W.Thushan Menaka/CeylonTours
+ RUN  v5.0.5 <REPO_ROOT>
 
  ✓ tests/unit/post_tour_settlement.test.ts (7 tests)
  ✓ tests/unit/api_and_middleware.test.ts (6 tests)

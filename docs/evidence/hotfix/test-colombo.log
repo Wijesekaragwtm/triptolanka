@@ -1,4 +1,4 @@
-# EVIDENCE: test-colombo
+﻿# EVIDENCE: test-colombo
 # command: npm test
 # cwd: <REPO_ROOT>
 # TZ: Asia/Colombo
@@ -46,15 +46,15 @@
 [90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
 [22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=28.564ms | 30s Cache Hit (N=1000): avg=0.02970ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
 
- [32m✓[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 326[2mms[22m[39m
-   [32m✓[39m Session Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8) [2m(2)[22m
-     [33m[2m✓[22m[39m measures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)[33m 321[2mms[22m[39m
- [32m✓[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 155[2mms[22m[39m
+ [32mâœ“[39m tests/unit/session_latency_benchmark.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 326[2mms[22m[39m
+   [32mâœ“[39m Session Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8) [2m(2)[22m
+     [33m[2mâœ“[22m[39m measures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)[33m 321[2mms[22m[39m
+ [32mâœ“[39m tests/unit/admin_bootstrap_safety.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 155[2mms[22m[39m
 [90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
 [22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
 
- [32m✓[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 841[2mms[22m[39m
- [32m✓[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 157[2mms[22m[39m
+ [32mâœ“[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 841[2mms[22m[39m
+ [32mâœ“[39m tests/unit/api_and_middleware.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 157[2mms[22m[39m
 [90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: mismatch after a valid signature (amount underpayment) gives 200 plus an alert row
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=AMOUNT_MISMATCH details=Expected 51000 cents, received 50999 cents
 
@@ -79,16 +79,16 @@
 [90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mFix 8 (Item H): keeps exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 cents, received 18094276 cents
 
- [32m✓[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 127[2mms[22m[39m
- [32m✓[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 132[2mms[22m[39m
- [32m✓[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32mâœ“[39m tests/unit/payhere_webhook.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 127[2mms[22m[39m
+ [32mâœ“[39m tests/unit/auth_escalation_negative.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32mâœ“[39m tests/unit/post_tour_settlement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 52[2mms[22m[39m
 [90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
 [22m[39mDatabase rate limit RPC unconfigured in production; failing closed.
 
 [90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
 [22m[39mRate limit RPC returned HTTP 500 in production; failing closed.
 
- [32m✓[39m tests/unit/auth_and_security.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32mâœ“[39m tests/unit/auth_and_security.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 87[2mms[22m[39m
 [90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22m[2mstrictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, website manager)
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
 
@@ -98,94 +98,95 @@
 [90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22m[2mresolves alert with CONFIRM_MANUALLY, REFUND, and DISMISS via PATCH /api/admin/alerts
 [22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
 
- [32m✓[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 52[2mms[22m[39m
- [32m✓[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m src/server/env.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 21[2mms[22m[39m
- [32m✓[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32mâœ“[39m tests/unit/admin_alerts.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32mâœ“[39m tests/unit/voucher_and_operations.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32mâœ“[39m src/server/env.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32mâœ“[39m tests/unit/confirmation_letter.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32mâœ“[39m tests/unit/route_engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 16[2mms[22m[39m
 [90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
 [22m[39m
-⏳ [CHECK] Lint...
-✅ [PASS] Lint
+â³ [CHECK] Lint...
+âœ… [PASS] Lint
 
-⏳ [CHECK] Unit Tests...
+â³ [CHECK] Unit Tests...
 
 [90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
 [22m[39m
-❌ [FAIL] Unit Tests failed! Halting pre-deploy.
+âŒ [FAIL] Unit Tests failed! Halting pre-deploy.
 
 [90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
 [22m[39m
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-✅ [PASS] Git branch verified: main
-✅ [PASS] Working tree clean.
-✅ [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+âœ… [PASS] Git branch verified: main
+âœ… [PASS] Working tree clean.
+âœ… [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
 
-⏳ [CHECK] ESLint (max-warnings=0)...
-✅ [PASS] ESLint (max-warnings=0)
+â³ [CHECK] ESLint (max-warnings=0)...
+âœ… [PASS] ESLint (max-warnings=0)
 
-⏳ [CHECK] TypeScript strict typecheck...
-✅ [PASS] TypeScript strict typecheck
+â³ [CHECK] TypeScript strict typecheck...
+âœ… [PASS] TypeScript strict typecheck
 
-⏳ [CHECK] Vitest unit test suite...
-✅ [PASS] Vitest unit test suite
+â³ [CHECK] Vitest unit test suite...
+âœ… [PASS] Vitest unit test suite
 
-⏳ [CHECK] Database schema and trigger tests...
-✅ [PASS] Database schema and trigger tests
+â³ [CHECK] Database schema and trigger tests...
+âœ… [PASS] Database schema and trigger tests
 
-⏳ [CHECK] Next.js production build...
-✅ [PASS] Next.js production build
+â³ [CHECK] Next.js production build...
+âœ… [PASS] Next.js production build
 
-🎉 ==================================================
+ðŸŽ‰ ==================================================
    ALL QUALITY GATES PASSED! READY FOR DEPLOY.
 ==================================================
 
 
 [90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9 & Hotfix-3 Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
-[22m[39m❌ [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
-❌ [FAIL] Working tree contains uncommitted changes:
+[22m[39mâŒ [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
+âŒ [FAIL] Working tree contains uncommitted changes:
 M package.json
-❌ [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: '(unset)'.
+âŒ [FAIL] NETLIFY_SITE_ID must match the expected runbook site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: '(unset)'.
 
- [32m✓[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
- [32m✓[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32mâœ“[39m tests/unit/pre_deploy_check.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32mâœ“[39m tests/unit/golden_vectors.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32mâœ“[39m tests/unit/dynamic_vehicles_and_stays.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32mâœ“[39m tests/unit/pricing_v2_marketplace.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32mâœ“[39m tests/unit/cancellation_policy.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32mâœ“[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32mâœ“[39m tests/unit/seo_and_hardening.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32mâœ“[39m tests/unit/pricing_engine.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32mâœ“[39m tests/unit/dispatch_reassignment.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m22 passed[39m[22m[90m (22)[39m
 [2m      Tests [22m [1m[32m164 passed[39m[22m[90m (164)[39m
 [2m   Start at [22m 15:47:57
 [2m   Duration [22m 5.43s[2m (import 64%, tests 26%, worker 6%, transform 4%)[22m
 
-[2m    Isolate [22m [33m22 workers spawned[39m[2m · ~264ms startup each (spawn + environment, per file)[22m
-[2m            [22m [2mat least ~1.67s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+[2m    Isolate [22m [33m22 workers spawned[39m[2m Â· ~264ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.67s faster with [22m[33misolate: false[39m[2m â€” reuses workers across files instead of one per file[22m
 
 
 # ---------------- end (exit code 0) ----------------
+

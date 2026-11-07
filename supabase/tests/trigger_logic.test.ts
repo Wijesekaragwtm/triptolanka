@@ -139,13 +139,21 @@ describe("Phase 1: Database Logic & State Transition Rules", () => {
       }).allowed
     ).toBe(true);
 
-    // Verify migrations 004 and 009 contain the SQL column-privilege revocations and trigger
+    // Verify migrations 004 and 009 remain unedited (append-only hygiene) and migration 010 contains the column privileges, trigger, and guest token claims
     const mig4Sql = fs.readFileSync(path.join(__dirname, "../migrations/004_rls_policies.sql"), "utf-8");
     const mig9Sql = fs.readFileSync(path.join(__dirname, "../migrations/009_bootstrap_session_and_alerts.sql"), "utf-8");
-    expect(mig4Sql).toContain("REVOKE UPDATE (role, status, linked_hotel_id, linked_vehicle_id) ON public.users FROM PUBLIC, anon, authenticated;");
-    expect(mig9Sql).toContain("CREATE OR REPLACE FUNCTION public.trg_users_protect_sensitive_columns()");
-    expect(mig9Sql).toContain("CREATE TRIGGER users_protect_sensitive_columns");
-    expect(mig9Sql).toContain("session_version");
-    expect(mig9Sql).toContain("mfa_enabled");
+    const mig10Sql = fs.readFileSync(path.join(__dirname, "../migrations/010_users_column_privileges_and_guest_tokens.sql"), "utf-8");
+
+    expect(mig4Sql).not.toContain("REVOKE UPDATE");
+    expect(mig9Sql).not.toContain("trg_users_protect_sensitive_columns");
+    expect(mig10Sql).toContain("REVOKE UPDATE ON public.users FROM PUBLIC, anon, authenticated;");
+    expect(mig10Sql).toContain("GRANT UPDATE (");
+    expect(mig10Sql).toContain(") ON public.users TO authenticated;");
+    expect(mig10Sql).toContain("CREATE OR REPLACE FUNCTION public.trg_users_protect_sensitive_columns()");
+    expect(mig10Sql).toContain("CREATE TRIGGER users_protect_sensitive_columns");
+    expect(mig10Sql).toContain("session_version");
+    expect(mig10Sql).toContain("mfa_enabled");
+    expect(mig10Sql).toContain("CREATE TABLE IF NOT EXISTS public.guest_checkout_claims");
+    expect(mig10Sql).toContain("CREATE OR REPLACE FUNCTION public.claim_guest_checkout_token_tx");
   });
 });

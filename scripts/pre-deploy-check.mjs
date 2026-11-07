@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 
 /**
- * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9, Hotfix-3 Item 1)
+ * Pre-Deploy Quality Gate & Safety Verification Script (Item 10, Fix 9, Hotfix-3 Item 1, Hotfix-4 Item 7)
  *
  * Enforces:
  * 1. Active git branch must be 'main' (unless --allow-any-branch is passed)
  * 2. Working tree must be clean with zero uncommitted changes (unless --allow-dirty is passed)
  * 3. NETLIFY_SITE_ID must match EXPECTED_NETLIFY_SITE_ID in docs/DEPLOY_RUNBOOK.md (unless --allow-missing-site-id is passed)
- * 4. Strict ESLint with zero warnings (`npm run lint`)
- * 5. TypeScript compilation with zero errors (`npm run typecheck`)
- * 6. Unit test suite passes 100% (`npm test`)
- * 7. Database schema & trigger test suite passes 100% (`npm run test:db`)
- * 8. Production Next.js build succeeds with zero errors (`npm run build`)
+ * 4. Sets NEXT_PUBLIC_BUILD_COMMIT_SHA and NEXT_PUBLIC_BUILD_TIMESTAMP for GET /api/health version stamping
+ * 5. Strict ESLint with zero warnings (`npm run lint`)
+ * 6. TypeScript compilation with zero errors (`npm run typecheck`)
+ * 7. Unit test suite passes 100% (`npm test`)
+ * 8. Database schema & trigger test suite passes 100% (`npm run test:db`)
+ * 9. Production Next.js build succeeds with zero errors (`npm run build`)
  */
 
 import { execSync } from "child_process";
@@ -61,11 +62,11 @@ export function evaluatePreDeploySafety(params) {
   return { ok: true, reason: "OK", message: "Branch, working tree, and NETLIFY_SITE_ID verified." };
 }
 
-export function runQualityGates(steps, executor = execSync) {
+export function runQualityGates(steps, executor = execSync, env = process.env) {
   for (const step of steps) {
     console.log(`\n⏳ [CHECK] ${step.label}...`);
     try {
-      executor(step.cmd, { stdio: "inherit", shell: true });
+      executor(step.cmd, { stdio: "inherit", shell: true, env });
       console.log(`✅ [PASS] ${step.label}`);
     } catch {
       console.error(`\n❌ [FAIL] ${step.label} failed! Halting pre-deploy.`);
@@ -110,11 +111,24 @@ export function main(argv = process.argv.slice(2), executor = execSync, env = pr
     return 1;
   }
 
+  let commitSha = env.NEXT_PUBLIC_BUILD_COMMIT_SHA;
+  if (!commitSha) {
+    try {
+      commitSha = String(executor("git rev-parse --short HEAD", { encoding: "utf8" }) || "").trim();
+    } catch {
+      commitSha = "unknown";
+    }
+  }
+  const buildTime = env.NEXT_PUBLIC_BUILD_TIMESTAMP || new Date().toISOString();
+  env.NEXT_PUBLIC_BUILD_COMMIT_SHA = commitSha;
+  env.NEXT_PUBLIC_BUILD_TIMESTAMP = buildTime;
+
   console.log(`✅ [PASS] Git branch verified: ${currentBranch}`);
   console.log("✅ [PASS] Working tree clean.");
   console.log(`✅ [PASS] NETLIFY_SITE_ID verified: ${env.NETLIFY_SITE_ID || "(bypassed via flag)"}`);
+  console.log(`✅ [PASS] Version stamp injected: commitSha=${commitSha} buildTime=${buildTime}`);
 
-  const gateResult = runQualityGates(DEFAULT_QUALITY_GATE_STEPS, executor);
+  const gateResult = runQualityGates(DEFAULT_QUALITY_GATE_STEPS, executor, env);
   if (!gateResult.ok) {
     return 1;
   }

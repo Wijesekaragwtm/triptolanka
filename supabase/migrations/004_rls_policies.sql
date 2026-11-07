@@ -94,17 +94,10 @@ CREATE POLICY public_read_cancellation ON cancellation_policies FOR SELECT USING
 CREATE POLICY public_read_cancellation_tiers ON cancellation_policy_tiers FOR SELECT USING (TRUE);
 CREATE POLICY public_read_tax_rules ON tax_rules FOR SELECT USING (TRUE);
 
--- 4. Users Table Self-Scope & Admin Scope (RBAC-01, RBAC-03, RBAC-09, Hotfix-3 Item 4)
+-- 4. Users Table Self-Scope & Admin Scope (RBAC-01, RBAC-03, RBAC-09)
 CREATE POLICY users_read_own ON users FOR SELECT USING (id = auth_uid() OR is_admin());
-CREATE POLICY users_update_own ON users FOR UPDATE
-  USING (id = auth_uid() OR is_admin())
-  WITH CHECK (id = auth_uid() OR is_admin());
+CREATE POLICY users_update_own ON users FOR UPDATE USING (id = auth_uid() OR is_admin());
 CREATE POLICY users_admin_all ON users FOR ALL USING (is_admin());
-
--- Prevent non-admin users from updating security-sensitive columns on public.users (Hotfix-3 Item 4)
-REVOKE UPDATE (role, status, linked_hotel_id, linked_vehicle_id) ON public.users FROM PUBLIC, anon, authenticated;
-GRANT UPDATE (full_name, phone, whatsapp, country, preferred_currency, preferred_language, passport_or_nic_encrypted, updated_at) ON public.users TO authenticated;
-GRANT ALL ON public.users TO service_role;
 
 -- 5. Tours Table (RBAC-07, RBAC-09)
 CREATE POLICY tours_customer_read ON tours FOR SELECT USING (customer_id = auth_uid() OR is_website_manager());

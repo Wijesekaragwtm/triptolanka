@@ -1,4 +1,4 @@
-# EVIDENCE: pre-deploy-fail-branch
+﻿# EVIDENCE: pre-deploy-fail-branch
 # command: npm run pre-deploy
 # cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
@@ -43,11 +43,12 @@
 > node scripts/pre-deploy-check.mjs
 
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
-❌ [FAIL] Deployments must originate from 'main'. Active branch: 'hotfix/security-hardening-3'.
+â³ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+âŒ [FAIL] Deployments must originate from 'main'. Active branch: 'hotfix/security-hardening-3'.
 
 # ---------------- end (exit code 1) ----------------
+

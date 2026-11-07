@@ -1,4 +1,4 @@
-# EVIDENCE: pre-deploy-fail-dirty
+﻿# EVIDENCE: pre-deploy-fail-dirty
 # command: node scripts/pre-deploy-check.mjs --allow-any-branch
 # cwd: <REPO_ROOT>
 # TZ: (inherited: unset, system Asia/Colombo)
@@ -43,12 +43,12 @@
 # exit code: 1
 # ---------------- raw combined stdout+stderr ----------------
 
-🚀 ==================================================
+ðŸš€ ==================================================
    PEARLIANS PRE-DEPLOY QUALITY GATES (Item 10)
 ==================================================
 
-⏳ [CHECK] Checking active Git branch and working tree cleanliness...
-❌ [FAIL] Working tree contains uncommitted changes:
+â³ [CHECK] Checking active Git branch and working tree cleanliness...
+âŒ [FAIL] Working tree contains uncommitted changes:
 M .env.example
  M docs/DEPLOY_RUNBOOK.md
  M docs/PAYHERE_SPECS.md
@@ -86,3 +86,4 @@ M .env.example
 ?? tests/unit/session_latency_benchmark.test.ts
 
 # ---------------- end (exit code 1) ----------------
+

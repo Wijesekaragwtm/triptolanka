@@ -282,6 +282,70 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
     expect(readOtherRes.status).toBe(403);
     const readOtherErr = await readOtherRes.json();
     expect(readOtherErr.error).toBe("FORBIDDEN");
+
+    // 6. Hotfix-4 Item 4: Parallel race test — two concurrent POST /api/checkout calls with the SAME guest token:
+    //    exactly one succeeds (201) and one gets 403 GUEST_TOKEN_ALREADY_USED!
+    const guestTokRace = await signGuestCheckoutToken("guest-actor-race");
+    const raceReq1 = new NextRequest("http://localhost:3000/api/checkout", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-guest-checkout-token": guestTokRace,
+      },
+      body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+    });
+    const raceReq2 = new NextRequest("http://localhost:3000/api/checkout", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-guest-checkout-token": guestTokRace,
+      },
+      body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+    });
+
+    const [raceRes1, raceRes2] = await Promise.all([checkoutPost(raceReq1), checkoutPost(raceReq2)]);
+    const raceStatuses = [raceRes1.status, raceRes2.status].sort();
+    expect(raceStatuses).toEqual([201, 403]);
+
+    // 7. Hotfix-4 Item 4: When guest_checkout_claims DB RPC/table is unreachable (HTTP 500), both POST and GET fail closed with 503 SERVICE_UNAVAILABLE!
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+    vi.spyOn(global, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/rest/v1/rpc/check_and_increment_rate_limit")) {
+        return new Response(JSON.stringify({ allowed: true, remaining: 19, reset_seconds: 60 }), { status: 200 });
+      }
+      // Simulate guest_checkout_claims RPC or table unreachable (HTTP 500)
+      return new Response("Database Table Unreachable", { status: 500 });
+    });
+
+    try {
+      const guestTokDbDown = await signGuestCheckoutToken("guest-actor-db-down");
+      const dbDownPostReq = new NextRequest("http://localhost:3000/api/checkout", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-guest-checkout-token": guestTokDbDown,
+        },
+        body: JSON.stringify(VALID_CHECKOUT_PAYLOAD),
+      });
+      const dbDownPostRes = await checkoutPost(dbDownPostReq);
+      expect(dbDownPostRes.status).toBe(503);
+      const dbDownPostBody = await dbDownPostRes.json();
+      expect(dbDownPostBody.error).toBe("SERVICE_UNAVAILABLE");
+
+      const dbDownGetReq = new NextRequest(`http://localhost:3000/api/checkout?bookingRef=${bookingRefA}`, {
+        headers: { "x-guest-checkout-token": guestTokA },
+      });
+      const dbDownGetRes = await checkoutGet(dbDownGetReq);
+      expect(dbDownGetRes.status).toBe(503);
+      const dbDownGetBody = await dbDownGetRes.json();
+      expect(dbDownGetBody.error).toBe("SERVICE_UNAVAILABLE");
+    } finally {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      vi.restoreAllMocks();
+    }
   });
 
   it("verifies PayHere IPN webhook in constant time and enforces idempotency (SEC-06, G14)", async () => {
@@ -406,9 +470,30 @@ describe("Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC
 
   // HOTFIX-3 ITEM 2: Public routes never fail with 401 or 503 on a bad/expired/deleted/lookup-failed session;
   // authenticated routes keep fail-closed rules.
-  it("Hotfix-3 Item 2: public routes (GET /api/vehicles and middleware on /packages) treat invalid, deleted-user, or lookup-failed sessions as guest (200 OK, never 401/503), while authenticated routes fail closed", async () => {
-    const healthRes = await healthGet();
+  it("Hotfix-3 Item 2 & Hotfix-4 Item 3/7: GET /api/health returns commitSha, buildTime, and inspectHeaders (names only); public routes treat bad sessions as guest (200 OK)", async () => {
+    const healthRes = await healthGet(new NextRequest("http://localhost:3000/api/health"));
     expect(healthRes.status).toBe(200);
+    const healthBody = await healthRes.json();
+    expect(typeof healthBody.commitSha).toBe("string");
+    expect(healthBody.commitSha.length).toBeGreaterThan(0);
+    expect(typeof healthBody.buildTime).toBe("string");
+
+    // Verify GET /api/health?inspectHeaders=1 returns header NAMES only and never header values
+    const inspectRes = await healthGet(
+      new NextRequest("http://localhost:3000/api/health?inspectHeaders=1", {
+        headers: {
+          "x-nf-client-connection-ip": "198.51.100.77",
+          authorization: "Bearer top-secret-token-value",
+        },
+      })
+    );
+    expect(inspectRes.status).toBe(200);
+    const inspectBody = await inspectRes.json();
+    expect(inspectBody.observedHeaderNames).toContain("x-nf-client-connection-ip");
+    expect(inspectBody.observedHeaderNames).toContain("authorization");
+    expect(inspectBody.hasNetlifyClientIpHeader).toBe(true);
+    expect(JSON.stringify(inspectBody)).not.toContain("198.51.100.77");
+    expect(JSON.stringify(inspectBody)).not.toContain("top-secret-token-value");
 
     // 1. Public route with invalid/forged session cookie -> 200 OK & clears cookie
     const invalidCookieReq = new NextRequest("http://localhost:3000/api/vehicles", {
