@@ -1,6 +1,6 @@
 ﻿Command: npm run build
 Exit Code: 0
-Timestamp: 2026-11-07T20:19:19.7396300+05:30
+Timestamp: 2026-11-07T20:52:51.9122707+05:30
 --- RAW OUTPUT ---
 
 > pearlians@0.1.0 build
@@ -9,20 +9,19 @@ Timestamp: 2026-11-07T20:19:19.7396300+05:30
    Γû▓ Next.js 15.5.28
 
    Creating an optimized production build ...
- Γ£ô Compiled successfully in 6.8s
+ Γ£ô Compiled successfully in 5.6s
    Linting and checking validity of types ...
    Collecting page data ...
    Generating static pages (0/34) ...
-node.exe : (node:13456) ExperimentalWarning: localStorage is not available because --localstorage-file was not 
-provided.
+   Generating static pages (8/34) 
+node.exe : (node:2220) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
 At line:1 char:1
 + & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ((node:13456) Ex...s not provided.:String) [], RemoteException
+    + CategoryInfo          : NotSpecified: ((node:2220) Exp...s not provided.:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
 (Use `node --trace-warnings ...` to show where the warning was created)
-   Generating static pages (8/34) 
    Generating static pages (16/34) 
    Generating static pages (25/34) 
  Γ£ô Generating static pages (34/34)
