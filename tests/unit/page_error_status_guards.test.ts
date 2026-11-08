@@ -102,4 +102,20 @@ describe("Page Error Status & Outage Guards (Item 3)", () => {
     expect(html).toContain("Temporarily Unavailable");
     expect(html).toContain("Try Again");
   });
+
+  it("Item J: /unavailable middleware strictly returns an actual HTTP 503 status code with Retry-After: 30", async () => {
+    const { middleware } = await import("@/middleware");
+    const { NextRequest } = await import("next/server");
+
+    const req = new NextRequest("http://localhost:3000/unavailable", {
+      headers: {
+        host: "localhost:3000",
+      },
+    });
+
+    const res = await middleware(req);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("30");
+    expect(res.headers.get("content-type")).toContain("text/html");
+  });
 });

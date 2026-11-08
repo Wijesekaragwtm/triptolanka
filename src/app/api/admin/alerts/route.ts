@@ -95,6 +95,14 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // In production, never return development or mock in-memory queue data (Item I)
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({
+      alerts: [],
+      count: 0,
+    });
+  }
+
   // Development and test in-memory fallback (No personal data)
   const queue = getAdminReviewQueue();
   return NextResponse.json({

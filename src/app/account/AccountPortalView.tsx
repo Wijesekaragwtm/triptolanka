@@ -15,14 +15,13 @@ import {
   Image as ImageIcon,
   Search,
   RotateCcw,
-  CreditCard,
   MessageSquare,
   Users,
 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { KPICard } from "@/components/ui/KPICard";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { BookingListResult, TravelerBookingSummary } from "@/lib/bookings/server-booking-service";
+import { BookingListResult, TravelerBookingSummary, BookingFilterTab } from "@/lib/bookings/server-booking-service";
 
 interface AccountPortalViewProps {
   session?: {
@@ -32,7 +31,7 @@ interface AccountPortalViewProps {
     role: string;
   };
   bookingData?: BookingListResult;
-  activeFilter?: "all" | "upcoming" | "completed" | "cancelled";
+  activeFilter?: BookingFilterTab;
   activeSearch?: string;
   activeSort?: "date_asc" | "date_desc" | "created_desc";
   activePage?: number;
@@ -47,7 +46,7 @@ export function AccountPortalView({
   activePage = 1,
 }: AccountPortalViewProps) {
   const navItems = [
-    { label: "My Expeditions", href: "/account", icon: <Compass className="w-4 h-4" /> },
+    { label: "My Journeys", href: "/account", icon: <Compass className="w-4 h-4" /> },
     { label: "Custom Tour Builder", href: "/plan", icon: <MapPin className="w-4 h-4" /> },
     { label: "Curated Packages", href: "/packages", icon: <Sparkles className="w-4 h-4" /> },
     { label: "Destination Guides", href: "/places/sigiriya", icon: <Building2 className="w-4 h-4" /> },
@@ -65,7 +64,7 @@ export function AccountPortalView({
         userEmail={session?.email || "traveler@example.com"}
         navItems={navItems}
         title="My Sri Lanka Journeys"
-        subtitle="Manage your confirmed expeditions, access official travel documents, and coordinate with your chauffeur guide."
+        subtitle="Manage your confirmed tours, access official travel documents, and coordinate with your chauffeur guide."
       >
         <div className="space-y-6">
           <div className="p-3 bg-ocean/5 border border-ocean/20 rounded-2xl flex items-center justify-between text-xs text-ocean">
@@ -80,7 +79,7 @@ export function AccountPortalView({
               <StatusChip label="Confirmed" variant="success" size="md" />
             </div>
             <h3 className="font-serif font-bold text-xl text-ink">
-              7-Day Cultural Triangle &amp; Tea Highlands Expedition
+              7-Day Cultural Triangle &amp; Tea Highlands Tour
             </h3>
           </div>
         </div>
@@ -88,7 +87,16 @@ export function AccountPortalView({
     );
   }
 
-  const counts = bookingData?.counts || { all: 0, upcoming: 0, completed: 0, cancelled: 0 };
+  const counts = bookingData?.counts || {
+    all: 0,
+    draft: 0,
+    awaiting_payment: 0,
+    upcoming: 0,
+    in_progress: 0,
+    completed: 0,
+    cancelled: 0,
+    refunded: 0,
+  };
   const bookings = bookingData?.bookings || [];
   const totalCount = bookingData?.totalCount ?? 0;
   const totalPages = bookingData?.totalPages ?? 1;
@@ -99,11 +107,15 @@ export function AccountPortalView({
     .filter((b) => b.status !== "COMPLETED" && b.status !== "CANCELLED" && b.status !== "REFUNDED")
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
 
-  const tabs: Array<{ id: "all" | "upcoming" | "completed" | "cancelled"; label: string; count: number }> = [
-    { id: "all", label: "All Expeditions", count: counts.all },
-    { id: "upcoming", label: "Upcoming & In-Progress", count: counts.upcoming },
-    { id: "completed", label: "Completed Journeys", count: counts.completed },
-    { id: "cancelled", label: "Cancelled & Refunded", count: counts.cancelled },
+  const tabs: Array<{ id: BookingFilterTab; label: string; count: number }> = [
+    { id: "all", label: "All Journeys", count: counts.all },
+    { id: "draft", label: "Drafts", count: counts.draft },
+    { id: "awaiting_payment", label: "Awaiting Payment", count: counts.awaiting_payment },
+    { id: "upcoming", label: "Upcoming", count: counts.upcoming },
+    { id: "in_progress", label: "In Progress", count: counts.in_progress },
+    { id: "completed", label: "Completed", count: counts.completed },
+    { id: "cancelled", label: "Cancelled", count: counts.cancelled },
+    { id: "refunded", label: "Refunded", count: counts.refunded },
   ];
 
   function buildFilterUrl(newTab?: string, newSort?: string, newPage?: number) {
@@ -142,13 +154,13 @@ export function AccountPortalView({
         {counts.all > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KPICard
-              title="Total Expeditions"
+              title="Total Journeys"
               value={counts.all.toString()}
               subtext="Registered in account"
               icon={<Compass className="w-5 h-5 text-ocean" />}
             />
             <KPICard
-              title="Upcoming Expeditions"
+              title="Upcoming Tours"
               value={counts.upcoming.toString()}
               subtext={nextUpcoming ? `Next: ${nextUpcoming.startDate}` : "None scheduled"}
               icon={<Calendar className="w-5 h-5 text-gold" />}
@@ -338,16 +350,6 @@ export function AccountPortalView({
                     </Link>
                   )}
 
-                  {booking.canPayBalance && (
-                    <Link
-                      href={`/checkout?bookingRef=${booking.bookingRef}&pay=balance`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold hover:opacity-95 text-ink text-xs font-bold shadow-xs transition-all"
-                    >
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Pay Remaining Balance</span>
-                    </Link>
-                  )}
-
                   {booking.status === "COMPLETED" && (
                     <Link
                       href={`/account/tours/${booking.bookingRef}/feedback`}
@@ -403,7 +405,7 @@ export function AccountPortalView({
           <div className="rounded-3xl bg-surface border border-muted/20 p-8 text-center space-y-3">
             <h3 className="font-serif font-bold text-lg text-ink">No bookings found</h3>
             <p className="text-xs text-muted max-w-md mx-auto">
-              No expeditions match your current search &ldquo;{activeSearch}&rdquo; or filter.
+              No tours match your current search &ldquo;{activeSearch}&rdquo; or filter.
             </p>
             <div className="pt-2">
               <Link
@@ -423,7 +425,7 @@ export function AccountPortalView({
             </div>
             <h2 className="font-serif font-bold text-2xl text-ink">You have no active tour bookings yet</h2>
             <p className="text-sm text-muted max-w-lg mx-auto">
-              When you confirm an expedition with Pearlians, your live itinerary, chauffeur guide assignment, official vouchers, and passenger manifest will appear here.
+              When you book a tour with Pearlians, your live itinerary, chauffeur guide assignment, official travel documents, and passenger manifest will appear here.
             </p>
             <div className="pt-4 flex flex-wrap justify-center gap-3">
               <Link

@@ -447,6 +447,95 @@ export async function POST(request: NextRequest) {
     if (oldest) serverBookingsStore.delete(oldest);
   }
   serverBookingsStore.set(bookingRef, record);
+  // Wire to Supabase PostgreSQL (Item D)
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    try {
+      let resolvedCustomerId: string | null = null;
+      if (ownerUserId && !ownerUserId.startsWith("usr-guest-")) {
+        const userResp = await fetch(
+          `${supabaseUrl}/rest/v1/users?id=eq.${encodeURIComponent(ownerUserId)}&select=id`,
+          {
+            headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+          }
+        );
+        if (userResp.ok) {
+          const userRows = await userResp.json();
+          if (Array.isArray(userRows) && userRows.length > 0) {
+            resolvedCustomerId = userRows[0].id;
+          }
+        }
+      }
+
+      // Insert tour row into public.tours
+      const tourResp = await fetch(`${supabaseUrl}/rest/v1/tours`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          booking_ref: bookingRef,
+          customer_id: resolvedCustomerId,
+          status: "DRAFT",
+          payment_status: "UNPAID",
+          payment_plan: input.paymentPlan,
+          gross_total_usd: serverPricing.finalTourTotal,
+          amount_paid_usd: 0,
+          balance_due_usd: serverPricing.finalTourTotal,
+          start_date: input.startDate,
+          adults: input.adults,
+          children: input.children,
+          residency_tier: input.residencyTier,
+          pricing_snapshot_json: serverPricing,
+        }),
+      });
+
+      if (!tourResp.ok && process.env.NODE_ENV === "production") {
+        throw new Error(`FAIL_CLOSED_CHECKOUT_TOUR_PERSIST_FAILED: ${tourResp.status}`);
+      }
+
+      // Insert payment row into public.payments
+      const paymentResp = await fetch(`${supabaseUrl}/rest/v1/payments`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          gateway_ref: bookingRef,
+          gateway: "PAYHERE",
+          charge_amount: serverPricing.amountDueNow,
+          charge_currency: input.currency || "USD",
+          usd_amount: serverPricing.amountDueNow,
+          status: "PENDING",
+        }),
+      });
+
+      if (!paymentResp.ok && process.env.NODE_ENV === "production") {
+        throw new Error(`FAIL_CLOSED_CHECKOUT_PAYMENT_PERSIST_FAILED: ${paymentResp.status}`);
+      }
+    } catch (err: unknown) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json(
+          { error: "SERVICE_UNAVAILABLE", message: "Database persistence failed during checkout. Failing closed." },
+          { status: 503 }
+        );
+      }
+      console.warn("Non-production DB insert error in checkout (using memory store):", err);
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "SERVICE_UNAVAILABLE", message: "Database is unavailable. Refusing checkout in production." },
+      { status: 503 }
+    );
+  }
 
   const merchantId =
     process.env.PAYHERE_MERCHANT_ID ||

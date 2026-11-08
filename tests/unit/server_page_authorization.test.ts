@@ -331,7 +331,7 @@ describe("Item 6: Demo Data Invariant in Production", () => {
 
       // Must render honest empty state
       expect(html).toContain("You have no active tour bookings yet");
-      expect(html).toContain("When you confirm an expedition with Pearlians");
+      expect(html).toContain("When you book a tour with Pearlians");
 
       // Must NOT render seeded demo tour card, demo booking reference, or demo passenger names
       expect(html).not.toContain("PL-2026-8812");

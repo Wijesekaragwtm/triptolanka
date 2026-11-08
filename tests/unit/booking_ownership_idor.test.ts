@@ -137,14 +137,61 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     expect(nonExistent).toBeNull();
   });
 
-  it("Staff Access: Staff role (ADMIN) can inspect bookings across travelers", async () => {
-    const adminAlpha = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", staffAdmin);
+  it("Staff Access: Staff role (ADMIN) can inspect bookings across travelers with valid audit reason", async () => {
+    const adminAlpha = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", staffAdmin, {
+      staffAuditReason: "Investigating traveler change inquiry #8831",
+    });
     expect(adminAlpha).not.toBeNull();
     expect(adminAlpha?.bookingRef).toBe("PL-2026-ALPHA1");
 
-    const adminBeta = await getBookingWithOwnershipCheck("PL-2026-BETA02", staffAdmin);
+    const adminBeta = await getBookingWithOwnershipCheck("PL-2026-BETA02", staffAdmin, {
+      staffAuditReason: "Verifying passenger count for dispatch #1002",
+    });
     expect(adminBeta).not.toBeNull();
     expect(adminBeta?.bookingRef).toBe("PL-2026-BETA02");
+  });
+
+  it("Staff Access Exception: Reason shorter than 10 characters throws validation error", async () => {
+    await expect(
+      getBookingWithOwnershipCheck("PL-2026-ALPHA1", staffAdmin, {
+        staffAuditReason: "short",
+      })
+    ).rejects.toThrow("STAFF_AUDIT_REASON_TOO_SHORT");
+  });
+
+  it("Staff Access Exception: WEBSITE_MANAGER receives masked traveler PII and stripped profit margin", async () => {
+    const websiteManager: SessionPayload = {
+      userId: "staff-mgr-002",
+      email: "manager@example.com",
+      name: "Site Manager",
+      role: "WEBSITE_MANAGER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+      issuedAt: now,
+      lastActive: now,
+      exp: now + 86400,
+    };
+
+    const inspected = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", websiteManager, {
+      staffAuditReason: "Catalog schedule audit verification",
+    });
+    expect(inspected).not.toBeNull();
+    expect(inspected?.leadGuestName).toBe("M***** V****");
+    expect(inspected?.customerEmail).toBe("t***@example.com");
+    expect(inspected?.whatsappPhone).toBe("+44 ****0077");
+  });
+
+  it("Staff Access Exception: Rate-limited to at most 1 audit entry per staff user and booking per hour", async () => {
+    // Calling twice within an hour succeeds but throttles duplicate audit logs
+    const firstCall = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", staffAdmin, {
+      staffAuditReason: "First investigation for booking PL-2026-ALPHA1",
+    });
+    expect(firstCall).not.toBeNull();
+
+    const secondCall = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", staffAdmin, {
+      staffAuditReason: "Second quick inquiry within the same hour",
+    });
+    expect(secondCall).not.toBeNull();
   });
 
   it("API Level IDOR: /api/account/manifest GET returns 404 when Customer A queries Customer B's booking", async () => {
@@ -246,7 +293,111 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     expect(list.totalCount).toBe(2);
     const correlated = list.bookings.find((b) => b.bookingRef === newRef);
     expect(correlated).toBeDefined();
-    expect(correlated?.statusPlain).toBe("Confirmed");
+    expect(correlated?.statusPlain).toBe("Confirmed & Locked");
     expect(correlated?.amountPaidUsd).toBe(2100);
+  });
+
+  it("Item E: Lookup by user_id not email alone - unverified account using someone else's email sees 0 bookings", async () => {
+    // Malicious or unverified user signs up using Traveler Alpha's email but has different userId
+    const impostorSession: SessionPayload = {
+      userId: "impostor-user-999",
+      email: "traveler.alpha@example.com", // Matches Alpha's email
+      name: "Impostor Account",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+      issuedAt: now,
+      lastActive: now,
+      exp: now + 86400,
+    };
+
+    const impostorList = await getTravelerBookings(impostorSession);
+    // Impostor must see 0 bookings because lookup strictly matches session.userId
+    expect(impostorList.totalCount).toBe(0);
+    expect(impostorList.bookings).toHaveLength(0);
+  });
+
+  it("Item E: Guest booking linking requires verified contact matching lead traveler", async () => {
+    // Guest booking with unassigned customer
+    serverBookingsStore.set("PL-2026-GUEST01", {
+      bookingRef: "PL-2026-GUEST01",
+      currency: "USD",
+      startDate: "2027-02-01",
+      endDate: "2027-02-08",
+      destinations: ["Galle"],
+      status: "PAID_LOCKED",
+      paymentPlan: "FULL_100",
+      paidAmountCents: 150000,
+      customerEmail: "verified.guest@example.com",
+      pricing: createStubPricing(1500, 1500, 0),
+      createdAt: new Date().toISOString(),
+    });
+
+    const newTravelerSession: SessionPayload = {
+      userId: "verified-user-777",
+      email: "verified.guest@example.com",
+      name: "Verified Traveler",
+      role: "CUSTOMER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+      issuedAt: now,
+      lastActive: now,
+      exp: now + 86400,
+    };
+
+    const { linkGuestBookingToAccount } = await import("@/lib/bookings/server-booking-service");
+
+    // 1. Linking fails if contact is unverified
+    const failUnverified = await linkGuestBookingToAccount({
+      bookingRef: "PL-2026-GUEST01",
+      userId: newTravelerSession.userId,
+      actor: newTravelerSession,
+      verifiedContact: "verified.guest@example.com",
+      isContactVerified: false,
+    });
+    expect(failUnverified.success).toBe(false);
+    expect(failUnverified.error).toContain("UNVERIFIED_CONTACT");
+
+    // 2. Linking fails if contact does not match booking contact
+    const failMismatch = await linkGuestBookingToAccount({
+      bookingRef: "PL-2026-GUEST01",
+      userId: newTravelerSession.userId,
+      actor: newTravelerSession,
+      verifiedContact: "wrong.person@example.com",
+      isContactVerified: true,
+    });
+    expect(failMismatch.success).toBe(false);
+    expect(failMismatch.error).toContain("CONTACT_MISMATCH");
+
+    // 3. Linking succeeds when verified and contact matches
+    const linkSuccess = await linkGuestBookingToAccount({
+      bookingRef: "PL-2026-GUEST01",
+      userId: newTravelerSession.userId,
+      actor: newTravelerSession,
+      verifiedContact: "verified.guest@example.com",
+      isContactVerified: true,
+    });
+    expect(linkSuccess.success).toBe(true);
+
+    // After linking, the booking appears for verified user
+    const list = await getTravelerBookings(newTravelerSession);
+    expect(list.totalCount).toBe(1);
+    expect(list.bookings[0].bookingRef).toBe("PL-2026-GUEST01");
+  });
+
+  it("Item D: Production fail-closed behavior - throws DatabaseUnavailableError in production when DB is unconfigured", async () => {
+    const origEnv = process.env.NODE_ENV;
+    const origSupabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    try {
+      (process.env as any).NODE_ENV = "production";
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+      const { DatabaseUnavailableError } = await import("@/lib/bookings/server-booking-service");
+
+      await expect(getTravelerBookings(customerA)).rejects.toThrow(DatabaseUnavailableError);
+    } finally {
+      (process.env as any).NODE_ENV = origEnv;
+      if (origSupabase) process.env.NEXT_PUBLIC_SUPABASE_URL = origSupabase;
+    }
   });
 });

@@ -1,60 +1,60 @@
-import { MetadataRoute } from 'next';
-import { getSiteUrl } from '@/lib/seo/config';
+import { MetadataRoute } from "next";
+import { getSiteUrl } from "@/lib/seo/config";
+import { isSearchEngineIndexingAllowed } from "@/server/env";
 
 export function isNonProductionRobots(): boolean {
-  if (process.env.DISALLOW_ROBOTS === 'true') {
-    return true;
-  }
-  const netlifyContext = process.env.CONTEXT || process.env.NETLIFY_CONTEXT;
-  if (netlifyContext === 'deploy-preview' || netlifyContext === 'branch-deploy') {
-    return true;
-  }
-  return false;
+  const siteUrl = getSiteUrl();
+  const canonicalHost = siteUrl ? new URL(siteUrl).host : undefined;
+  return !isSearchEngineIndexingAllowed(canonicalHost);
 }
 
 export default function robots(): MetadataRoute.Robots {
-  if (isNonProductionRobots()) {
+  const siteUrl = getSiteUrl();
+  const canonicalHost = siteUrl ? new URL(siteUrl).host : undefined;
+  const isAllowed = isSearchEngineIndexingAllowed(canonicalHost);
+
+  if (!isAllowed) {
     return {
       rules: [
         {
-          userAgent: '*',
-          disallow: '/',
+          userAgent: "*",
+          disallow: "/",
         },
       ],
     };
   }
 
-  const siteUrl = getSiteUrl();
-
   return {
     rules: [
       {
-        userAgent: '*',
+        userAgent: "*",
         allow: [
-          '/',
-          '/packages',
-          '/plan',
-          '/gallery',
-          '/policies',
-          '/places/',
+          "/",
+          "/packages",
+          "/plan",
+          "/gallery",
+          "/policies",
+          "/places/",
         ],
         disallow: [
-          '/admin',
-          '/admin/*',
-          '/partner',
-          '/partner/*',
-          '/account',
-          '/account/*',
-          '/influencer',
-          '/influencer/*',
-          '/auth',
-          '/auth/*',
-          '/checkout',
-          '/checkout/*',
-          '/verify',
-          '/verify/*',
-          '/api',
-          '/api/*',
+          "/admin",
+          "/admin/*",
+          "/partner",
+          "/partner/*",
+          "/account",
+          "/account/*",
+          "/influencer",
+          "/influencer/*",
+          "/auth",
+          "/auth/*",
+          "/checkout",
+          "/checkout/*",
+          "/verify",
+          "/verify/*",
+          "/unavailable",
+          "/unavailable/*",
+          "/api",
+          "/api/*",
         ],
       },
     ],

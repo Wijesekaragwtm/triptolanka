@@ -83,6 +83,11 @@ export const MIGRATION_LEDGER = [
     sha256: "b7c252a5b14d5530b26735b796751d7223684e538928b988fb530d201f3a540a",
     summary: "Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding",
   },
+  {
+    file: "supabase/migrations/011_tours_performance_indexes.sql",
+    sha256: "5519fa6c3d9da41180778593aec39d0fdaab551e917deaacca98f4a829661111",
+    summary: "Migration 011: Tours Performance Indexes & Guest Booking Nullability (PR-G7, Items D, E, F)",
+  },
 ];
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);
@@ -525,6 +530,92 @@ async function runStagingVerification() {
 
     console.log(
       "[PASS] Test 7: Two-Customer RLS isolation on public.tours verified (Customer A and B cannot read or mutate each other's tours)."
+    );
+
+    // 8. Real-Table Checkout -> Webhook RPC -> My Bookings Query Isolation (Item C)
+    console.log("[TEST 8] Testing real-table checkout -> webhook confirmation RPC -> My Bookings isolation query...");
+    const tourE2EId = crypto.randomUUID();
+    const orderIdE2E = `PEARL-E2E-${runId}`;
+    const eventIdE2E = `evt-e2e-${runId}`;
+
+    // A. Seed customer user records
+    await setupClient.query(
+      `INSERT INTO public.users (id, email, full_name, role, status)
+       VALUES ($1, $2, 'Customer E2E A', 'CUSTOMER', 'ACTIVE'),
+              ($3, $4, 'Customer E2E B', 'CUSTOMER', 'ACTIVE')`,
+      [custAId, `cust.e2e.a.${runId}@example.com`, custBId, `cust.e2e.b.${runId}@example.com`]
+    );
+
+    // B. Create tour booking via same data path checkout uses (DRAFT status with pending payment)
+    await setupClient.query(
+      `INSERT INTO public.tours (id, booking_ref, customer_id, status, payment_status, payment_plan, gross_total_usd, amount_paid_usd, balance_due_usd, start_date, end_date)
+       VALUES ($1, $2, $3, 'DRAFT', 'UNPAID', 'DEPOSIT_30', 1500.00, 0.00, 1500.00, '2026-12-01', '2026-12-08')`,
+      [tourE2EId, orderIdE2E, custAId]
+    );
+
+    await setupClient.query(
+      `INSERT INTO public.payments (tour_id, gateway_ref, gateway, charge_amount, charge_currency, usd_amount, status)
+       VALUES ($1, $2, 'PAYHERE', 450.00, 'USD', 450.00, 'PENDING')`,
+      [tourE2EId, orderIdE2E]
+    );
+
+    // C. Execute atomic webhook confirmation RPC
+    const webhookRpc = await setupClient.query(
+      "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-e2e', $2, 45000, 'USD', '1211149', 'DEPOSIT') AS res",
+      [eventIdE2E, orderIdE2E]
+    );
+    const rpcResult = webhookRpc.rows[0].res;
+    if (rpcResult.status !== "CONFIRMED" && rpcResult.status !== "ALREADY_PROCESSED" && !rpcResult.success) {
+      throw new Error(`Real-table webhook RPC confirmation failed: ${JSON.stringify(rpcResult)}`);
+    }
+
+    // Verify tour transitioned to PAID_LOCKED in database
+    const confirmedTour = await setupClient.query("SELECT status, payment_status FROM public.tours WHERE id = $1", [tourE2EId]);
+    if (confirmedTour.rows[0].status !== "PAID_LOCKED") {
+      throw new Error(`Expected tour status PAID_LOCKED, got: ${confirmedTour.rows[0].status}`);
+    }
+
+    // D. Read with exact My Bookings query as Customer A (must see booking)
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custAId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    const custA_myBookings = await setupClient.query(
+      "SELECT id, booking_ref, status, gross_total_usd, amount_paid_usd FROM public.tours WHERE customer_id = $1",
+      [custAId]
+    );
+    await setupClient.query("ROLLBACK");
+
+    if (custA_myBookings.rows.length !== 1 || custA_myBookings.rows[0].id !== tourE2EId) {
+      throw new Error("My Bookings query failure: Customer A could not query their confirmed tour.");
+    }
+
+    // E. Read with exact My Bookings query as Customer B (must see 0 rows)
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custBId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    const custB_myBookings = await setupClient.query(
+      "SELECT id, booking_ref, status, gross_total_usd, amount_paid_usd FROM public.tours WHERE customer_id = $1",
+      [custAId]
+    );
+    await setupClient.query("ROLLBACK");
+
+    if (custB_myBookings.rows.length !== 0) {
+      throw new Error("RLS isolation failure: Customer B was able to view Customer A's tour via My Bookings query.");
+    }
+
+    // F. Cleanup Test 8 fixtures
+    await setupClient.query("DELETE FROM public.invoices WHERE tour_id = $1", [tourE2EId]);
+    await setupClient.query("DELETE FROM public.payments WHERE tour_id = $1", [tourE2EId]);
+    await setupClient.query("DELETE FROM public.tours WHERE id = $1", [tourE2EId]);
+    await setupClient.query("DELETE FROM public.processed_webhook_events WHERE event_id = $1", [eventIdE2E]);
+    await setupClient.query("DELETE FROM public.users WHERE id IN ($1, $2)", [custAId, custBId]);
+
+    console.log(
+      "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing under authenticated role)."
     );
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");

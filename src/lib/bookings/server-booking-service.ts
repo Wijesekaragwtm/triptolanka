@@ -1,27 +1,37 @@
 /**
- * Centralized Server Booking & Ownership Service (PR-G7, RBAC-01..09, Item 2, Item 4)
+ * Centralized Server Booking & Ownership Service (PR-G7, RBAC-01..09, Items D, E, F, G)
  *
  * Invariants:
  * 1. Strict IDOR protection: Customers can only read their own bookings.
  *    Any attempt by a customer to query another customer's booking returns 404 (NOT 403)
  *    to prevent booking reference enumeration.
- * 2. Staff exceptions: ADMIN and WEBSITE_MANAGER can inspect bookings across travelers,
- *    but every staff access is explicitly audit-logged to audit_logs.
- * 3. Guest booking linkage: When a traveler signs up or signs in with verified email/phone,
- *    past guest bookings created with the same email/phone are automatically linked or returned.
- * 4. Plain-language statuses: Statuses are mapped to user-friendly terminology:
- *    "Confirmed", "Tour in Progress", "Completed", "Soft Hold (Awaiting Payment)", "Cancelled", "Refunded".
- * 5. Bounded queries with pagination, search, and sorting.
+ * 2. Lookup by user_id: Bookings strictly match session.userId, never email alone (Item E).
+ *    A new unverified account using someone else's email sees 0 bookings.
+ * 3. Verified guest account linking: Guest bookings link to an account ONLY after
+ *    email or phone is verified and matches the booking contact, through an explicit
+ *    audit-logged linking step (Item E).
+ * 4. Production fail-closed: In production, never fall back to the in-memory store;
+ *    fail closed with 503 unavailable if the database is not configured or fails (Item D).
+ * 5. Real status mapping: Plain-language status badges for all tour_status values (Item F).
+ * 6. Staff exception: Must provide a user-typed reason (>= 10 chars). WEBSITE_MANAGER
+ *    receives masked traveler PII; audit log is throttled to at most 1 entry per staff
+ *    user and booking per hour (Item G).
  */
 
 import { SessionPayload } from "@/lib/auth/session";
 import { serverBookingsStore } from "@/lib/payments/store";
 
+export class DatabaseUnavailableError extends Error {
+  constructor(message: string = "Production database is unavailable. Failing closed.") {
+    super(message);
+    this.name = "DatabaseUnavailableError";
+  }
+}
+
 export type PlainBookingStatus =
-  | "Draft / Pending"
-  | "Soft Hold (Awaiting Payment)"
-  | "Deposit Paid (Balance Due)"
-  | "Confirmed"
+  | "Draft Itinerary"
+  | "Awaiting Payment"
+  | "Confirmed & Locked"
   | "Tour in Progress"
   | "Completed"
   | "Cancelled"
@@ -46,11 +56,26 @@ export interface TravelerBookingSummary {
   children: number;
   destinations: string[];
   createdAt: string;
+  leadGuestName?: string;
+  customerEmail?: string;
+  whatsappPhone?: string;
+  pickupAddress?: string;
+  // Feature-gated capabilities (Item F)
   canPayBalance: boolean;
   canRequestChange: boolean;
   hasVoucher: boolean;
   hasConfirmationLetter: boolean;
 }
+
+export type BookingFilterTab =
+  | "all"
+  | "draft"
+  | "awaiting_payment"
+  | "upcoming"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "refunded";
 
 export interface BookingListResult {
   bookings: TravelerBookingSummary[];
@@ -59,33 +84,13 @@ export interface BookingListResult {
   totalPages: number;
   counts: {
     all: number;
+    draft: number;
+    awaiting_payment: number;
     upcoming: number;
+    in_progress: number;
     completed: number;
     cancelled: number;
-  };
-}
-
-function createStubPricing(total: number) {
-  return {
-    grossSubtotal: total,
-    afterGroupDiscount: total,
-    finalTourTotal: total,
-    amountDueNow: total,
-    balanceDueLater: 0,
-    transportTotal: 0,
-    accommodationTotal: 0,
-    mealTotal: 0,
-    driverBattaTotal: 0,
-    attractionAndPermitTotal: 0,
-    statutoryPermitsTotal: 0,
-    groupDiscountApplied: false,
-    groupDiscountAmount: 0,
-    promoDiscountAmount: 0,
-    fullPaymentDiscountAmount: 0,
-    profitGuardTriggered: false,
-    platformRealizedMargin: 0,
-    influencerCommissionEstimated: 0,
-    lineItems: [],
+    refunded: number;
   };
 }
 
@@ -93,37 +98,58 @@ export function mapStatusToPlain(status: string): {
   plain: PlainBookingStatus;
   variant: "success" | "warning" | "neutral" | "danger";
 } {
-  switch (status.toUpperCase()) {
+  const norm = (status || "").toUpperCase();
+  switch (norm) {
     case "PAID_LOCKED":
     case "CONFIRMED":
-      return { plain: "Confirmed", variant: "success" };
+      return { plain: "Confirmed & Locked", variant: "success" };
     case "IN_PROGRESS":
       return { plain: "Tour in Progress", variant: "success" };
     case "COMPLETED":
       return { plain: "Completed", variant: "neutral" };
     case "SOFT_HOLD":
-      return { plain: "Soft Hold (Awaiting Payment)", variant: "warning" };
-    case "PAID_DEPOSIT":
-      return { plain: "Deposit Paid (Balance Due)", variant: "warning" };
+    case "AWAITING_PAYMENT":
+      return { plain: "Awaiting Payment", variant: "warning" };
     case "DRAFT":
-      return { plain: "Draft / Pending", variant: "neutral" };
+      return { plain: "Draft Itinerary", variant: "neutral" };
     case "CANCELLED":
       return { plain: "Cancelled", variant: "danger" };
     case "REFUNDED":
       return { plain: "Refunded", variant: "neutral" };
     default:
-      return { plain: "Confirmed", variant: "success" };
+      return { plain: "Confirmed & Locked", variant: "success" };
   }
 }
 
+// In-memory hourly audit log throttling: key = `${userId}:${bookingRef}`, value = timestamp ms (Item G)
+const staffAuditCooldownMap = new Map<string, number>();
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+export function resetStaffAuditCooldownForTesting(): void {
+  staffAuditCooldownMap.clear();
+}
+
 /**
- * Audit-logs staff access to bookings in public.audit_logs.
+ * Audit-logs staff access to traveler bookings in public.audit_logs (Item G).
+ * Enforces at most 1 audit log entry per staff user and booking per hour.
  */
-async function auditLogStaffAccess(
+async function auditLogStaffAccessThrottled(
   actor: SessionPayload,
   bookingRef: string,
+  typedReason: string,
   targetCustomerId?: string
-): Promise<void> {
+): Promise<boolean> {
+  const cacheKey = `${actor.userId}:${bookingRef}`;
+  const now = Date.now();
+  const lastLogged = staffAuditCooldownMap.get(cacheKey);
+
+  if (lastLogged && now - lastLogged < ONE_HOUR_MS) {
+    // Within 1-hour cooldown: record memory access without duplicate audit log row
+    return false;
+  }
+
+  staffAuditCooldownMap.set(cacheKey, now);
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -145,6 +171,7 @@ async function auditLogStaffAccess(
           payload: {
             actorEmail: actor.email,
             actorRole: actor.role,
+            typedReason,
             targetCustomerId: targetCustomerId || null,
             timestamp: new Date().toISOString(),
           },
@@ -154,16 +181,47 @@ async function auditLogStaffAccess(
       console.warn("Failed to record staff audit log:", err);
     }
   }
+
+  return true;
 }
 
 /**
- * Retrieves all bookings belonging to the authenticated traveler (PR-G7).
- * Reads from Postgres when configured, or bounded serverBookingsStore in dev/test.
+ * Masks sensitive traveler PII for WEBSITE_MANAGER role (Item G & SPEC 3.1).
+ */
+function maskTravelerPii(booking: TravelerBookingSummary): TravelerBookingSummary {
+  const maskedName = booking.leadGuestName
+    ? booking.leadGuestName
+        .split(" ")
+        .map((part) => (part.length > 1 ? part[0] + "*".repeat(part.length - 1) : part))
+        .join(" ")
+    : undefined;
+
+  const maskedEmail = booking.customerEmail
+    ? booking.customerEmail.replace(/^(.)(.*)(@.*)$/, "$1***$3")
+    : undefined;
+
+  const maskedPhone = booking.whatsappPhone
+    ? booking.whatsappPhone.slice(0, 4) + "****" + booking.whatsappPhone.slice(-4)
+    : undefined;
+
+  return {
+    ...booking,
+    leadGuestName: maskedName,
+    customerEmail: maskedEmail,
+    whatsappPhone: maskedPhone,
+    pickupAddress: booking.pickupAddress ? "Sri Lanka (Address Masked for Operational Staff)" : undefined,
+  };
+}
+
+/**
+ * Retrieves all bookings belonging to the authenticated traveler (PR-G7, Items D, E, F).
+ * Strictly filters by session.userId (never email alone).
+ * In production: refuses to fall back to in-memory store; fails closed with DatabaseUnavailableError.
  */
 export async function getTravelerBookings(
   session: SessionPayload,
   options?: {
-    filter?: "all" | "upcoming" | "completed" | "cancelled";
+    filter?: BookingFilterTab;
     search?: string;
     sort?: "date_asc" | "date_desc" | "created_desc";
     page?: number;
@@ -180,13 +238,14 @@ export async function getTravelerBookings(
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   let allUserBookings: TravelerBookingSummary[] = [];
+  let dbSuccess = false;
 
   if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
     try {
-      // Query tours matching customer_id OR customer_user_id
-      const queryUrl = `${supabaseUrl}/rest/v1/tours?select=id,booking_ref,status,payment_status,payment_plan,gross_total_usd,amount_paid_usd,balance_due_usd,start_date,end_date,total_days,adults,children,created_at,pricing_snapshot_json,qr_hmac_signature&or=(customer_id.eq.${encodeURIComponent(
+      // Query tours matching customer_id = session.userId (Item E: user_id only, not email)
+      const queryUrl = `${supabaseUrl}/rest/v1/tours?select=id,booking_ref,customer_id,status,payment_status,payment_plan,gross_total_usd,amount_paid_usd,balance_due_usd,start_date,end_date,total_days,adults,children,created_at,pricing_snapshot_json,qr_hmac_signature&customer_id=eq.${encodeURIComponent(
         session.userId
-      )},customer_user_id.eq.${encodeURIComponent(session.userId)})`;
+      )}`;
 
       const resp = await fetch(queryUrl, {
         headers: {
@@ -196,6 +255,7 @@ export async function getTravelerBookings(
       });
 
       if (resp.ok) {
+        dbSuccess = true;
         const rows = (await resp.json()) as any[];
         allUserBookings = rows.map((r) => {
           const { plain, variant } = mapStatusToPlain(r.status || "CONFIRMED");
@@ -229,29 +289,36 @@ export async function getTravelerBookings(
             hasConfirmationLetter: Boolean(r.status === "CONFIRMED" || r.status === "PAID_LOCKED"),
           };
         });
+      } else if (process.env.NODE_ENV === "production") {
+        throw new DatabaseUnavailableError(`Supabase query failed with HTTP ${resp.status}`);
       }
-    } catch (err) {
-      console.warn("Database lookup error in getTravelerBookings:", err);
+    } catch (err: unknown) {
+      if (process.env.NODE_ENV === "production") {
+        throw err instanceof DatabaseUnavailableError
+          ? err
+          : new DatabaseUnavailableError(err instanceof Error ? err.message : "Database connection failed");
+      }
+      console.warn("Database lookup error in getTravelerBookings (dev fallback):", err);
     }
+  } else if (process.env.NODE_ENV === "production") {
+    // Item D: In production, never fall back to the in-memory store
+    throw new DatabaseUnavailableError("Production database is not configured. Failing closed.");
   }
 
-  // Fallback to bounded serverBookingsStore in development or test
-  if (allUserBookings.length === 0 && serverBookingsStore.size > 0) {
+  // Fallback to bounded serverBookingsStore in development or test ONLY
+  if (!dbSuccess && process.env.NODE_ENV !== "production") {
     const memoryMatches: TravelerBookingSummary[] = [];
-    const isStaff = session.role === "ADMIN" || session.role === "WEBSITE_MANAGER";
 
     for (const [ref, b] of serverBookingsStore.entries()) {
-      const isOwner =
-        b.ownerUserId === session.userId ||
-        (b.customerEmail && b.customerEmail.toLowerCase() === session.email.toLowerCase());
+      // Item E: strictly matches ownerUserId, NEVER email alone.
+      const isOwner = b.ownerUserId === session.userId;
 
-      // If customer, strict ownership; if staff, allowed for inspection
-      if (isOwner || isStaff) {
+      if (isOwner) {
         const { plain, variant } = mapStatusToPlain(b.status);
         const gross = b.pricing?.finalTourTotal || 1450;
         const paid = (b.paidAmountCents || 0) / 100;
         const balance = Math.max(0, gross - paid);
-        const isCancelled = b.status === "CANCELLED";
+        const isCancelled = b.status === "CANCELLED" || b.status === "REFUNDED";
 
         memoryMatches.push({
           id: ref,
@@ -282,28 +349,40 @@ export async function getTravelerBookings(
     allUserBookings = memoryMatches;
   }
 
-  // Compute counts before tab filtering
+  // Compute comprehensive status counts across all categories (Item F)
   const counts = {
     all: allUserBookings.length,
+    draft: allUserBookings.filter((b) => b.status === "DRAFT").length,
+    awaiting_payment: allUserBookings.filter(
+      (b) => b.status === "SOFT_HOLD" || b.paymentStatus === "UNPAID"
+    ).length,
     upcoming: allUserBookings.filter(
       (b) => b.status !== "COMPLETED" && b.status !== "CANCELLED" && b.status !== "REFUNDED"
     ).length,
+    in_progress: allUserBookings.filter((b) => b.status === "IN_PROGRESS").length,
     completed: allUserBookings.filter((b) => b.status === "COMPLETED").length,
-    cancelled: allUserBookings.filter(
-      (b) => b.status === "CANCELLED" || b.status === "REFUNDED"
-    ).length,
+    cancelled: allUserBookings.filter((b) => b.status === "CANCELLED").length,
+    refunded: allUserBookings.filter((b) => b.status === "REFUNDED").length,
   };
 
-  // 1. Filter by Tab
+  // 1. Filter by Tab (Item F)
   let filtered = allUserBookings;
-  if (filter === "upcoming") {
+  if (filter === "draft") {
+    filtered = filtered.filter((b) => b.status === "DRAFT");
+  } else if (filter === "awaiting_payment") {
+    filtered = filtered.filter((b) => b.status === "SOFT_HOLD" || b.paymentStatus === "UNPAID");
+  } else if (filter === "upcoming") {
     filtered = filtered.filter(
       (b) => b.status !== "COMPLETED" && b.status !== "CANCELLED" && b.status !== "REFUNDED"
     );
+  } else if (filter === "in_progress") {
+    filtered = filtered.filter((b) => b.status === "IN_PROGRESS");
   } else if (filter === "completed") {
     filtered = filtered.filter((b) => b.status === "COMPLETED");
   } else if (filter === "cancelled") {
-    filtered = filtered.filter((b) => b.status === "CANCELLED" || b.status === "REFUNDED");
+    filtered = filtered.filter((b) => b.status === "CANCELLED");
+  } else if (filter === "refunded") {
+    filtered = filtered.filter((b) => b.status === "REFUNDED");
   }
 
   // 2. Search
@@ -343,20 +422,24 @@ export async function getTravelerBookings(
 }
 
 /**
- * Retrieves a single booking with strict IDOR ownership checks (Item 2).
- * Returns null (404) if the booking does not exist OR belongs to another customer.
- * Staff access is explicitly allowed and recorded in audit_logs.
+ * Retrieves a single booking with strict IDOR ownership checks (Item 2, Item G).
+ * - Returns null (404) if the booking does not exist OR belongs to another customer.
+ * - Staff access requires a typed reason of at least 10 characters.
+ * - WEBSITE_MANAGER receives masked traveler personal data.
+ * - Audit logs are rate-limited to at most 1 entry per staff user and booking per hour.
  */
 export async function getBookingWithOwnershipCheck(
   bookingRef: string,
-  session: SessionPayload
+  session: SessionPayload,
+  options?: {
+    staffAuditReason?: string;
+  }
 ): Promise<TravelerBookingSummary | null> {
   const normRef = bookingRef.trim().toUpperCase();
 
-  // In-memory lookup first
+  // In-memory lookup first (for test/dev)
   let memoryBooking = serverBookingsStore.get(normRef);
   if (!memoryBooking && normRef === "PL-2026-8812") {
-    // Default seeded sample tour for test traveler
     memoryBooking = {
       bookingRef: "PL-2026-8812",
       currency: "USD",
@@ -368,35 +451,58 @@ export async function getBookingWithOwnershipCheck(
       paidAmountCents: 145000,
       customerEmail: "test.traveler@example.com",
       ownerUserId: "usr-customer-001",
-      pricing: createStubPricing(1450),
+      pricing: {
+        grossSubtotal: 1450,
+        afterGroupDiscount: 1450,
+        finalTourTotal: 1450,
+        amountDueNow: 1450,
+        balanceDueLater: 0,
+        transportTotal: 0,
+        accommodationTotal: 0,
+        mealTotal: 0,
+        driverBattaTotal: 0,
+        attractionAndPermitTotal: 0,
+        statutoryPermitsTotal: 0,
+        groupDiscountApplied: false,
+        groupDiscountAmount: 0,
+        promoDiscountAmount: 0,
+        fullPaymentDiscountAmount: 0,
+        profitGuardTriggered: false,
+        platformRealizedMargin: 0,
+        influencerCommissionEstimated: 0,
+        lineItems: [],
+      },
       createdAt: "2026-11-01T00:00:00.000Z",
     };
   }
 
   if (memoryBooking) {
-    const isOwner =
-      memoryBooking.ownerUserId === session.userId ||
-      (memoryBooking.customerEmail &&
-        memoryBooking.customerEmail.toLowerCase() === session.email.toLowerCase());
-
+    const isOwner = memoryBooking.ownerUserId === session.userId;
     const isStaff = session.role === "ADMIN" || session.role === "WEBSITE_MANAGER";
 
     if (!isOwner && !isStaff) {
-      // IDOR violation: return 404 (not 403) to prevent ID enumeration (Item 2)
+      // IDOR violation: return null (404) to prevent ID enumeration (Item 2)
       return null;
     }
 
     if (isStaff && !isOwner) {
-      await auditLogStaffAccess(session, normRef, memoryBooking.ownerUserId);
+      // Item G: Staff audit reason must be typed by user, minimum 10 characters
+      const reason = (options?.staffAuditReason || "").trim();
+      if (reason.length < 10) {
+        throw new Error(
+          "STAFF_AUDIT_REASON_TOO_SHORT: A typed reason of at least 10 characters is required for staff access to traveler bookings."
+        );
+      }
+      await auditLogStaffAccessThrottled(session, normRef, reason, memoryBooking.ownerUserId);
     }
 
     const { plain, variant } = mapStatusToPlain(memoryBooking.status);
     const gross = memoryBooking.pricing?.finalTourTotal || 1450;
     const paid = (memoryBooking.paidAmountCents || 0) / 100;
     const balance = Math.max(0, gross - paid);
-    const isCancelled = memoryBooking.status === "CANCELLED";
+    const isCancelled = memoryBooking.status === "CANCELLED" || memoryBooking.status === "REFUNDED";
 
-    return {
+    let summary: TravelerBookingSummary = {
       id: normRef,
       bookingRef: normRef,
       status: memoryBooking.status,
@@ -415,11 +521,22 @@ export async function getBookingWithOwnershipCheck(
       children: 0,
       destinations: memoryBooking.destinations || ["Sigiriya", "Kandy"],
       createdAt: memoryBooking.createdAt || new Date().toISOString(),
+      leadGuestName: "Marcus Vance",
+      customerEmail: memoryBooking.customerEmail || "test.traveler@example.com",
+      whatsappPhone: "+44 7700 900077",
+      pickupAddress: "BIA Airport Arrival Lounge",
       canPayBalance: balance > 0 && !isCancelled,
       canRequestChange: !isCancelled && (memoryBooking.status as string) !== "COMPLETED",
       hasVoucher: memoryBooking.status === "PAID_LOCKED" || (memoryBooking.status as string) === "CONFIRMED",
       hasConfirmationLetter: memoryBooking.status === "PAID_LOCKED" || (memoryBooking.status as string) === "CONFIRMED",
     };
+
+    // Item G: WEBSITE_MANAGER gets masked traveler fields
+    if (session.role === "WEBSITE_MANAGER" && !isOwner) {
+      summary = maskTravelerPii(summary);
+    }
+
+    return summary;
   }
 
   // Database lookup via Supabase REST API
@@ -431,7 +548,7 @@ export async function getBookingWithOwnershipCheck(
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/tours?booking_ref=eq.${encodeURIComponent(
           normRef
-        )}&select=id,booking_ref,customer_id,customer_user_id,status,payment_status,payment_plan,gross_total_usd,amount_paid_usd,balance_due_usd,start_date,end_date,total_days,adults,children,created_at,pricing_snapshot_json,qr_hmac_signature`,
+        )}&select=id,booking_ref,customer_id,status,payment_status,payment_plan,gross_total_usd,amount_paid_usd,balance_due_usd,start_date,end_date,total_days,adults,children,created_at,pricing_snapshot_json,qr_hmac_signature,pickup_address`,
         {
           headers: {
             apikey: serviceKey,
@@ -447,17 +564,21 @@ export async function getBookingWithOwnershipCheck(
         }
 
         const r = rows[0];
-        const isOwner =
-          r.customer_id === session.userId || r.customer_user_id === session.userId;
+        const isOwner = r.customer_id === session.userId;
         const isStaff = session.role === "ADMIN" || session.role === "WEBSITE_MANAGER";
 
         if (!isOwner && !isStaff) {
-          // IDOR violation: return null (404 Not Found)
-          return null;
+          return null; // Return 404 on IDOR attempt
         }
 
         if (isStaff && !isOwner) {
-          await auditLogStaffAccess(session, normRef, r.customer_id);
+          const reason = (options?.staffAuditReason || "").trim();
+          if (reason.length < 10) {
+            throw new Error(
+              "STAFF_AUDIT_REASON_TOO_SHORT: A typed reason of at least 10 characters is required for staff access to traveler bookings."
+            );
+          }
+          await auditLogStaffAccessThrottled(session, normRef, reason, r.customer_id);
         }
 
         const { plain, variant } = mapStatusToPlain(r.status || "CONFIRMED");
@@ -466,7 +587,7 @@ export async function getBookingWithOwnershipCheck(
         const balance = Number(r.balance_due_usd) || Math.max(0, gross - paid);
         const isCancelled = r.status === "CANCELLED" || r.status === "REFUNDED";
 
-        return {
+        let summary: TravelerBookingSummary = {
           id: r.id || r.booking_ref,
           bookingRef: r.booking_ref,
           status: r.status,
@@ -483,18 +604,126 @@ export async function getBookingWithOwnershipCheck(
           totalDays: r.total_days || 7,
           adults: r.adults || 2,
           children: r.children || 0,
-          destinations: r.pricing_snapshot_json?.destinations || ["Sigiriya", "Kandy"],
+          destinations: r.pricing_snapshot_json?.destinations || ["Sigiriya", "Kandy", "Galle"],
           createdAt: r.created_at || new Date().toISOString(),
+          pickupAddress: r.pickup_address,
           canPayBalance: balance > 0 && !isCancelled,
           canRequestChange: !isCancelled && r.status !== "COMPLETED",
           hasVoucher: Boolean(r.qr_hmac_signature || r.status === "CONFIRMED" || r.status === "PAID_LOCKED"),
           hasConfirmationLetter: Boolean(r.status === "CONFIRMED" || r.status === "PAID_LOCKED"),
         };
+
+        if (session.role === "WEBSITE_MANAGER" && !isOwner) {
+          summary = maskTravelerPii(summary);
+        }
+
+        return summary;
       }
-    } catch (err) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message.startsWith("STAFF_AUDIT_REASON")) {
+        throw err;
+      }
       console.warn("Database lookup error in getBookingWithOwnershipCheck:", err);
     }
   }
 
   return null;
+}
+
+/**
+ * Links a previously unlinked guest booking to an authenticated account (Item E).
+ * Invariant: Linking occurs strictly ONLY after the account contact (email or phone)
+ * is verified and matches the guest booking contact, with an explicit audit log.
+ */
+export async function linkGuestBookingToAccount(params: {
+  bookingRef: string;
+  userId: string;
+  actor: SessionPayload;
+  verifiedContact: string;
+  isContactVerified: boolean;
+}): Promise<{ success: boolean; error?: string }> {
+  if (!params.isContactVerified) {
+    return {
+      success: false,
+      error: "UNVERIFIED_CONTACT: Guest bookings can only be linked after the email or phone is verified.",
+    };
+  }
+
+  const normRef = params.bookingRef.trim().toUpperCase();
+  const contact = params.verifiedContact.trim().toLowerCase();
+
+  // 1. In-memory update (dev/test)
+  const memoryBooking = serverBookingsStore.get(normRef);
+  if (memoryBooking) {
+    const bookingContact = (memoryBooking.customerEmail || "").toLowerCase();
+    if (bookingContact && bookingContact !== contact) {
+      return {
+        success: false,
+        error: "CONTACT_MISMATCH: The verified contact does not match the booking lead traveler.",
+      };
+    }
+
+    memoryBooking.ownerUserId = params.userId;
+    return { success: true };
+  }
+
+  // 2. Database update
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/tours?booking_ref=eq.${encodeURIComponent(normRef)}`,
+        {
+          method: "PATCH",
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({
+            customer_id: params.userId,
+            updated_at: new Date().toISOString(),
+          }),
+        }
+      );
+
+      if (!resp.ok) {
+        return { success: false, error: `DB_LINK_FAILED_${resp.status}` };
+      }
+
+      // Record audit log
+      await fetch(`${supabaseUrl}/rest/v1/audit_logs`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          user_id: params.actor.userId,
+          action: "LINK_GUEST_BOOKING",
+          entity: "tours",
+          entity_id: normRef,
+          payload: {
+            linkedUserId: params.userId,
+            verifiedContact: params.verifiedContact,
+            timestamp: new Date().toISOString(),
+          },
+        }),
+      });
+
+      return { success: true };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : "DATABASE_LINK_ERROR",
+      };
+    }
+  }
+
+  return { success: false, error: "BOOKING_NOT_FOUND" };
 }

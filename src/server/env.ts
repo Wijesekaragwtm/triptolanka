@@ -23,6 +23,13 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
     description: "Execution mode: development, test, or production.",
   },
   {
+    name: "APP_ENV",
+    required: "REQUIRED_PROD",
+    lifecycle: "BUILD_AND_RUNTIME",
+    environments: "PROD_AND_PREVIEW",
+    description: "Application environment tier ('production', 'staging', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL.",
+  },
+  {
     name: "SITE_URL",
     required: "OPTIONAL",
     lifecycle: "RUNTIME_ONLY",
@@ -317,6 +324,7 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  APP_ENV: z.enum(["production", "staging", "development"]).default("development"),
   SITE_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   ENABLE_LOCAL_PERSISTENCE_FALLBACK: z
@@ -381,6 +389,7 @@ const serverEnvSchema = z.object({
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 const REQUIRED_PRODUCTION_SECRETS: Array<keyof ServerEnv> = [
+  "APP_ENV",
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
   "SUPABASE_SERVICE_ROLE_KEY",
@@ -452,6 +461,13 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
       );
     }
 
+    // 1c. APP_ENV must be explicitly configured in production runtime (Item H)
+    if (!rawEnv.APP_ENV || !["production", "staging", "development"].includes(rawEnv.APP_ENV)) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (SYS-06): APP_ENV ('production' | 'staging' | 'development') is strictly required in production."
+      );
+    }
+
     // 2. Production PAYHERE_MODE must be set explicitly with NO default allowed
     if (!env.PAYHERE_MODE || (env.PAYHERE_MODE !== "sandbox" && env.PAYHERE_MODE !== "live")) {
       throw new Error(
@@ -490,3 +506,30 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
 }
 
 export const env = validateEnv();
+
+/**
+ * Validates whether search engine crawlers are permitted to index the site (Item H).
+ * Indexing is strictly permitted ONLY when APP_ENV === "production" AND the request host
+ * exactly matches the canonical host of SITE_URL.
+ * All staging sites, previews, local environments, or mismatched hosts fail closed to noindex.
+ */
+export function isSearchEngineIndexingAllowed(requestHost?: string | null): boolean {
+  const appEnv = process.env.APP_ENV;
+  if (appEnv !== "production") {
+    return false;
+  }
+  const siteUrl = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) {
+    return false;
+  }
+  try {
+    const canonicalHost = new URL(siteUrl).host.toLowerCase().split(":")[0];
+    if (!requestHost) {
+      return false;
+    }
+    const cleanReqHost = requestHost.toLowerCase().split(":")[0];
+    return cleanReqHost === canonicalHost;
+  } catch {
+    return false;
+  }
+}

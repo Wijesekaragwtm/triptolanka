@@ -17,14 +17,17 @@ import { metadata as galleryMetadata } from "@/app/gallery/layout";
 import { metadata as policiesMetadata } from "@/app/policies/layout";
 
 describe("SEO, Metadata & Hardening (Phase 10 & 11, Item 2)", () => {
+  const originalAppEnv = process.env.APP_ENV;
   const originalSiteUrl = process.env.SITE_URL;
   const originalNextPublicUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
   beforeEach(() => {
+    process.env.APP_ENV = "production";
     process.env.SITE_URL = "https://staging.pearlians.com";
   });
 
   afterEach(() => {
+    process.env.APP_ENV = originalAppEnv;
     process.env.SITE_URL = originalSiteUrl;
     process.env.NEXT_PUBLIC_SITE_URL = originalNextPublicUrl;
   });
@@ -77,6 +80,14 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11, Item 2)", () => {
   });
 
   describe("Robots.txt Rules (robots.ts)", () => {
+    it("disallows all crawl on staging or non-production deployments (Item H)", () => {
+      process.env.APP_ENV = "staging";
+      const result = robots();
+      const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
+      expect(rules.disallow).toBe("/");
+      expect(result.sitemap).toBeUndefined();
+    });
+
     it("disallows all sensitive private portals, auth, vouchers, checkout, and apis", () => {
       const result = robots();
       expect(result.sitemap).toBe("https://staging.pearlians.com/sitemap.xml");

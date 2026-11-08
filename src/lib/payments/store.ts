@@ -2,7 +2,7 @@ import type { PricingResult } from "@/lib/pricing";
 
 export interface ServerBookingRecord {
   bookingRef: string;
-  status: "DRAFT" | "SOFT_HOLD" | "PAID_DEPOSIT" | "PAID_LOCKED" | "CANCELLED" | "IN_PROGRESS" | "COMPLETED" | "CONFIRMED";
+  status: "DRAFT" | "SOFT_HOLD" | "PAID_DEPOSIT" | "PAID_LOCKED" | "CANCELLED" | "REFUNDED" | "IN_PROGRESS" | "COMPLETED" | "CONFIRMED";
   pricing: PricingResult;
   paymentPlan: "DEPOSIT_30" | "FULL_100" | "SPLIT_SHARE" | "BALANCE";
   paymentMethod?: "CARD" | "WIRE" | "SPLIT";

@@ -45,6 +45,7 @@ This table is the **single source of truth** synchronized with `ENV_VARIABLE_CAT
 | Variable Name | Requirement | Lifecycle | Environments | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `NODE_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Execution mode: development, test, or production. |
+| `APP_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Application environment tier ('production', 'staging', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL. |
 | `SITE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Server-side canonical origin URL (defaults to NEXT_PUBLIC_SITE_URL or http://localhost:3000). |
 | `NEXT_PUBLIC_SITE_URL` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Public canonical site URL embedded in metadata and PayHere return/notify URLs. |
 | `ENABLE_LOCAL_PERSISTENCE_FALLBACK` | `OPTIONAL` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Enables local persistence fallback in dev/test; strictly forbidden (fatal error) in production. |

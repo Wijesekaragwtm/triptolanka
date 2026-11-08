@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { validateEnv, ENV_VARIABLE_CATALOG } from "./env";
+import { validateEnv, ENV_VARIABLE_CATALOG, isSearchEngineIndexingAllowed } from "./env";
 import { validateStagingTarget, MIGRATION_LEDGER } from "../../scripts/verify-staging-postgres.mjs";
 
 describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
@@ -10,6 +10,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
 
   const validProductionEnv: NodeJS.ProcessEnv = {
     NODE_ENV: "production",
+    APP_ENV: "production",
     NEXT_PUBLIC_SITE_URL: "https://pearlians.com",
     ENABLE_LOCAL_PERSISTENCE_FALLBACK: "false",
     NEXT_PUBLIC_SUPABASE_URL: "https://exampleproject.supabase.co",
@@ -105,9 +106,36 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
 
     const env = validateEnv();
     expect(env.NODE_ENV).toBe("production");
+    expect(env.APP_ENV).toBe("production");
     expect(env.ENABLE_LOCAL_PERSISTENCE_FALLBACK).toBe(false);
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://exampleproject.supabase.co");
     expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@pearlians.com");
+  });
+
+  it("Item H: enforces explicit APP_ENV in production and search engine indexing boundaries", () => {
+    // 1. Production boot guard fails if APP_ENV is missing or invalid
+    const noAppEnv: NodeJS.ProcessEnv = { ...validProductionEnv };
+    delete noAppEnv.APP_ENV;
+    expect(() => validateEnv(noAppEnv)).toThrowError(/APP_ENV/);
+
+    const invalidAppEnv: NodeJS.ProcessEnv = { ...validProductionEnv, APP_ENV: "invalid-tier" };
+    expect(() => validateEnv(invalidAppEnv)).toThrowError();
+
+    // 2. Search engine indexing allowed ONLY when APP_ENV=production AND request host matches canonical SITE_URL
+    process.env.APP_ENV = "production";
+    process.env.SITE_URL = "https://pearlians.com";
+    expect(isSearchEngineIndexingAllowed("pearlians.com")).toBe(true);
+    expect(isSearchEngineIndexingAllowed("pearlians.com:443")).toBe(true);
+
+    // Staging deployment with --prod on Netlify still has APP_ENV=staging -> MUST NOT index
+    process.env.APP_ENV = "staging";
+    expect(isSearchEngineIndexingAllowed("pearlians-staging.netlify.app")).toBe(false);
+    expect(isSearchEngineIndexingAllowed("pearlians.com")).toBe(false);
+
+    // Mismatched host in production -> MUST NOT index
+    process.env.APP_ENV = "production";
+    expect(isSearchEngineIndexingAllowed("preview.pearlians.com")).toBe(false);
+    expect(isSearchEngineIndexingAllowed(null)).toBe(false);
   });
 
   it("Hotfix-5 Item 1: enforces exact agreement across ENV_VARIABLE_CATALOG (env.ts), .env.example, and docs/DEPLOY_RUNBOOK.md", () => {

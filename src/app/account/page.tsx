@@ -1,5 +1,10 @@
+import { redirect } from "next/navigation";
 import { assertPageAccess } from "@/lib/auth/server-session";
-import { getTravelerBookings } from "@/lib/bookings/server-booking-service";
+import {
+  getTravelerBookings,
+  DatabaseUnavailableError,
+  type BookingFilterTab,
+} from "@/lib/bookings/server-booking-service";
 import { AccountPortalView } from "./AccountPortalView";
 
 export default async function AccountPage({
@@ -17,18 +22,26 @@ export default async function AccountPage({
   });
 
   const resolvedParams = searchParams ? await searchParams : {};
-  const filter = (resolvedParams.tab as "all" | "upcoming" | "completed" | "cancelled") || "all";
+  const filter = (resolvedParams.tab as BookingFilterTab) || "all";
   const search = resolvedParams.search || "";
   const sort = (resolvedParams.sort as "date_asc" | "date_desc" | "created_desc") || "date_desc";
   const page = parseInt(resolvedParams.page || "1", 10) || 1;
 
-  const result = await getTravelerBookings(session, {
-    filter,
-    search,
-    sort,
-    page,
-    limit: 10,
-  });
+  let result;
+  try {
+    result = await getTravelerBookings(session, {
+      filter,
+      search,
+      sort,
+      page,
+      limit: 10,
+    });
+  } catch (err: unknown) {
+    if (err instanceof DatabaseUnavailableError) {
+      redirect("/unavailable");
+    }
+    throw err;
+  }
 
   return (
     <AccountPortalView

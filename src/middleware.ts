@@ -18,6 +18,10 @@ export type { UserRole, SessionPayload };
  * Per Item 8, all non-production contexts MUST send X-Robots-Tag: noindex, nofollow, noarchive.
  */
 export function isNonProductionOrPreviewHost(host?: string | null): boolean {
+  // If APP_ENV is explicitly configured and not 'production', it is strictly non-production (Item H)
+  if (process.env.APP_ENV && process.env.APP_ENV !== "production") {
+    return true;
+  }
   if (process.env.NODE_ENV !== "production") {
     return true;
   }
@@ -25,7 +29,7 @@ export function isNonProductionOrPreviewHost(host?: string | null): boolean {
   if (netlifyContext && netlifyContext !== "production") {
     return true;
   }
-  const prodSiteUrl = process.env.SITE_URL;
+  const prodSiteUrl = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
   if (!prodSiteUrl) {
     return true;
   }
@@ -36,6 +40,8 @@ export function isNonProductionOrPreviewHost(host?: string | null): boolean {
       if (requestHost !== prodHost) {
         return true;
       }
+    } else {
+      return true;
     }
   } catch {
     return true;
@@ -57,6 +63,13 @@ function render503UnavailableHtml(pathname: string): string {
     h1 { font-size: 24px; margin-bottom: 12px; color: #0d4d4d; }
     p { font-size: 14px; line-height: 1.6; color: #718096; margin-bottom: 24px; }
     .btn { display: inline-block; padding: 12px 24px; background: #0d4d4d; color: #ffffff; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0b0b0f; color: #f4f4f5; }
+      .card { background: #141418; border-color: #2a2a31; color: #f4f4f5; }
+      h1 { color: #f4f4f5; }
+      p { color: #a1a1aa; }
+      .btn { background: #6366f1; color: #ffffff; }
+    }
   </style>
 </head>
 <body>
@@ -88,6 +101,7 @@ export function isPublicRoute(path: string): boolean {
     path.startsWith("/policies") ||
     path.startsWith("/verify") ||
     path.startsWith("/auth") ||
+    path.startsWith("/unavailable") ||
     path.startsWith("/plan") ||
     path.startsWith("/builder") ||
     path.startsWith("/split") ||
@@ -212,6 +226,21 @@ export function isAdminOrMoneyRoute(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+
+  // Item J: Direct /unavailable route strictly returns an actual HTTP 503 status code with Retry-After: 30
+  if (pathname === "/unavailable") {
+    return applySecurityHeaders(
+      new NextResponse(render503UnavailableHtml(pathname), {
+        status: 503,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Retry-After": "30",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }),
+      requestHost
+    );
+  }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
