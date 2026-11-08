@@ -3,7 +3,11 @@ import {
   getTravelerBookings,
   getBookingWithOwnershipCheck,
   setWebsiteManagerPiiPolicyForTesting,
+  getWebsiteManagerPiiPolicy,
+  updateWebsiteManagerPiiPolicy,
+  prepareBalancePaymentSession,
 } from "@/lib/bookings/server-booking-service";
+import { isValidPayHereHost, getPayHereCheckoutUrl } from "@/lib/payments/payhere";
 import { serverBookingsStore, ServerBookingRecord } from "@/lib/payments/store";
 import { SessionPayload, signSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { GET as manifestGet, POST as manifestPost } from "@/app/api/account/manifest/route";
@@ -65,6 +69,18 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     email: "admin@example.com",
     name: "Admin Officer",
     role: "ADMIN",
+    status: "ACTIVE",
+    sessionVersion: 1,
+    issuedAt: now,
+    lastActive: now,
+    exp: now + 86400,
+  };
+
+  const staffManager: SessionPayload = {
+    userId: "staff-mgr-001",
+    email: "manager@example.com",
+    name: "Operations Manager",
+    role: "WEBSITE_MANAGER",
     status: "ACTIVE",
     sessionVersion: 1,
     issuedAt: now,
@@ -468,13 +484,13 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     expect(checkCustomerInsert("user-123", "user-123")).toBe(true);
   });
 
-  it("Fix 5: Migration Ledger Consistency - all migrations 001..012 exist on disk and match ledger checksums", () => {
+  it("Fix 5: Migration Ledger Consistency - all migrations 001..013 exist on disk and match ledger checksums", () => {
     const fs = require("fs");
     const path = require("path");
     const crypto = require("crypto");
     const { MIGRATION_LEDGER } = require("../../scripts/verify-staging-postgres.mjs");
 
-    expect(MIGRATION_LEDGER.length).toBe(12);
+    expect(MIGRATION_LEDGER.length).toBe(13);
 
     for (const entry of MIGRATION_LEDGER) {
       const fullPath = path.resolve(entry.file);
@@ -484,5 +500,227 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       const actualHash = crypto.createHash("sha256").update(content, "utf8").digest("hex");
       expect(actualHash).toBe(entry.sha256);
     }
+  });
+
+  describe("User Review Item 3: Website Manager PII Policy in app_settings", () => {
+    beforeEach(() => {
+      setWebsiteManagerPiiPolicyForTesting(undefined);
+    });
+
+    it("defaults dynamically to OPERATIONAL_COORDINATION per SPEC §3.1", async () => {
+      const policy = await getWebsiteManagerPiiPolicy();
+      expect(policy).toBe("OPERATIONAL_COORDINATION");
+    });
+
+    it("allows ADMIN to update policy with user-typed justification and updates setting", async () => {
+      const result = await updateWebsiteManagerPiiPolicy(
+        staffAdmin,
+        "STRICT_ANONYMIZED",
+        "Strict anonymization activated per compliance audit requirement"
+      );
+      expect(result.success).toBe(true);
+      expect(result.policy).toBe("STRICT_ANONYMIZED");
+
+      const activePolicy = await getWebsiteManagerPiiPolicy();
+      expect(activePolicy).toBe("STRICT_ANONYMIZED");
+    });
+
+    it("strictly blocks non-ADMIN (WEBSITE_MANAGER, CUSTOMER) from modifying app_settings", async () => {
+      await expect(
+        updateWebsiteManagerPiiPolicy(
+          staffManager,
+          "STRICT_ANONYMIZED",
+          "Attempted manager update"
+        )
+      ).rejects.toThrow(/FORBIDDEN: Only ADMIN role can modify app_settings/);
+
+      await expect(
+        updateWebsiteManagerPiiPolicy(
+          customerA,
+          "STRICT_ANONYMIZED",
+          "Attempted customer update"
+        )
+      ).rejects.toThrow(/FORBIDDEN: Only ADMIN role can modify app_settings/);
+    });
+
+    it("rejects invalid policy enum or short justification reason (<10 chars)", async () => {
+      await expect(
+        updateWebsiteManagerPiiPolicy(
+          staffAdmin,
+          "INVALID_POLICY" as any,
+          "Valid justification reason"
+        )
+      ).rejects.toThrow(/INVALID_POLICY/);
+
+      await expect(
+        updateWebsiteManagerPiiPolicy(staffAdmin, "STRICT_ANONYMIZED", "too short")
+      ).rejects.toThrow(/JUSTIFICATION_TOO_SHORT/);
+    });
+
+    it("applies OPERATIONAL_COORDINATION vs STRICT_ANONYMIZED dynamically to booking detail", async () => {
+      const testRef = "PL-2026-PII-DYNAMIC";
+      serverBookingsStore.set(testRef, {
+        bookingRef: testRef,
+        status: "CONFIRMED",
+        currency: "USD",
+        startDate: "2027-01-10",
+        destinations: ["Sigiriya", "Kandy"],
+        ownerUserId: customerA.userId,
+        customerEmail: "customer.alpha@example.com",
+        paymentPlan: "DEPOSIT_30",
+        pricing: createStubPricing(2000, 600, 1400),
+        paidAmountCents: 60000,
+        createdAt: new Date().toISOString(),
+      });
+
+      // 1. Under OPERATIONAL_COORDINATION (Default)
+      await updateWebsiteManagerPiiPolicy(
+        staffAdmin,
+        "OPERATIONAL_COORDINATION",
+        "Resetting to operational coordination default"
+      );
+      const viewOp = await getBookingWithOwnershipCheck(testRef, staffManager, {
+        staffAuditReason: "Airport dispatch coordination inspection",
+      });
+      expect(viewOp?.leadGuestName).toBe("Traveler A");
+      expect(viewOp?.whatsappPhone).toBe("+44 7700 900077");
+      expect(viewOp?.customerEmail).toBeUndefined(); // Email always stripped
+
+      // 2. Under STRICT_ANONYMIZED
+      await updateWebsiteManagerPiiPolicy(
+        staffAdmin,
+        "STRICT_ANONYMIZED",
+        "Switching to strict anonymized mode"
+      );
+      const viewStrict = await getBookingWithOwnershipCheck(testRef, staffManager, {
+        staffAuditReason: "Strict compliance audit inspection",
+      });
+      expect(viewStrict?.leadGuestName).toBe("Traveler (Contact Masked)");
+      expect(viewStrict?.whatsappPhone).toBeUndefined(); // Phone stripped
+      expect(viewStrict?.customerEmail).toBeUndefined(); // Email stripped
+    });
+  });
+
+  describe("User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing", () => {
+    it("validates exact sandbox host (https://sandbox.payhere.lk) in sandbox mode", () => {
+      expect(
+        isValidPayHereHost("https://sandbox.payhere.lk/pay/checkout", "sandbox")
+      ).toBe(true);
+      expect(getPayHereCheckoutUrl("sandbox")).toBe(
+        "https://sandbox.payhere.lk/pay/checkout"
+      );
+    });
+
+    it("validates exact live host (https://www.payhere.lk) in live mode", () => {
+      expect(
+        isValidPayHereHost("https://www.payhere.lk/pay/checkout", "live")
+      ).toBe(true);
+      expect(getPayHereCheckoutUrl("live")).toBe(
+        "https://www.payhere.lk/pay/checkout"
+      );
+    });
+
+    it("strictly rejects lookalike and phishing host attempts", () => {
+      // Phishing and lookalike domains
+      expect(isValidPayHereHost("https://evil-payhere.lk/pay/checkout")).toBe(false);
+      expect(isValidPayHereHost("https://sandbox.payhere.lk.attacker.com/pay")).toBe(false);
+      expect(isValidPayHereHost("https://payhere.lk.phish.com")).toBe(false);
+      expect(isValidPayHereHost("https://notpayhere.lk")).toBe(false);
+
+      // Insecure HTTP protocol
+      expect(isValidPayHereHost("http://sandbox.payhere.lk/pay/checkout")).toBe(false);
+      expect(isValidPayHereHost("http://www.payhere.lk/pay/checkout")).toBe(false);
+
+      // Bare domain or wrong subdomain when strict mode specified
+      expect(isValidPayHereHost("https://sandbox.payhere.lk/pay/checkout", "live")).toBe(false);
+      expect(isValidPayHereHost("https://www.payhere.lk/pay/checkout", "sandbox")).toBe(false);
+      expect(isValidPayHereHost("https://payhere.lk/pay/checkout", "live")).toBe(false);
+
+      // Malformed URLs
+      expect(isValidPayHereHost("not-a-valid-url")).toBe(false);
+      expect(isValidPayHereHost("javascript:alert(1)")).toBe(false);
+    });
+  });
+
+  describe("User Review Item 5: Balance Payment Determination & Underpayment Defense", () => {
+    const balanceOrderRef = "PL-2026-BAL-TEST";
+
+    beforeEach(() => {
+      // Tour total: $2,500.00 USD. 30% deposit paid: $750.00 USD. Remaining balance: $1,750.00 USD.
+      serverBookingsStore.set(balanceOrderRef, {
+        bookingRef: balanceOrderRef,
+        status: "PAID_LOCKED",
+        currency: "USD",
+        startDate: "2027-04-01",
+        destinations: ["Galle", "Yala"],
+        ownerUserId: customerA.userId,
+        customerEmail: customerA.email,
+        paymentPlan: "DEPOSIT_30",
+        pricing: createStubPricing(2500, 750, 1750),
+        paidAmountCents: 75000,
+        createdAt: new Date().toISOString(),
+      });
+    });
+
+    it("server dynamically computes true remaining balance ($1,750.00 USD) and prepares PayHere checkout hash", async () => {
+      const result = await prepareBalancePaymentSession(customerA, balanceOrderRef);
+
+      expect(result.bookingRef).toBe(balanceOrderRef);
+      expect(result.grossTotalUsd).toBe(2500);
+      expect(result.amountPaidUsd).toBe(750);
+      expect(result.remainingBalanceUsd).toBe(1750);
+      expect(result.payhereCheckout.orderId).toBe(`${balanceOrderRef}-BAL`);
+      expect(result.payhereCheckout.amount).toBe(1750);
+      expect(result.payhereCheckout.currency).toBe("USD");
+      expect(result.payhereCheckout.hash).toBeDefined();
+      expect(result.payhereCheckout.hash.length).toBe(32);
+    });
+
+    it("strictly rejects client attempts to underpay remaining balance", async () => {
+      // Client tries to pay only $500 instead of $1,750
+      await expect(
+        prepareBalancePaymentSession(customerA, balanceOrderRef, 500)
+      ).rejects.toThrow(
+        /UNDERPAYMENT_REJECTED: Client cannot choose an amount \(\$500\.00 USD\) lower than the server-computed remaining balance of \$1750\.00 USD\./
+      );
+
+      // Client tries to pay $1,749.99 (1 cent short)
+      await expect(
+        prepareBalancePaymentSession(customerA, balanceOrderRef, 1749.99)
+      ).rejects.toThrow(/UNDERPAYMENT_REJECTED/);
+    });
+
+    it("accepts exact remaining balance ($1,750.00 USD)", async () => {
+      const result = await prepareBalancePaymentSession(customerA, balanceOrderRef, 1750);
+      expect(result.remainingBalanceUsd).toBe(1750);
+      expect(result.payhereCheckout.amount).toBe(1750);
+    });
+
+    it("rejects balance payment if booking is already fully paid (balance = $0)", async () => {
+      const fullRef = "PL-2026-FULLY-PAID";
+      serverBookingsStore.set(fullRef, {
+        bookingRef: fullRef,
+        status: "PAID_LOCKED",
+        currency: "USD",
+        startDate: "2027-05-01",
+        destinations: ["Bentota"],
+        ownerUserId: customerA.userId,
+        customerEmail: customerA.email,
+        paymentPlan: "FULL_100",
+        pricing: createStubPricing(1000, 1000, 0),
+        paidAmountCents: 100000,
+        createdAt: new Date().toISOString(),
+      });
+
+      await expect(
+        prepareBalancePaymentSession(customerA, fullRef)
+      ).rejects.toThrow(/has no outstanding balance \(already paid in full\)/);
+    });
+
+    it("strictly protects balance checkout against IDOR (Customer B cannot pay Customer A's booking)", async () => {
+      await expect(
+        prepareBalancePaymentSession(customerB, balanceOrderRef)
+      ).rejects.toThrow(/Booking not found or access denied/);
+    });
   });
 });

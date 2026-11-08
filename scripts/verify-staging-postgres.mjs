@@ -93,6 +93,11 @@ export const MIGRATION_LEDGER = [
     sha256: "26a47793db5d220bf21f95ecf78975854420be75d238b02ff3b581f198b5de76",
     summary: "Migration 012: Strict Customer Insert RLS Hardening (User Review Fix 5)",
   },
+  {
+    file: "supabase/migrations/013_website_manager_pii_policy.sql",
+    sha256: "7f17ecf9f5fdfa0eda4e37145b0279c6f107e24af1fc4a91ce40319688d6d8b5",
+    summary: "Migration 013: Website Manager PII Policy Configuration in app_settings (Section 3.1 & Blueprint §4.11)",
+  },
 ];
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);

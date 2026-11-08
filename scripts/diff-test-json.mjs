@@ -14,7 +14,10 @@ const baselineData = JSON.parse(fs.readFileSync(baselineJsonPath, "utf8"));
 const headData = JSON.parse(fs.readFileSync(headJsonPath, "utf8"));
 
 function normalizeFilePath(p) {
-  return p.replace(/\\/g, "/").replace(/^.*?\/(?:perlians|temp-staging-tag)\//, "");
+  return p
+    .replace(/\\/g, "/")
+    .replace(/^<REPO_ROOT>\//, "")
+    .replace(/^.*?\/(?:perlians|temp-staging-tag)\//, "");
 }
 
 function extractTests(data) {

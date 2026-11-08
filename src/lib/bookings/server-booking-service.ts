@@ -20,6 +20,7 @@
 
 import { SessionPayload } from "@/lib/auth/session";
 import { serverBookingsStore } from "@/lib/payments/store";
+import { generatePayHereCheckoutHash } from "@/lib/payments/payhere";
 
 export class DatabaseUnavailableError extends Error {
   constructor(message: string = "Production database is unavailable. Failing closed.") {
@@ -232,16 +233,139 @@ export const WEBSITE_MANAGER_PII_CONFIGS: Record<WebsiteManagerPiiPolicy, Websit
   },
 };
 
-// Active system configuration constant (Safe default: OPERATIONAL_COORDINATION)
-export let ACTIVE_WEBSITE_MANAGER_PII_POLICY: WebsiteManagerPiiPolicy = "OPERATIONAL_COORDINATION";
+// Dynamic configuration in public.app_settings (User Review Item 3)
+const inMemoryAppSettings = new Map<string, any>([
+  ["website_manager_pii_policy", "OPERATIONAL_COORDINATION"],
+]);
 
-export function setWebsiteManagerPiiPolicyForTesting(policy: WebsiteManagerPiiPolicy): void {
-  ACTIVE_WEBSITE_MANAGER_PII_POLICY = policy;
+let testWebsiteManagerPiiPolicyOverride: WebsiteManagerPiiPolicy | undefined = undefined;
+
+export function setWebsiteManagerPiiPolicyForTesting(
+  policy: WebsiteManagerPiiPolicy | undefined
+): void {
+  testWebsiteManagerPiiPolicyOverride = policy;
+}
+
+/**
+ * Reads website_manager_pii_policy dynamically from public.app_settings per request (Item 3).
+ * Defaults safely to 'OPERATIONAL_COORDINATION' per SPEC §3.1.
+ */
+export async function getWebsiteManagerPiiPolicy(): Promise<WebsiteManagerPiiPolicy> {
+  if (testWebsiteManagerPiiPolicyOverride !== undefined) {
+    return testWebsiteManagerPiiPolicyOverride;
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    try {
+      const resp = await fetch(
+        `${supabaseUrl}/rest/v1/app_settings?select=value&key=eq.website_manager_pii_policy`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+          cache: "no-store",
+        }
+      );
+      if (resp.ok) {
+        const rows = (await resp.json()) as Array<{ value: any }>;
+        if (rows.length > 0 && rows[0]?.value) {
+          const raw = rows[0].value;
+          const val = typeof raw === "string" ? raw.replace(/^"|"$/g, "") : raw;
+          if (val === "STRICT_ANONYMIZED" || val === "OPERATIONAL_COORDINATION") {
+            return val;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("Failed to fetch website_manager_pii_policy from app_settings:", err);
+    }
+  }
+
+  return inMemoryAppSettings.get("website_manager_pii_policy") || "OPERATIONAL_COORDINATION";
+}
+
+/**
+ * Updates website_manager_pii_policy in public.app_settings (Item 3).
+ * Invariants:
+ * 1. Strictly ADMIN-only; throws FORBIDDEN otherwise.
+ * 2. Strict enum validation: 'OPERATIONAL_COORDINATION' or 'STRICT_ANONYMIZED'.
+ * 3. Requires user-typed justification reason (>= 10 chars).
+ * 4. Writes immutable entry to public.audit_logs.
+ */
+export async function updateWebsiteManagerPiiPolicy(
+  adminSession: SessionPayload,
+  newPolicy: WebsiteManagerPiiPolicy,
+  justificationReason: string
+): Promise<{ success: boolean; policy: WebsiteManagerPiiPolicy }> {
+  if (adminSession.role !== "ADMIN") {
+    throw new Error("FORBIDDEN: Only ADMIN role can modify app_settings.");
+  }
+  if (newPolicy !== "OPERATIONAL_COORDINATION" && newPolicy !== "STRICT_ANONYMIZED") {
+    throw new Error(
+      `INVALID_POLICY: Policy must be OPERATIONAL_COORDINATION or STRICT_ANONYMIZED. Received: ${newPolicy}`
+    );
+  }
+  const reason = (justificationReason || "").trim();
+  if (reason.length < 10) {
+    throw new Error("JUSTIFICATION_TOO_SHORT: Setting update requires a reason of at least 10 characters.");
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    const patchResp = await fetch(
+      `${supabaseUrl}/rest/v1/app_settings?key=eq.website_manager_pii_policy`,
+      {
+        method: "PATCH",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({
+          value: JSON.stringify(newPolicy),
+          updated_at: new Date().toISOString(),
+        }),
+      }
+    );
+
+    if (!patchResp.ok) {
+      throw new Error(`Failed to update app_settings in database (HTTP ${patchResp.status})`);
+    }
+
+    await fetch(`${supabaseUrl}/rest/v1/audit_logs`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        actor_user_id: adminSession.userId,
+        actor_role: adminSession.role,
+        action: "UPDATE_APP_SETTING",
+        entity_type: "app_settings",
+        entity_id: "website_manager_pii_policy",
+        new_state_json: { policy: newPolicy },
+        justification_reason: reason,
+        created_at: new Date().toISOString(),
+      }),
+    });
+  }
+
+  inMemoryAppSettings.set("website_manager_pii_policy", newPolicy);
+  return { success: true, policy: newPolicy };
 }
 
 export function maskTravelerPii(
   booking: TravelerBookingSummary,
-  policy: WebsiteManagerPiiPolicy = ACTIVE_WEBSITE_MANAGER_PII_POLICY
+  policy: WebsiteManagerPiiPolicy = "OPERATIONAL_COORDINATION"
 ): TravelerBookingSummary {
   const config = WEBSITE_MANAGER_PII_CONFIGS[policy];
 
@@ -585,7 +709,8 @@ export async function getBookingWithOwnershipCheck(
 
     // Item G: WEBSITE_MANAGER gets masked traveler fields
     if (session.role === "WEBSITE_MANAGER" && !isOwner) {
-      summary = maskTravelerPii(summary);
+      const policy = await getWebsiteManagerPiiPolicy();
+      summary = maskTravelerPii(summary, policy);
     }
 
     return summary;
@@ -666,7 +791,8 @@ export async function getBookingWithOwnershipCheck(
         };
 
         if (session.role === "WEBSITE_MANAGER" && !isOwner) {
-          summary = maskTravelerPii(summary);
+          const policy = await getWebsiteManagerPiiPolicy();
+          summary = maskTravelerPii(summary, policy);
         }
 
         return summary;
@@ -680,6 +806,90 @@ export async function getBookingWithOwnershipCheck(
   }
 
   return null;
+}
+
+export interface BalancePaymentPreparation {
+  bookingRef: string;
+  grossTotalUsd: number;
+  amountPaidUsd: number;
+  remainingBalanceUsd: number;
+  payhereCheckout: {
+    merchantId: string;
+    orderId: string;
+    amount: number;
+    currency: "USD";
+    hash: string;
+    mode: "sandbox" | "live";
+  };
+}
+
+/**
+ * Calculates remaining balance payment and prepares a PayHere checkout session (User Review Item 5).
+ * SPEC Section 6.2 & Blueprint Section 2 (Pricing & Balance Settlement):
+ * - Server recomputes remaining balance: Gross Total - Amount Paid
+ * - Client cannot specify a lower amount; underpayment requests are strictly rejected.
+ */
+export async function prepareBalancePaymentSession(
+  session: SessionPayload,
+  bookingRef: string,
+  clientProposedAmountUsd?: number
+): Promise<BalancePaymentPreparation> {
+  const booking = await getBookingWithOwnershipCheck(bookingRef, session);
+  if (!booking) {
+    throw new Error(`Booking not found or access denied: ${bookingRef}`);
+  }
+
+  // Calculate remaining balance strictly on the server in integer cents USD
+  const grossCents = Math.round(booking.grossTotalUsd * 100);
+  const paidCents = Math.round(booking.amountPaidUsd * 100);
+  const remainingCents = Math.max(0, grossCents - paidCents);
+  const remainingBalanceUsd = remainingCents / 100;
+
+  if (remainingCents <= 0) {
+    throw new Error(`Booking ${bookingRef} has no outstanding balance (already paid in full).`);
+  }
+
+  // Underpayment protection (Item 5): client cannot choose a lower amount
+  if (clientProposedAmountUsd !== undefined) {
+    const clientCents = Math.round(clientProposedAmountUsd * 100);
+    if (clientCents < remainingCents) {
+      throw new Error(
+        `UNDERPAYMENT_REJECTED: Client cannot choose an amount ($${clientProposedAmountUsd.toFixed(
+          2
+        )} USD) lower than the server-computed remaining balance of $${remainingBalanceUsd.toFixed(
+          2
+        )} USD.`
+      );
+    }
+  }
+
+  const merchantId = process.env.PAYHERE_MERCHANT_ID || "1211149";
+  const merchantSecret =
+    process.env.PAYHERE_MERCHANT_SECRET ||
+    (process.env.NODE_ENV !== "production" ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret" : "");
+
+  const hash = generatePayHereCheckoutHash({
+    merchantId,
+    orderId: `${booking.bookingRef}-BAL`,
+    amount: remainingBalanceUsd,
+    currency: "USD",
+    merchantSecret,
+  });
+
+  return {
+    bookingRef: booking.bookingRef,
+    grossTotalUsd: booking.grossTotalUsd,
+    amountPaidUsd: booking.amountPaidUsd,
+    remainingBalanceUsd,
+    payhereCheckout: {
+      merchantId,
+      orderId: `${booking.bookingRef}-BAL`,
+      amount: remainingBalanceUsd,
+      currency: "USD",
+      hash,
+      mode: (process.env.PAYHERE_MODE as "sandbox" | "live") || "sandbox",
+    },
+  };
 }
 
 /**

@@ -63,6 +63,79 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
   - "Export Chauffeur Dispatch Sheet" button: Generates clean, printer-friendly A4 dispatch sheet containing pickup time, paging board name, flight number, daily stops, hotel names, and 24/7 hotline. Traveler personal email and billing amounts are strictly excluded.
   - "Export Hotel Rooming List" button: Generates rooming list with guest names, check-in/out, meal plans, and driver quarters requirement.
 
+### 2.3 Manual Bank Payment Verification & Dual-Admin Approval (Item 8a)
+- **Role Authority**: Strictly `ADMIN` only; `WEBSITE_MANAGER` and partner roles are completely blocked from seeing or invoking manual wire entry.
+- **Verification Fields Recorded**:
+  - Pearlians Receiving Bank Account (`BOC_CORP_USD` or `COMMERCIAL_BANK_LKR`).
+  - Outgoing Bank Wire Reference / MT103 identifier.
+  - Received Amount in USD (or converted LKR at locked FX rate).
+  - Value Date funds credited to account.
+  - Mandatory wire slip / bank statement excerpt proof URL or storage ref.
+  - Submitting Admin User ID, Role, and timestamp.
+- **Dual-Admin Threshold Rule (`app_settings`)**:
+  - Setting key: `app_settings.dual_admin_wire_approval_threshold_usd` (default: `$5,000.00` USD, editable by ADMIN only).
+  - **Single Admin Threshold ($< \$5,000$)**:
+    - Submitting `ADMIN` records payment $\to$ status transitions immediately to `CAPTURED`.
+    - Updates `tours.amount_paid_usd`, recomputes remaining balance, and transitions booking status to `PAID_LOCKED` if deposit threshold ($\ge 30\%$) is reached.
+    - Appends entry to `public.audit_logs`: `action = 'MANUAL_WIRE_RECORDED'`, records who, when, bank ref, amount, proof URL.
+  - **High-Value Threshold ($\ge \$5,000$)**:
+    - Wire enters `PENDING_SECOND_APPROVAL` state. Booking remains in current state.
+    - A second, distinct `ADMIN` (`approver_user_id != submitter_user_id`) must inspect the bank statement proof in `/admin/bookings/[id]` and approve.
+    - Only upon second approval does status become `CAPTURED` and funds apply to `tours.amount_paid_usd`.
+    - Audit log records both initiator and second approver.
+
+### 2.4 Pearlians-Initiated Cancellation & 100% Full Refund Path (Item 8b)
+- **Distinct from Customer-Initiated Cancellation**:
+  - Customer cancellations follow the dynamic tiered refund matrix in `public.cancellation_policy` (e.g. 60+ days: 95%, 30–59 days: 70%, 15–29 days: 50%, 0–14 days: 0%).
+  - Pearlians-initiated cancellations arise from:
+    1. `SUPPLIER_UNAVAILABLE`: Key boutique hotel overbooking, licensed chauffeur guide sudden illness with no suitable class replacement.
+    2. `FORCE_MAJEURE_WEATHER`: Extreme weather, severe landslides in tea country, national park closure.
+    3. `SAFETY_DISPATCH_FAILURE`: Unforeseen transport infrastructure breakdown.
+- **Guaranteed Full Refund Policy**:
+  - In all Pearlians-initiated cancellations, the customer receives a **guaranteed 100% full refund** of all funds received (`amount_paid_usd`) with **zero cancellation fees or deductions**.
+  - Alternative offer: Customer may optionally elect 100% tour credit plus a complimentary upgrade on future dates, but cash refund is their unconditional right.
+- **Workflow & Audit Log**:
+  - `ADMIN` selects "Pearlians Cancellation", chooses category (`SUPPLIER_UNAVAILABLE` / `FORCE_MAJEURE_WEATHER`), enters operational justification (>20 chars).
+  - Status immediately transitions to `CANCELLED_BY_PEARLIANS`.
+  - System schedules 100% refund voucher/remittance.
+  - Audit log records initiator, cause, supplier involved, and 100% refund amount.
+  - Triggers automated traveler email notification with apology, emergency liaison contact, and refund timeline.
+
+### 2.5 Traveler Portal Views for Cancelled, Partially Refunded, and Fully Refunded (Item 8c)
+In the traveler portal (`/account/tours` and `/account/tours/[id]`), the traveler's view adapts transparently with honest status indicators:
+1. **`CANCELLED` State**:
+   - Status Badge: `Cancelled` (muted gray neutral badge `StatusChip`).
+   - Financial Panel: Displays Gross Tour Total, Total Amount Paid, Cancellation Fee Retained, and Net Refund Due.
+   - Action Buttons: "Pay Balance" button is immediately hidden/disabled. "Request Tour Change" is disabled.
+   - Letters & Vouchers: "Download Confirmation Letter" and "QR Voucher" are watermarked with an overlaid banner: `"VOID - BOOKING CANCELLED"`.
+   - Download Action: Traveler can download a formal PDF "Cancellation & Settlement Statement".
+2. **`PARTIALLY_REFUNDED` State**:
+   - Status Badge: `Partially Refunded` (amber warning badge `StatusChip`).
+   - Summary: Displays original amount paid, refund amount issued, and net amount retained.
+   - Notice: "A refund of $X.XX USD has been issued to your original payment method on [date]. Expected turnaround: 3–5 business days for card gateways."
+3. **`REFUNDED` (100% Fully Refunded) State**:
+   - Status Badge: `Fully Refunded` (teal success badge `StatusChip`).
+   - Summary: Displays full refund amount, gateway transaction reference, and settlement date.
+   - Confirmation: "100% of your payment ($X.XX USD) has been returned. Reference: [REF]."
+
+### 2.6 Refund Execution: PayHere Merchant Portal vs Manual Bank Wire (Item 8d)
+- **A. Card Payments via PayHere Gateway**:
+  - For payments originally captured via PayHere Visa/Mastercard:
+  - Within gateway refund window (up to 90 days from transaction), refund is initiated in the **PayHere Merchant Portal** (`merchant.payhere.lk`).
+  - Staff enters the original PayHere `payment_id` and authorized refund amount.
+  - PayHere reverses the transaction directly to the customer's card issuing bank.
+  - PayHere generates an official refund reference (`PH-REF-XXXXX`).
+  - Staff logs into Pearlians Admin Console, enters `PH-REF-XXXXX`, and marks refund executed.
+  - Pearlians `payments` table records row with `gateway = 'PAYHERE'`, `status = 'REFUNDED'`, `gateway_ref = 'PH-REF-XXXXX'`.
+- **B. Manual Bank Wire Refunds**:
+  - For bookings originally paid by international bank wire, or when card gateway window has elapsed:
+  - Pearlians finance executes outgoing international SWIFT transfer from Bank of Ceylon / Commercial Bank corporate accounts.
+  - Staff records: Beneficiary bank name, SWIFT BIC, customer IBAN/account number, bank MT103 reference, and SWIFT charges setting (`OUR` = Pearlians covers all transfer fees).
+  - Pearlians `payments` table records row with `gateway = 'BANK_TRANSFER'`, `status = 'REFUNDED'`, `gateway_ref = MT103 reference`.
+- **C. Financial Reconciliation**:
+  - Weekly and monthly finance reconciliation compares corporate bank debit statements and PayHere merchant settlement statement against `public.payments` where `status = 'REFUNDED'`.
+  - Any variance between bank statement debit and recorded refund triggers an alert in `/admin/alerts`.
+
 ---
 
 ## 3. Data Schema & Mutation Flow
@@ -160,6 +233,8 @@ To ensure operational safety and zero invented automation:
 | **Q2** | **Cancellation Policy Overrides**: Can an `ADMIN` override the computed refund tier (e.g. for compassionate or medical cancellations)? | **Safe Default**: `ADMIN` override is permitted only with a mandatory justification reason (>20 chars) recorded in append-only `public.audit_logs`. `WEBSITE_MANAGER` cannot override policies. | Confirm admin override policy. |
 | **Q3** | **Manual Bank Wire Deposit Threshold**: When recording a bank wire payment, does any partial amount transition the booking to `PAID_LOCKED`? | **Safe Default**: Paid amount must meet or exceed `app_settings.deposit_threshold_percent` (default 30%) to transition from `DRAFT` to `PAID_LOCKED`. Lesser amounts remain in pending state. | Confirm partial wire threshold. |
 | **Q4** | **Chauffeur Batta Settlement**: Should chauffeur daily subsistence/batta be recorded as a direct cash payout or an accrual in the supplier ledger? | **Safe Default**: Accrues as a liability in `public.partner_ledger_entries` for weekly/post-tour settlement, with a checkbox to mark immediate cash dispatch. | Confirm batta payout workflow. |
+| **Q5** | **Dual-Admin Approval Threshold for Bank Wires (Item 8a)**: Above what incoming wire transfer amount is a second `ADMIN` verification mandatory? | **Safe Default**: `$5,000.00` USD stored in `app_settings.dual_admin_wire_approval_threshold_usd`. Wires $\ge \$5,000$ enter `PENDING_SECOND_APPROVAL` and require a second admin approval. | Confirm dual-admin wire threshold. |
+| **Q6** | **Pearlians-Initiated Cancellation Compensation (Item 8b)**: Besides the guaranteed 100% full cash refund, what rebooking credit or compensation is offered for supplier failure? | **Safe Default**: 100% full cash refund guaranteed immediately; optional alternative is 100% tour credit towards rebooking plus complimentary room category upgrade on rescheduled dates. | Confirm supplier-failure customer compensation policy. |
 
 ---
 

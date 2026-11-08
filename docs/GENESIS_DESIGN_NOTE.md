@@ -50,6 +50,34 @@ The tokens strictly implement the values from `docs/genesis-DESIGN.md` and the o
 | `--error-text` | `#B91C1C` | `#F87171` | Text for error messages and alert banners ($\ge 4.5:1$ on `--error-bg`). |
 | `--error-bg` | `#FEF2F2` | `rgba(239, 68, 68, 0.12)` | Subtle tinted container background for error alerts. |
 
+### 2.2 Mathematical Contrast Analysis for Dark `--primary-hover` (User Review Item 2)
+
+Per User Review Item 2, contrast was mathematically measured for dark `--primary-hover` (`#4F46E5`) against the dark surface (`#141418`) and against white button text (`#FFFFFF`) using the standard WCAG 2.2 relative luminance formula:
+
+$$\text{Contrast Ratio} = \frac{L_1 + 0.05}{L_2 + 0.05}$$
+
+- **Dark Surface (`#141418`)**: Relative Luminance $L = 0.0071$
+- **White Button Text (`#FFFFFF`)**: Relative Luminance $L = 1.0000$
+- **Normal Primary (`#5B5DE8`)**: Relative Luminance $L = 0.1588$
+  - Contrast on `#141418`: **`3.65:1`** (passes WCAG SC 1.4.11 UI component contrast $\ge 3.0:1$)
+  - Contrast on `#FFFFFF`: **`5.03:1`** (passes WCAG AA text contrast $\ge 4.5:1$)
+- **Current Hover (`#4F46E5`)**: Relative Luminance $L = 0.1170$
+  - Contrast on `#FFFFFF`: **`6.29:1`** (passes WCAG AA text contrast)
+  - Contrast on `#141418`: **`2.92:1`** (**FAILS** WCAG SC 1.4.11 non-text UI component contrast criterion $\ge 3.0:1$)
+  - **Ergonomic Issue**: Because `#4F46E5` is darker than `#5B5DE8` ($0.1170 < 0.1588$), hovering over a primary button in dark mode causes the button to darken and visually sink into the `#141418` dark background, rather than brightening as expected on a dark canvas.
+
+#### Proposed Lighter Dark-Mode Hover Tokens (Submitted for Owner Decision)
+1. **Option A (Recommended for Full AA Compliance across all text sizes)**: **`#6264EF`**
+   - Relative Luminance: $0.1794$
+   - Contrast on `#141418`: **`4.01:1`** (comfortably passes WCAG SC 1.4.11 $\ge 3.0:1$)
+   - Contrast on `#FFFFFF`: **`4.58:1`** (strictly passes WCAG AA normal text $\ge 4.5:1$)
+   - Behavior: Brightens the button by $+13\%$ relative luminance on hover.
+2. **Option B (Recommended for Stronger Visual Lift on Large/Bold Button Text)**: **`#6E71F2`**
+   - Relative Luminance: $0.2154$
+   - Contrast on `#141418`: **`4.64:1`** (crisp UI component contrast against dark background)
+   - Contrast on `#FFFFFF`: **`3.96:1`** (passes WCAG AA large/bold button text $\ge 3.0:1$)
+   - Behavior: Brightens the button by $+35\%$ relative luminance on hover.
+
 ---
 
 ## 3. Typography & Self-Hosted Font Architecture
@@ -118,6 +146,10 @@ To prevent design regression:
 2. **Living Style Guide (`/admin/styleguide`)**:
    - Visual reference rendered for developers in non-production environments (`notFound()` in production).
    - Displays all variants, sizes, states, and responsive viewports in both Light and Dark themes.
+3. **Production Release Media Gate (User Review Item 6)**:
+   - Automated quality gate running during pre-deploy check (`npm run pre-deploy`):
+   - Fails the production build and deploy if any media asset marked `SAMPLE`, with filename containing `sample`, or using the third-party placeholder host `images.unsplash.com` exists in production data catalogs or seeds shipped to production.
+   - All production imagery must be self-hosted, served from verified production storage (e.g. Supabase Storage / Netlify Blobs), or hosted on `cdn.pearlians.com`.
 
 ---
 
@@ -127,7 +159,7 @@ Prior to seeking final signoff on Phase 2, the following evidence will be produc
 1. **Responsive Visual Screenshots**:
    - Captured via automated Playwright test scripts at **360px** (mobile), **768px** (tablet), and **1280px** (desktop).
    - Both **Light** and **Dark** modes captured for every key route.
-   - Saved under `docs/evidence/genesis-migration/`.
+   - Saved under `<REPO_ROOT>/docs/evidence/genesis-migration/`.
 2. **Automated Axe Accessibility Audit**:
    - `@axe-core/playwright` runs across all public and authenticated routes.
    - Build fails if any `critical` or `serious` WCAG 2.2 AA violations are detected.
@@ -143,7 +175,8 @@ Prior to seeking final signoff on Phase 2, the following evidence will be produc
 | **Q1** | **General Sans WOFF2 Licensing**: Can we confirm that self-hosting Fontshare's General Sans `.woff2` complies with their license terms for commercial travel operations? | **Safe Default**: Self-host local `.woff2` files under `public/fonts/general-sans/` with fallback to `Inter` / system sans-serif if font files are unavailable. | Confirm Fontshare font license. |
 | **Q2** | **Hero Dot Grid Motion**: Should the interactive dot grid canvas be active by default on desktop, or disabled unless explicitly enabled? | **Safe Default**: Render a subtle static dot pattern on mobile and whenever `prefers-reduced-motion` is active; enable subtle interactive canvas on desktop viewports $\ge 1024px$ only. | Confirm hero dot grid behavior. |
 | **Q3** | **Default Theme Selection on First Visit**: Should new visitors default to Light mode or follow their OS device preference? | **Safe Default**: Follow the device's OS preference (`prefers-color-scheme`) via pre-hydration script; persist manual toggle selections in `localStorage`. | Confirm OS-default vs Light-default. |
-| **Q4** | **Unsplash Sample Placeholder Images**: In public tour packages and destinations where final photography is pending, are clearly marked sample placeholders permitted? | **Safe Default**: Use curated Sri Lanka destination photography from catalog seeds; if any placeholder is required, mark explicitly as `SAMPLE PLACEHOLDER`. Never use fake property photos. | Confirm placeholder photo policy. |
+| **Q4** | **Production Media Gate (User Review Item 6)**: Strictly enforce blocking of `SAMPLE` images and `images.unsplash.com` in production builds. | **Safe Default**: Automated release check fails build if `SAMPLE` images or Unsplash host URLs exist in production catalog or seeds shipped to production. | Confirm production media release gate. |
+| **Q5** | **Dark Theme Primary Hover Token Contrast (User Review Item 2)**: Current `#4F46E5` has $2.92:1$ contrast against `#141418` dark surface (fails WCAG 3.0:1) and darkens the button on hover. Propose lighter hover token: Option A (`#6264EF`, 4.01:1 on surface, 4.58:1 on text) or Option B (`#6E71F2`, 4.64:1 on surface, 3.96:1 on text). | **Safe Default (Option A)**: Adopt `#6264EF` as `--primary-hover` in dark theme to achieve full WCAG 2.2 AA compliance across both surface contrast ($\ge 3.0:1$) and text contrast ($\ge 4.5:1$), brightens button by $+13\%$ relative luminance on hover. | Confirm Option A (`#6264EF`) vs Option B (`#6E71F2`) vs keep `#4F46E5`. |
 
 ---
 

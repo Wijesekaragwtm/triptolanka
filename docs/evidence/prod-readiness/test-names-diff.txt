@@ -2,12 +2,12 @@
 VITEST TEST RUNNER JSON RECONCILIATION SUMMARY
 ===================================================================
 Baseline Tag (staging-prep-merged): 169 tests across 22 files
-Current HEAD                      : 393 tests across 32 files
-Net Change                        : +224 tests
+Current HEAD                      : 409 tests across 32 files
+Net Change                        : +240 tests
 Exact Matches                     : 169
 Renamed Tests                     : 0
 Truly Removed Tests               : 0
-Added Tests                       : 224
+Added Tests                       : 240
 ===================================================================
 
 -------------------------------------------------------------------
@@ -37,7 +37,7 @@ tests/unit/session_latency_benchmark.test.ts           : 2
 tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-2. HEAD PER-FILE COUNT (Current HEAD, Total: 393)
+2. HEAD PER-FILE COUNT (Current HEAD, Total: 409)
 -------------------------------------------------------------------
 src/server/env.test.ts                                 : 10
 supabase/tests/schema_and_triggers.test.ts             : 11
@@ -48,10 +48,10 @@ tests/unit/admin_finance.test.ts                       : 7
 tests/unit/api_and_middleware.test.ts                  : 8
 tests/unit/auth_and_security.test.ts                   : 8
 tests/unit/auth_escalation_negative.test.ts            : 15
-tests/unit/booking_ownership_idor.test.ts              : 15
+tests/unit/booking_ownership_idor.test.ts              : 28
 tests/unit/cancellation_policy.test.ts                 : 6
 tests/unit/confirmation_letter.test.ts                 : 6
-tests/unit/demo_data_production_invariant.test.ts      : 12
+tests/unit/demo_data_production_invariant.test.ts      : 15
 tests/unit/dispatch_reassignment.test.ts               : 4
 tests/unit/dynamic_vehicles_and_stays.test.ts          : 6
 tests/unit/golden_vectors.test.ts                      : 20
@@ -82,7 +82,7 @@ tests/unit/voucher_and_operations.test.ts              : 4
 (None - zero tests were removed)
 
 -------------------------------------------------------------------
-5. ADDED TESTS (Total: 224)
+5. ADDED TESTS (Total: 240)
 -------------------------------------------------------------------
 + src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 401 when unauthenticated
@@ -106,7 +106,20 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Item E: Guest booking linking requires verified contact matching lead traveler
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration 011 unlinked guest bookings (customer_id = null) are invisible to customers and partner roles
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration 012 strict customer insert RLS - authenticated customer can only insert rows with their own customer_id and is blocked from customer_id = null
-+ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration Ledger Consistency - all migrations 001..012 exist on disk and match ledger checksums
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration Ledger Consistency - all migrations 001..013 exist on disk and match ledger checksums
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > defaults dynamically to OPERATIONAL_COORDINATION per SPEC §3.1
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > allows ADMIN to update policy with user-typed justification and updates setting
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > strictly blocks non-ADMIN (WEBSITE_MANAGER, CUSTOMER) from modifying app_settings
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > rejects invalid policy enum or short justification reason (<10 chars)
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > applies OPERATIONAL_COORDINATION vs STRICT_ANONYMIZED dynamically to booking detail
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > validates exact sandbox host (https://sandbox.payhere.lk) in sandbox mode
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > validates exact live host (https://www.payhere.lk) in live mode
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > strictly rejects lookalike and phishing host attempts
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > server dynamically computes true remaining balance ($1,750.00 USD) and prepares PayHere checkout hash
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > strictly rejects client attempts to underpay remaining balance
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > accepts exact remaining balance ($1,750.00 USD)
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > rejects balance payment if booking is already fully paid (balance = $0)
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > strictly protects balance checkout against IDOR (Customer B cannot pay Customer A's booking)
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AccountPortalView > AccountPortalView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for TourDetailView > TourDetailView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AdminOverviewView > AdminOverviewView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
@@ -119,6 +132,9 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > FeedbackView in production contains no demo markers
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Development mode displays DEV_ONLY markers on demo views
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Static Scan: no unguarded demo constants in non-dev client/server code paths (Item 1)
++ tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > strictly blocks assets flagged as SAMPLE in production
++ tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > strictly blocks Unsplash placeholder URLs in production media gate
++ tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > allows verified production CDN and local static assets
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > public navigation includes Gallery in the public header and drawer
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > first-paint navigation lists every allowed option for every role without hidden options
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > PR-G1: Website Manager cannot see or access Admin Finance or sensitive areas

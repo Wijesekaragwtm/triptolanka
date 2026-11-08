@@ -119,17 +119,26 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
     const confirmedHeading = page.getByRole("heading", { name: "Booking Confirmed!" });
 
     if (isStaging) {
-      // Against staging: MUST assert redirect to PayHere sandbox gateway (or sandbox form POST).
+      // Against staging: MUST assert redirect to PayHere gateway exactly matching PAYHERE_MODE (User Review Item 4).
       // Fails immediately if a direct confirmation screen appears without a PayHere round trip.
+      const expectedOrigin =
+        process.env.PAYHERE_MODE === "live"
+          ? "https://www.payhere.lk"
+          : "https://sandbox.payhere.lk";
+
       await Promise.race([
-        page.waitForURL(/payhere\.lk/i, { timeout: 15000 }),
+        page.waitForURL((url) => url.origin === expectedOrigin, { timeout: 15000 }),
         confirmedHeading.waitFor({ timeout: 5000 }).then(() => {
           throw new Error(
             "FATAL STAGING SECURITY VIOLATION: Booking confirmed directly on staging without a PayHere round trip!"
           );
         }),
       ]);
-      expect(page.url()).toMatch(/payhere\.lk/i);
+
+      const redirectUrl = new URL(page.url());
+      expect(redirectUrl.origin).toBe(expectedOrigin);
+      expect(redirectUrl.hostname).toBe(new URL(expectedOrigin).hostname);
+      expect(redirectUrl.hostname).not.toMatch(/evil|phish|attacker/i);
     } else {
       // Local dev mode: uses mock confirmation path
       await expect(confirmedHeading).toBeVisible({ timeout: 25000 });

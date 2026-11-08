@@ -92,3 +92,42 @@ export function createSignedPayHereSandboxFixture(
     md5sig,
   };
 }
+
+export const PAYHERE_GATEWAY_URLS = {
+  sandbox: "https://sandbox.payhere.lk/pay/checkout",
+  live: "https://www.payhere.lk/pay/checkout",
+} as const;
+
+export const PAYHERE_ALLOWED_HOSTS = [
+  "sandbox.payhere.lk",
+  "www.payhere.lk",
+] as const;
+
+export function getPayHereCheckoutUrl(mode: "sandbox" | "live" = "sandbox"): string {
+  return PAYHERE_GATEWAY_URLS[mode] || PAYHERE_GATEWAY_URLS.sandbox;
+}
+
+/**
+ * Validates that an outgoing payment redirect URL targets the authentic PayHere host
+ * matching the active PAYHERE_MODE (PAY-01 & User Review Item 4).
+ * Rejects lookalike hosts (e.g. evil-payhere.lk, sandbox.payhere.lk.attacker.com).
+ */
+export function isValidPayHereHost(urlStr: string, expectedMode?: "sandbox" | "live"): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== "https:") return false;
+
+    const hostname = parsed.hostname.toLowerCase();
+
+    if (expectedMode === "live") {
+      return hostname === "www.payhere.lk";
+    }
+    if (expectedMode === "sandbox") {
+      return hostname === "sandbox.payhere.lk";
+    }
+
+    return hostname === "sandbox.payhere.lk" || hostname === "www.payhere.lk";
+  } catch {
+    return false;
+  }
+}

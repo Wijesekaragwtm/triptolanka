@@ -31,7 +31,7 @@ START: 2026-11-07T16:25:35.969Z
 EXIT CODE: 0
 OUTPUT:
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<REPO_ROOT>[39m
 
  [32m✓[39m tests/unit/navigation_and_progressive_enhancement.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
 
@@ -52,7 +52,7 @@ OUTPUT:
 > vitest run
 
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<REPO_ROOT>[39m
 
 [90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
 [22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=22.091ms | 30s Cache Hit (N=1000): avg=0.02455ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
@@ -205,7 +205,7 @@ OUTPUT:
 > vitest run supabase/tests
 
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<REPO_ROOT>[39m
 
  [32m✓[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
 [90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state

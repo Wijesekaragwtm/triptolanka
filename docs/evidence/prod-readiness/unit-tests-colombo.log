@@ -3,7 +3,7 @@
 > vitest run --reporter=verbose
 
 
-[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m<REPO_ROOT>[39m
 
  [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies all destinations were seeded with correct route_order_index (THE SPEC ┬º4.1)[32m 8[2mms[22m[39m
  [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies app_settings seeded with Blueprint defaults (┬º4.11)[32m 8[2mms[22m[39m
@@ -219,14 +219,12 @@ a valid signature (wrong merchant) gives 200 plus an alert row
 Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: transient 
 database error gives 500 and rolls back event
 [22m[39mWebhook atomic confirmation failure: TypeError: Cannot read properties of null (reading 'finalTourTotal')
-    at Object.confirmBookingFn (C:/Users/G.W.Thushan 
-Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:215:48)
-    at executeAtomicWebhookConfirmation (C:/Users/G.W.Thushan 
-Menaka/Documents/perlians/src/lib/payments/webhook-store.ts:250:18)
+    at Object.confirmBookingFn (<REPO_ROOT>/src/app/api/webhooks/payhere/route.ts:215:48)
+    at executeAtomicWebhookConfirmation (<REPO_ROOT>/src/lib/payments/webhook-store.ts:250:18)
 [90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
-    at POST (C:/Users/G.W.Thushan Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:199:32)
-    at C:/Users/G.W.Thushan Menaka/Documents/perlians/tests/unit/payhere_webhook.test.ts:237:21
-    at [90mfile:///C:/Users/G.W.Thushan%20Menaka/Documents/perlians/[39mnode_modules/[4mvitest[24m/dist/chunks/run.
+    at POST (<REPO_ROOT>/src/app/api/webhooks/payhere/route.ts:199:32)
+    at <REPO_ROOT>/tests/unit/payhere_webhook.test.ts:237:21
+    at [90m<REPO_ROOT>/[39mnode_modules/[4mvitest[24m/dist/chunks/run.
 BPv-BBRv.js:2801:20
 
  [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mgenerates deterministic PayHere checkout hash[32m 5[2mms[22m[39m
