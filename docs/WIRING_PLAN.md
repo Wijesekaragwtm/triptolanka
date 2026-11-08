@@ -1,10 +1,28 @@
 # WIRING_PLAN.md: Architecture & Implementation Plan for Unwired Platform Portals
 
-This document defines the schema, data writers, event pipelines, external dependencies, and implementation roadmap for the 6 unwired or partially unwired portals identified in the platform inventory (`docs/OPEN_ITEMS.md`), incorporating the owner's Launch Minimum operations decisions.
+This document defines the schema, data writers, event pipelines, external dependencies, and implementation roadmap for the platform portals and backend operational modules, strictly following the owner's DECISIONS block and Launch Minimum sequencing.
 
 ---
 
-## 1. Executive Summary & Classification Matrix
+## 1. Owner Decisions Block: Launch Minimum Sequencing & Post-Launch Order
+
+### Launch Minimum Sequencing (in strict execution order):
+1. **(a) Admin Bookings Console & Operations**: Live operations cockpit for bookings list with filters and search, booking detail, manual confirmation entry with audit log, driver and vehicle assignment, cancellation with policy refund tier, refunds and manual payments, and masked dispatch sheets.
+2. **(b) Balance Payment Flow**: Second-tranche payment workflow allowing 30% deposit travelers to settle the remaining 70% balance via PayHere or bank transfer.
+3. **(c) Finance Ledger Writer (OI-E)**: Deterministic accounting transaction writer recording exact partner liabilities, driver batta, permit costs, and realized Pearlians profit.
+4. **(d) Railway Ticket Reminder Queue (`/admin/railway`)**: 30-day SLR window tracking, PNR/seat recording, and customer fallback preference processing.
+5. **(e) Confirmation PDF**: Digital PDF generation for confirmed itineraries, only if THE SPEC requires it for launch.
+
+### Features Deferred / Gated After Launch:
+- **Influencer Program (`/influencer` & Creator Signup)**: Strictly hidden behind a feature flag (`FEATURE_INFLUENCERS_ENABLED=false`) in production until the financial ledger writer (c) is fully operational and verified. Commission is strictly 30% of Pearlians' realized margin.
+- **Gallery Manager**: Deferred to post-launch administrative catalog tooling.
+- **Hero Video & Humanize Work**: Deferred to post-launch UX polish phase.
+- **Dedicated Partner Self-Service Portals (`/partner/hotel`, `/partner/vehicle`)**: Operational dispatch at launch runs via automated Resend reservation emails, driver dispatch sheets, and public voucher verification (`/verify/[ref]`). Dedicated partner PWA dashboards are scheduled post-launch.
+- **Executive Visual Statistics (`/admin/statistics`)**: Financial reporting at launch is satisfied by `/admin/finance` real ledger tables and plain, ADMIN-only, audit-logged CSV exports.
+
+---
+
+## 2. Launch Classification Matrix
 
 | Portal Page | Primary Role | Data Tables / Backing Entity | Launch Classification | Estimated Effort |
 |---|---|---|---|---|

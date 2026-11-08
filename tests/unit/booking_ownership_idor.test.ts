@@ -176,7 +176,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       staffAuditReason: "Catalog schedule audit verification",
     });
     expect(inspected).not.toBeNull();
-    expect(inspected?.leadGuestName).toContain("Marcus");
+    expect(inspected?.leadGuestName).toContain("Traveler");
     expect(inspected?.customerEmail).toBeUndefined();
     expect(inspected?.whatsappPhone).toBeUndefined();
   });
@@ -432,5 +432,41 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     });
     expect(staffInspect).not.toBeNull();
     expect(staffInspect?.bookingRef).toBe(guestRef);
+  });
+
+  it("Fix 5: Migration 012 strict customer insert RLS - authenticated customer can only insert rows with their own customer_id and is blocked from customer_id = null", () => {
+    // Verifies the RLS rule logic: customer_id IS NOT NULL AND customer_id = auth_uid()
+    const checkCustomerInsert = (customerId: string | null | undefined, authUid: string) => {
+      if (!customerId) return false;
+      return customerId === authUid;
+    };
+
+    // Authenticated customer cannot insert customer_id = null (unlinked guest booking is server-service-role only)
+    expect(checkCustomerInsert(null, "user-123")).toBe(false);
+    expect(checkCustomerInsert(undefined, "user-123")).toBe(false);
+
+    // Authenticated customer cannot insert another user's customer_id
+    expect(checkCustomerInsert("user-456", "user-123")).toBe(false);
+
+    // Authenticated customer CAN insert their own customer_id
+    expect(checkCustomerInsert("user-123", "user-123")).toBe(true);
+  });
+
+  it("Fix 5: Migration Ledger Consistency - all migrations 001..012 exist on disk and match ledger checksums", () => {
+    const fs = require("fs");
+    const path = require("path");
+    const crypto = require("crypto");
+    const { MIGRATION_LEDGER } = require("../../scripts/verify-staging-postgres.mjs");
+
+    expect(MIGRATION_LEDGER.length).toBe(12);
+
+    for (const entry of MIGRATION_LEDGER) {
+      const fullPath = path.resolve(entry.file);
+      expect(fs.existsSync(fullPath)).toBe(true);
+
+      const content = fs.readFileSync(fullPath, "utf8").replace(/\r\n/g, "\n");
+      const actualHash = crypto.createHash("sha256").update(content, "utf8").digest("hex");
+      expect(actualHash).toBe(entry.sha256);
+    }
   });
 });

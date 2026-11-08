@@ -5,14 +5,14 @@
 
 [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
 
- [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
 [90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
 [22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
 
- [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 471[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 397[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
 [2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
-[2m   Start at [22m 09:58:43
-[2m   Duration [22m 2.09s[2m (tests 60%, import 29%, worker 6%, transform 5%)[22m
+[2m   Start at [22m 12:46:49
+[2m   Duration [22m 1.49s[2m (tests 61%, import 27%, worker 6%, transform 5%)[22m
 

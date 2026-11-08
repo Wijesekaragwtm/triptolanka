@@ -8,18 +8,28 @@
 stdout | supabase/tests/schema_and_triggers.test.ts > Phase 1: PostgreSQL Schema, Views & Constraints Verification > Fix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
 [SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
 
- ✓ supabase/tests/schema_and_triggers.test.ts (11 tests) 1276ms
- ✓ tests/unit/admin_bootstrap_safety.test.ts (15 tests) 472ms
-   ✓ Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9) (15)
-     ✓ Hotfix-3 Item 4: verifies no source file under src/ reads user_metadata for authorization or role 333ms
- ✓ tests/unit/page_guard_coverage.test.ts (101 tests) 582ms
- ✓ tests/unit/demo_data_production_invariant.test.ts (12 tests) 865ms
-   ✓ Demo Data Production Invariant (Item F, Item 1) (12)
-     ✓ Static Scan: no unguarded demo constants in non-dev client/server code paths (Item 1) 538ms
+ ✓ supabase/tests/schema_and_triggers.test.ts (11 tests) 762ms
 stdout | tests/unit/session_latency_benchmark.test.ts > Session Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8) > measures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
-[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=18.867ms | 30s Cache Hit (N=1000): avg=0.04485ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
+[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=19.218ms | 30s Cache Hit (N=1000): avg=0.02692ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
 
- ✓ tests/unit/session_latency_benchmark.test.ts (2 tests) 246ms
+ ✓ tests/unit/session_latency_benchmark.test.ts (2 tests) 229ms
+ ✓ tests/unit/admin_bootstrap_safety.test.ts (15 tests) 219ms
+ ✓ tests/unit/demo_data_production_invariant.test.ts (12 tests) 341ms
+ ✓ tests/unit/page_guard_coverage.test.ts (101 tests) 324ms
+ ✓ tests/unit/booking_ownership_idor.test.ts (15 tests) 171ms
+stderr | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
+[FAIL CLOSED] guest_checkout_claims RPC unavailable (HTTP 500). Refusing guest token claim.
+
+stderr | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
+[FAIL CLOSED] guest_checkout_claims lookup failed (HTTP 500).
+
+stdout | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
+
+stdout | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-health-inspect-token","x-nf-client-connection-ip"]
+
+ ✓ tests/unit/api_and_middleware.test.ts (8 tests) 186ms
 stderr | tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > Response Table: mismatch after a valid signature (amount underpayment) gives 200 plus an alert row
 [ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=AMOUNT_MISMATCH details=Expected 51000 cents, received 50999 cents
 
@@ -44,30 +54,16 @@ stderr | tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographi
 stderr | tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > Fix 8 (Item H): keeps exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match
 [ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 cents, received 18094276 cents
 
- ✓ tests/unit/payhere_webhook.test.ts (17 tests) 178ms
-stderr | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
-[FAIL CLOSED] guest_checkout_claims RPC unavailable (HTTP 500). Refusing guest token claim.
-
-stderr | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
-[FAIL CLOSED] guest_checkout_claims lookup failed (HTTP 500).
-
-stdout | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
-[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
-
-stdout | tests/unit/api_and_middleware.test.ts > Session HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7) > Hotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
-[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-health-inspect-token","x-nf-client-connection-ip"]
-
- ✓ tests/unit/api_and_middleware.test.ts (8 tests) 223ms
- ✓ tests/unit/auth_escalation_negative.test.ts (15 tests) 182ms
- ✓ tests/unit/page_error_status_guards.test.ts (6 tests) 270ms
+ ✓ tests/unit/payhere_webhook.test.ts (17 tests) 129ms
+ ✓ tests/unit/auth_escalation_negative.test.ts (15 tests) 136ms
+ ✓ tests/unit/page_error_status_guards.test.ts (6 tests) 200ms
 stderr | tests/unit/auth_and_security.test.ts > Phase 3: Auth, RBAC Matrix & Security Baseline > Fix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
 Database rate limit RPC unconfigured in production; failing closed.
 
 stderr | tests/unit/auth_and_security.test.ts > Phase 3: Auth, RBAC Matrix & Security Baseline > Fix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production
 Rate limit RPC returned HTTP 500 in production; failing closed.
 
- ✓ tests/unit/auth_and_security.test.ts (8 tests) 180ms
- ✓ tests/unit/admin_finance.test.ts (7 tests) 102ms
+ ✓ tests/unit/auth_and_security.test.ts (8 tests) 88ms
 stderr | tests/unit/admin_alerts.test.ts > Payment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08) > strictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, website manager)
 [ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
 
@@ -77,9 +73,7 @@ stderr | tests/unit/admin_alerts.test.ts > Payment Mismatch Alerts & Resolution 
 stderr | tests/unit/admin_alerts.test.ts > Payment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08) > resolves alert with CONFIRM_MANUALLY, REFUND, and DISMISS via PATCH /api/admin/alerts
 [ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, received 8000 cents
 
- ✓ tests/unit/admin_alerts.test.ts (3 tests) 79ms
- ✓ tests/unit/booking_ownership_idor.test.ts (13 tests) 109ms
- ✓ tests/unit/navigation_and_progressive_enhancement.test.ts (18 tests) 46ms
+ ✓ tests/unit/admin_alerts.test.ts (3 tests) 66ms
 stderr | src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
 ❌ Environment validation error: {
   _errors: [],
@@ -90,8 +84,10 @@ stderr | src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invar
   }
 }
 
- ✓ src/server/env.test.ts (10 tests) 64ms
- ✓ tests/unit/post_tour_settlement.test.ts (7 tests) 54ms
+ ✓ src/server/env.test.ts (10 tests) 63ms
+ ✓ tests/unit/admin_finance.test.ts (7 tests) 79ms
+ ✓ tests/unit/navigation_and_progressive_enhancement.test.ts (18 tests) 61ms
+ ✓ tests/unit/post_tour_settlement.test.ts (7 tests) 45ms
 stdout | tests/unit/pre_deploy_check.test.ts > Pre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1) > halts immediately and returns non-zero when any quality gate command fails
 
 ⏳ [CHECK] Lint...
@@ -138,7 +134,7 @@ stdout | tests/unit/pre_deploy_check.test.ts > Pre-Deploy Script Gate & Safety L
 ✅ [PASS] Git branch verified: main
 ✅ [PASS] Working tree clean.
 ✅ [PASS] NETLIFY_SITE_ID verified: stg-test-site-01
-✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T10:06:52.290Z
+✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T12:45:58.018Z
 
 ⏳ [CHECK] ESLint (max-warnings=0)...
 ✅ [PASS] ESLint (max-warnings=0)
@@ -169,7 +165,7 @@ stdout | tests/unit/pre_deploy_check.test.ts > Pre-Deploy Script Gate & Safety L
 ✅ [PASS] Git branch verified: main
 ✅ [PASS] Working tree clean.
 ✅ [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
-✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T10:06:52.291Z
+✅ [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T12:45:58.019Z
 
 ⏳ [CHECK] ESLint (max-warnings=0)...
 ✅ [PASS] ESLint (max-warnings=0)
@@ -198,30 +194,30 @@ M package.json
 ❌ [FAIL] NETLIFY_SITE_ID must match expected production site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: '(unset)'.
 ❌ [FAIL] CRITICAL SAFETY VIOLATION: Target is 'staging' but NETLIFY_SITE_ID matches the PRODUCTION site ID ('a4815b8a-9e18-4ef2-a23f-63552905718a'). Staging deploys must never touch production.
 
- ✓ tests/unit/pre_deploy_check.test.ts (7 tests) 22ms
- ✓ tests/unit/golden_vectors.test.ts (20 tests) 16ms
- ✓ tests/unit/route_engine.test.ts (5 tests) 20ms
- ✓ tests/unit/voucher_and_operations.test.ts (4 tests) 19ms
- ✓ tests/unit/confirmation_letter.test.ts (6 tests) 17ms
- ✓ tests/unit/route_access_matrix.test.ts (10 tests) 13ms
- ✓ tests/unit/server_page_authorization.test.ts (20 tests) 100ms
- ✓ tests/unit/dynamic_vehicles_and_stays.test.ts (6 tests) 11ms
- ✓ tests/unit/cancellation_policy.test.ts (6 tests) 13ms
- ✓ tests/unit/url_sanitization.test.ts (9 tests) 10ms
- ✓ tests/unit/pricing_v2_marketplace.test.ts (6 tests) 14ms
- ✓ supabase/tests/trigger_logic.test.ts (4 tests) 14ms
- ✓ tests/unit/pricing_engine.test.ts (2 tests) 9ms
- ✓ tests/unit/dispatch_reassignment.test.ts (4 tests) 11ms
- ✓ tests/unit/page_guard_cache_policy.test.ts (4 tests) 7ms
-(node:7560) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+ ✓ tests/unit/pre_deploy_check.test.ts (7 tests) 19ms
+ ✓ tests/unit/confirmation_letter.test.ts (6 tests) 22ms
+ ✓ tests/unit/route_engine.test.ts (5 tests) 26ms
+ ✓ tests/unit/voucher_and_operations.test.ts (4 tests) 20ms
+ ✓ tests/unit/route_access_matrix.test.ts (10 tests) 17ms
+ ✓ tests/unit/golden_vectors.test.ts (20 tests) 18ms
+ ✓ tests/unit/cancellation_policy.test.ts (6 tests) 16ms
+ ✓ tests/unit/server_page_authorization.test.ts (20 tests) 137ms
+ ✓ tests/unit/url_sanitization.test.ts (9 tests) 11ms
+ ✓ tests/unit/pricing_v2_marketplace.test.ts (6 tests) 12ms
+ ✓ supabase/tests/trigger_logic.test.ts (4 tests) 11ms
+ ✓ tests/unit/dynamic_vehicles_and_stays.test.ts (6 tests) 12ms
+ ✓ tests/unit/pricing_engine.test.ts (2 tests) 10ms
+ ✓ tests/unit/dispatch_reassignment.test.ts (4 tests) 10ms
+ ✓ tests/unit/page_guard_cache_policy.test.ts (4 tests) 6ms
+(node:6888) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
 (Use `node --trace-warnings ...` to show where the warning was created)
- ✓ tests/unit/seo_and_hardening.test.ts (25 tests) 20ms
+ ✓ tests/unit/seo_and_hardening.test.ts (25 tests) 16ms
 
  Test Files  32 passed (32)
-      Tests  391 passed (391)
-   Start at  15:36:37
-   Duration  20.58s (import 84%, tests 12%, transform 2%, worker 2%)
+      Tests  393 passed (393)
+   Start at  18:15:47
+   Duration  16.47s (import 86%, tests 10%, worker 2%, transform 2%)
 
-    Isolate  32 workers spawned · ~374ms startup each (spawn + environment, per file)
-             at least ~3.62s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  32 workers spawned · ~308ms startup each (spawn + environment, per file)
+             at least ~2.98s faster with isolate: false — reuses workers across files instead of one per file
 

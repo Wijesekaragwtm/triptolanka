@@ -189,7 +189,7 @@ async function auditLogStaffAccessThrottled(
  * Masks sensitive traveler PII for WEBSITE_MANAGER role (Item G & SPEC 3.1).
  */
 /**
- * Safest Default PII Masking Projection for WEBSITE_MANAGER (Fix 6, THE SPEC §1.1.1 & §1.1.2, NEEDS OWNER INPUT):
+ * Safest Default PII Masking Projection for WEBSITE_MANAGER (Fix 4, THE SPEC §3.1 [lines 38-41] & §6.6 [lines 190-192], NEEDS OWNER INPUT):
  * WEBSITE_MANAGER sees booking status, route, and dates, but NO contact data (email/phone stripped)
  * and NO passport or profit margin data.
  */
@@ -513,7 +513,7 @@ export async function getBookingWithOwnershipCheck(
       children: 0,
       destinations: memoryBooking.destinations || ["Sigiriya", "Kandy"],
       createdAt: memoryBooking.createdAt || new Date().toISOString(),
-      leadGuestName: "Marcus Vance",
+      leadGuestName: "Traveler A",
       customerEmail: memoryBooking.customerEmail || "test.traveler@example.com",
       whatsappPhone: "+44 7700 900077",
       pickupAddress: "BIA Airport Arrival Lounge",

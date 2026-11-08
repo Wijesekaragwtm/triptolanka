@@ -88,6 +88,11 @@ export const MIGRATION_LEDGER = [
     sha256: "5519fa6c3d9da41180778593aec39d0fdaab551e917deaacca98f4a829661111",
     summary: "Migration 011: Tours Performance Indexes & Guest Booking Nullability (PR-G7, Items D, E, F)",
   },
+  {
+    file: "supabase/migrations/012_strict_customer_insert_rls.sql",
+    sha256: "26a47793db5d220bf21f95ecf78975854420be75d238b02ff3b581f198b5de76",
+    summary: "Migration 012: Strict Customer Insert RLS Hardening (User Review Fix 5)",
+  },
 ];
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);
@@ -632,7 +637,30 @@ async function runStagingVerification() {
     }
     await setupClient.query("DELETE FROM public.tours WHERE id = $1", [unlinkedTourId]);
 
-    // G. Cleanup Test 8 fixtures
+    // G. Migration 012: Strict Customer Insert RLS (Fix 5)
+    // Authenticated customer cannot insert rows where customer_id IS NULL directly
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custAId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    let forgedNullInsertBlocked = false;
+    try {
+      await setupClient.query(
+        `INSERT INTO public.tours (id, booking_ref, customer_id, status)
+         VALUES ($1, $2, NULL, 'DRAFT')`,
+        ["forged-unlinked-tour", "PL-FORGED-NULL"]
+      );
+    } catch {
+      forgedNullInsertBlocked = true;
+    }
+    await setupClient.query("ROLLBACK");
+
+    if (!forgedNullInsertBlocked) {
+      throw new Error("Migration 012 RLS Violation: Authenticated customer was able to directly INSERT a tour with customer_id = NULL.");
+    }
+
+    // H. Cleanup Test 8 fixtures
     await setupClient.query("DELETE FROM public.invoices WHERE tour_id = $1", [tourE2EId]);
     await setupClient.query("DELETE FROM public.payments WHERE tour_id = $1", [tourE2EId]);
     await setupClient.query("DELETE FROM public.tours WHERE id = $1", [tourE2EId]);
@@ -640,7 +668,7 @@ async function runStagingVerification() {
     await setupClient.query("DELETE FROM public.users WHERE id IN ($1, $2)", [custAId, custBId]);
 
     console.log(
-      "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing, and unlinked NULL customer_id tours are completely invisible to authenticated customers under RLS)."
+      "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing, unlinked NULL customer_id tours are completely invisible, and customer_id = NULL inserts are strictly blocked under Migration 012 RLS)."
     );
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");

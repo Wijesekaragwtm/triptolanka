@@ -2,84 +2,87 @@
 VITEST TEST RUNNER JSON RECONCILIATION SUMMARY
 ===================================================================
 Baseline Tag (staging-prep-merged): 169 tests across 22 files
-Current HEAD                      : 391 tests across 32 files
-Net Change                        : +222 tests
-Removed Tests                     : 4
-Added Tests                       : 226
+Current HEAD                      : 393 tests across 32 files
+Net Change                        : +224 tests
+Exact Matches                     : 169
+Renamed Tests                     : 0
+Truly Removed Tests               : 0
+Added Tests                       : 224
 ===================================================================
 
 -------------------------------------------------------------------
 1. BASELINE PER-FILE COUNT (staging-prep-merged, Total: 169)
 -------------------------------------------------------------------
-src/server/env.test.ts                               : 9
-supabase/tests/schema_and_triggers.test.ts           : 11
-supabase/tests/trigger_logic.test.ts                 : 4
-tests/unit/admin_alerts.test.ts                      : 3
-tests/unit/admin_bootstrap_safety.test.ts            : 15
-tests/unit/api_and_middleware.test.ts                : 8
-tests/unit/auth_and_security.test.ts                 : 8
-tests/unit/auth_escalation_negative.test.ts          : 15
-tests/unit/cancellation_policy.test.ts               : 6
-tests/unit/confirmation_letter.test.ts               : 6
-tests/unit/dispatch_reassignment.test.ts             : 4
-tests/unit/dynamic_vehicles_and_stays.test.ts        : 6
-tests/unit/golden_vectors.test.ts                    : 20
-tests/unit/payhere_webhook.test.ts                   : 17
-tests/unit/post_tour_settlement.test.ts              : 7
-tests/unit/pre_deploy_check.test.ts                  : 7
-tests/unit/pricing_engine.test.ts                    : 2
-tests/unit/pricing_v2_marketplace.test.ts            : 6
-tests/unit/route_engine.test.ts                      : 5
-tests/unit/seo_and_hardening.test.ts                 : 4
-tests/unit/session_latency_benchmark.test.ts         : 2
-tests/unit/voucher_and_operations.test.ts            : 4
+src/server/env.test.ts                                 : 9
+supabase/tests/schema_and_triggers.test.ts             : 11
+supabase/tests/trigger_logic.test.ts                   : 4
+tests/unit/admin_alerts.test.ts                        : 3
+tests/unit/admin_bootstrap_safety.test.ts              : 15
+tests/unit/api_and_middleware.test.ts                  : 8
+tests/unit/auth_and_security.test.ts                   : 8
+tests/unit/auth_escalation_negative.test.ts            : 15
+tests/unit/cancellation_policy.test.ts                 : 6
+tests/unit/confirmation_letter.test.ts                 : 6
+tests/unit/dispatch_reassignment.test.ts               : 4
+tests/unit/dynamic_vehicles_and_stays.test.ts          : 6
+tests/unit/golden_vectors.test.ts                      : 20
+tests/unit/payhere_webhook.test.ts                     : 17
+tests/unit/post_tour_settlement.test.ts                : 7
+tests/unit/pre_deploy_check.test.ts                    : 7
+tests/unit/pricing_engine.test.ts                      : 2
+tests/unit/pricing_v2_marketplace.test.ts              : 6
+tests/unit/route_engine.test.ts                        : 5
+tests/unit/seo_and_hardening.test.ts                   : 4
+tests/unit/session_latency_benchmark.test.ts           : 2
+tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-2. HEAD PER-FILE COUNT (Current HEAD, Total: 391)
+2. HEAD PER-FILE COUNT (Current HEAD, Total: 393)
 -------------------------------------------------------------------
-src/server/env.test.ts                               : 10
-supabase/tests/schema_and_triggers.test.ts           : 11
-supabase/tests/trigger_logic.test.ts                 : 4
-tests/unit/admin_alerts.test.ts                      : 3
-tests/unit/admin_bootstrap_safety.test.ts            : 15
-tests/unit/admin_finance.test.ts                     : 7
-tests/unit/api_and_middleware.test.ts                : 8
-tests/unit/auth_and_security.test.ts                 : 8
-tests/unit/auth_escalation_negative.test.ts          : 15
-tests/unit/booking_ownership_idor.test.ts            : 13
-tests/unit/cancellation_policy.test.ts               : 6
-tests/unit/confirmation_letter.test.ts               : 6
-tests/unit/demo_data_production_invariant.test.ts    : 12
-tests/unit/dispatch_reassignment.test.ts             : 4
-tests/unit/dynamic_vehicles_and_stays.test.ts        : 6
-tests/unit/golden_vectors.test.ts                    : 20
+src/server/env.test.ts                                 : 10
+supabase/tests/schema_and_triggers.test.ts             : 11
+supabase/tests/trigger_logic.test.ts                   : 4
+tests/unit/admin_alerts.test.ts                        : 3
+tests/unit/admin_bootstrap_safety.test.ts              : 15
+tests/unit/admin_finance.test.ts                       : 7
+tests/unit/api_and_middleware.test.ts                  : 8
+tests/unit/auth_and_security.test.ts                   : 8
+tests/unit/auth_escalation_negative.test.ts            : 15
+tests/unit/booking_ownership_idor.test.ts              : 15
+tests/unit/cancellation_policy.test.ts                 : 6
+tests/unit/confirmation_letter.test.ts                 : 6
+tests/unit/demo_data_production_invariant.test.ts      : 12
+tests/unit/dispatch_reassignment.test.ts               : 4
+tests/unit/dynamic_vehicles_and_stays.test.ts          : 6
+tests/unit/golden_vectors.test.ts                      : 20
 tests/unit/navigation_and_progressive_enhancement.test.ts : 18
-tests/unit/page_error_status_guards.test.ts          : 6
-tests/unit/page_guard_cache_policy.test.ts           : 4
-tests/unit/page_guard_coverage.test.ts               : 101
-tests/unit/payhere_webhook.test.ts                   : 17
-tests/unit/post_tour_settlement.test.ts              : 7
-tests/unit/pre_deploy_check.test.ts                  : 7
-tests/unit/pricing_engine.test.ts                    : 2
-tests/unit/pricing_v2_marketplace.test.ts            : 6
-tests/unit/route_access_matrix.test.ts               : 10
-tests/unit/route_engine.test.ts                      : 5
-tests/unit/seo_and_hardening.test.ts                 : 25
-tests/unit/server_page_authorization.test.ts         : 20
-tests/unit/session_latency_benchmark.test.ts         : 2
-tests/unit/url_sanitization.test.ts                  : 9
-tests/unit/voucher_and_operations.test.ts            : 4
+tests/unit/page_error_status_guards.test.ts            : 6
+tests/unit/page_guard_cache_policy.test.ts             : 4
+tests/unit/page_guard_coverage.test.ts                 : 101
+tests/unit/payhere_webhook.test.ts                     : 17
+tests/unit/post_tour_settlement.test.ts                : 7
+tests/unit/pre_deploy_check.test.ts                    : 7
+tests/unit/pricing_engine.test.ts                      : 2
+tests/unit/pricing_v2_marketplace.test.ts              : 6
+tests/unit/route_access_matrix.test.ts                 : 10
+tests/unit/route_engine.test.ts                        : 5
+tests/unit/seo_and_hardening.test.ts                   : 25
+tests/unit/server_page_authorization.test.ts           : 20
+tests/unit/session_latency_benchmark.test.ts           : 2
+tests/unit/url_sanitization.test.ts                    : 9
+tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-3. REMOVED TESTS (Total: 4)
+3. RENAMED TESTS (Total: 0)
 -------------------------------------------------------------------
-- tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > generates Schema.org compliant TravelAgency JSON-LD
-- tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > generates Schema.org compliant TouristTrip JSON-LD with itinerary elements
-- tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > configures robots.txt to shield private portals and allow public indexing
-- tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > generates sitemap with root and planner routes
+(None - all matching tests retain exact original describe + title paths)
+-------------------------------------------------------------------
+4. TRULY REMOVED TESTS (Total: 0)
+-------------------------------------------------------------------
+(None - zero tests were removed)
 
 -------------------------------------------------------------------
-4. ADDED TESTS (Total: 226)
+5. ADDED TESTS (Total: 224)
 -------------------------------------------------------------------
 + src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 401 when unauthenticated
@@ -102,6 +105,8 @@ tests/unit/voucher_and_operations.test.ts            : 4
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Item E: Lookup by user_id not email alone - unverified account using someone else's email sees 0 bookings
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Item E: Guest booking linking requires verified contact matching lead traveler
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration 011 unlinked guest bookings (customer_id = null) are invisible to customers and partner roles
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration 012 strict customer insert RLS - authenticated customer can only insert rows with their own customer_id and is blocked from customer_id = null
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > Fix 5: Migration Ledger Consistency - all migrations 001..012 exist on disk and match ledger checksums
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AccountPortalView > AccountPortalView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for TourDetailView > TourDetailView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AdminOverviewView > AdminOverviewView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
@@ -253,31 +258,27 @@ tests/unit/voucher_and_operations.test.ts            : 4
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Partner Portals (HOTEL_OWNER & VEHICLE_OWNER) > VEHICLE_OWNER can access /partner/vehicle but is blocked from /partner/hotel
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Influencer Portal (INFLUENCER) > INFLUENCER can access /influencer but is blocked from partner and staff portals
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Customer Account Portal (CUSTOMER) > CUSTOMER can access /account but is blocked from partner, influencer, and staff portals
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > generates Schema.org compliant TravelAgency JSON-LD
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > generates Schema.org compliant TouristTrip JSON-LD with itinerary elements
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > getSiteUrl & getCanonicalUrl > derives origin strictly from SITE_URL
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > getSiteUrl & getCanonicalUrl > strips trailing slashes cleanly
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > getSiteUrl & getCanonicalUrl > falls back to NEXT_PUBLIC_SITE_URL when SITE_URL is not set
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Robots.txt Rules (robots.ts) > disallows all crawl on staging or non-production deployments (Item H)
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Robots.txt Rules (robots.ts) > disallows all sensitive private portals, auth, vouchers, checkout, and apis
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Robots.txt Rules (robots.ts) > allows public marketing, tour building, packages, and destination guides
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Robots.txt Rules (robots.ts) > configures robots.txt to shield private portals and allow public indexing
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Sitemap.xml Generation (sitemap.ts) > generates sitemap with root and planner routes
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Sitemap.xml Generation (sitemap.ts) > includes all public marketing routes and all catalog destinations
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Sitemap.xml Generation (sitemap.ts) > contains zero private, admin, partner, auth, or voucher routes
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > auth layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > account layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > admin layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > partner layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > influencer layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > checkout layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Noindex Meta Tags on Private Portals > verify voucher layout specifies noindex, nofollow
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > packages layout declares canonical /packages
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > plan layout declares canonical /plan
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > gallery layout declares canonical /gallery
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > policies layout declares canonical /policies
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > places dynamic metadata generates canonical URL from SITE_URL
-+ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11, Item 2) > Per-Route Public Canonical URLs and Metadata > places dynamic metadata returns fallback title for unknown slugs
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: getSiteUrl & getCanonicalUrl > derives origin strictly from SITE_URL
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: getSiteUrl & getCanonicalUrl > strips trailing slashes cleanly
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: getSiteUrl & getCanonicalUrl > falls back to NEXT_PUBLIC_SITE_URL when SITE_URL is not set
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: Robots.txt Rules (robots.ts) > disallows all crawl on staging or non-production deployments (Item H)
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: Robots.txt Rules (robots.ts) > disallows all sensitive private portals, auth, vouchers, checkout, and apis
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: Robots.txt Rules (robots.ts) > allows public marketing, tour building, packages, and destination guides
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: Sitemap.xml Generation (sitemap.ts) > includes all public marketing routes and all catalog destinations
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Item 2: Sitemap.xml Generation (sitemap.ts) > contains zero private, admin, partner, auth, or voucher routes
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > auth layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > account layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > admin layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > partner layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > influencer layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > checkout layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Noindex Meta Tags on Private Portals > verify voucher layout specifies noindex, nofollow
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > packages layout declares canonical /packages
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > plan layout declares canonical /plan
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > gallery layout declares canonical /gallery
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > policies layout declares canonical /policies
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > places dynamic metadata generates canonical URL from SITE_URL
++ tests/unit/seo_and_hardening.test.ts > SEO, Metadata & Hardening (Phase 10 & 11) > Per-Route Public Canonical URLs and Metadata > places dynamic metadata returns fallback title for unknown slugs
 + tests/unit/server_page_authorization.test.ts > Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects > getDefaultRedirectForRole authoritatively resolves home portal per role > maps ADMIN and WEBSITE_MANAGER to /admin
 + tests/unit/server_page_authorization.test.ts > Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects > getDefaultRedirectForRole authoritatively resolves home portal per role > maps CUSTOMER to /account
 + tests/unit/server_page_authorization.test.ts > Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects > getDefaultRedirectForRole authoritatively resolves home portal per role > maps HOTEL_OWNER to /partner/hotel
