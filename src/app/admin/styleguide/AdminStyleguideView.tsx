@@ -1,17 +1,22 @@
 "use client";
 
 import React, { useState } from "react";
-import { DashboardShell } from "@/components/layout/DashboardShell";
-import { KPICard } from "@/components/ui/KPICard";
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { FilterBar } from "@/components/ui/FilterBar";
-import { DataTable, Column } from "@/components/ui/DataTable";
+import { DotGrid } from "@/components/ui/DotGrid";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import {
   Compass,
   ShieldCheck,
   CheckCircle2,
   Calendar,
+  Info,
+  ExternalLink,
+  Search,
 } from "lucide-react";
 
 interface SampleItem {
@@ -25,50 +30,41 @@ interface SampleItem {
 const SAMPLE_DATA: SampleItem[] = [
   {
     id: "1",
-    name: "Luxury Accommodation Allotment",
+    name: "Luxury Heritage Boutique Allotment",
     category: "Boutique Heritage",
     status: "CONFIRMED",
-    price: "$240 / night",
+    price: "$240.00 / night",
   },
   {
     id: "2",
-    name: "Chauffeured Fleet Unit",
+    name: "Chauffeured Electric Fleet Unit",
     category: "Chauffeured Fleet",
     status: "IN_PROGRESS",
-    price: "$95 / day",
+    price: "$95.00 / day",
   },
   {
     id: "3",
-    name: "Attraction Safari Jeep Entry",
+    name: "Attraction Safari Jeep Entry Permit",
     category: "Attraction Package",
-    status: "PENDING_CONFIRMATION",
-    price: "$140 / jeep",
+    status: "PENDING",
+    price: "$140.00 / jeep",
   },
   {
     id: "4",
-    name: "Ella Mountain Railway Reserved Seat",
+    name: "Ella Mountain Railway Reserved First Class",
     category: "Scenic Train",
-    status: "WAITING_30_DAY_WINDOW",
-    price: "$45 / pax",
+    status: "CANCELLED",
+    price: "$45.00 / pax",
   },
 ];
 
 export function AdminStyleguideView() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("ALL");
+  const [demoInput, setDemoInput] = useState("");
+  const [demoSelect, setDemoSelect] = useState("1");
 
   const isProduction = process.env.NODE_ENV === "production";
-
-  const columns: Column<SampleItem>[] = [
-    { key: "name", header: "Entity Name" },
-    { key: "category", header: "Category" },
-    {
-      key: "status",
-      header: "Live Status",
-      render: (item) => <StatusChip label={item.status} status={item.status} />,
-    },
-    { key: "price", header: "Rate (USD)", align: "right" },
-  ];
 
   const filteredData = SAMPLE_DATA.filter((item) => {
     const matchSearch =
@@ -79,153 +75,314 @@ export function AdminStyleguideView() {
   });
 
   return (
-    <DashboardShell
-      role="ADMIN"
-      title="Design System & Style Guide"
-      subtitle="Living token catalog & component specs"
-      actions={
-        <div className="flex items-center gap-2">
+    <div className="min-h-screen bg-canvas text-primary-ink font-body p-4 sm:p-8">
+      {/* Header Landmark */}
+      <header className="max-w-7xl mx-auto mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-border-subtle">
+        <div>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-1">
+            <Link href="/admin" className="text-xs text-brand-link hover:underline">
+              ← Return to Admin
+            </Link>
+            <span className="text-xs text-secondary-ink">/</span>
+            <span className="text-xs text-secondary-ink font-medium">Style Guide</span>
+          </nav>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary-ink">
+            Genesis Design System &amp; Living Style Guide
+          </h1>
+          <p className="text-xs sm:text-sm text-secondary-ink mt-1">
+            Authoritative tokens, typography, and base UI components suite (Build Step 1)
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
           <ThemeToggle />
           <StatusChip label="WCAG 2.2 AA Verified" variant="success" />
         </div>
-      }
-    >
-      {/* Dev Mode Banner */}
-      {!isProduction && (
-        <div className="p-3 rounded-xl bg-gold/10 border border-gold/30 text-ink text-xs flex items-center justify-between">
-          <span>Design System Reference (Internal Staff Specs)</span>
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gold text-ink">DEV_ONLY</span>
-        </div>
-      )}
+      </header>
 
-      {/* Color Palette Swatches */}
-      <section className="space-y-4">
-        <h2 className="font-serif text-xl font-bold text-ink">Design Tokens (Blueprint 8.2)</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
-          <div className="p-3 rounded-xl bg-pearl border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-pearl border border-muted/20 mb-2" />
-            <span className="text-xs font-bold block">Pearl</span>
-            <span className="text-[10px] text-muted font-mono">--pearl</span>
+      {/* Main Content Landmark */}
+      <main className="max-w-7xl mx-auto space-y-10">
+        {/* Dev Mode Banner */}
+        {!isProduction && (
+          <div className="p-3.5 rounded-card bg-surface-alt border border-border-subtle text-secondary-ink text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Info className="w-4 h-4 text-brand-link flex-shrink-0" />
+              <span>
+                Genesis Living Style Guide — Strictly for internal development reference. Fails closed with 404 in production.
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-pill text-[10px] font-bold bg-brand-primary text-white">
+              DEV_ONLY
+            </span>
+          </div>
+        )}
+
+        {/* SECTION 1: BUTTONS SUITE */}
+        <section aria-labelledby="section-buttons" className="space-y-4">
+          <div>
+            <h2 id="section-buttons" className="text-xl font-bold font-display text-primary-ink">
+              1. Button Suite (<code>Button.tsx</code>)
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              Primary filled #5B5DE8 (both themes) with #FFFFFF text. Touch targets on mobile viewports &lt; 768px strictly enforce 44px min height.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-surface border border-muted/20 mb-2" />
-            <span className="text-xs font-bold block">Surface</span>
-            <span className="text-[10px] text-muted font-mono">--surface</span>
+          <Card padding="md" className="space-y-6">
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">Button Variants</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="primary">Primary Action</Button>
+                <Button variant="secondary">Secondary Action</Button>
+                <Button variant="ghost">Ghost Action</Button>
+                <Button variant="destructive">Destructive Action</Button>
+                <Button variant="primary" disabled>Disabled State</Button>
+                <Button variant="primary" isLoading>Loading State</Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">
+                Button Sizes (Desktop: 32px, 38px, 44px | Mobile: Min 44px)
+              </h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button size="sm">Small (32px / 44px mob)</Button>
+                <Button size="md">Medium (38px / 44px mob)</Button>
+                <Button size="lg">Large (44px)</Button>
+              </div>
+            </div>
+          </Card>
+        </section>
+
+        {/* SECTION 2: FORM CONTROLS */}
+        <section aria-labelledby="section-forms" className="space-y-4">
+          <div>
+            <h2 id="section-forms" className="text-xl font-bold font-display text-primary-ink">
+              2. Form Controls (<code>Input.tsx</code>, <code>Select.tsx</code>)
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              1px controls border (<code>border-controls</code>), 6px radius (<code>rounded-input</code>), mobile 16px text size to prevent iOS Safari auto-zoom.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-ocean mb-2" />
-            <span className="text-xs font-bold block">Ocean</span>
-            <span className="text-[10px] text-muted font-mono">--ocean</span>
+          <Card padding="md" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <Input
+                label="Lead Guest Full Name"
+                placeholder="e.g. Nalin Perera"
+                value={demoInput}
+                onChange={(e) => setDemoInput(e.target.value)}
+                helperText="Stored securely with operational field-level masking"
+              />
+              <Input
+                label="Passport / National ID"
+                placeholder="Required for park permits"
+                error={demoInput.length > 0 && demoInput.length < 3 ? "Name is too short for international travel" : undefined}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <Select
+                label="Assigned Vehicle Category"
+                value={demoSelect}
+                onChange={(e) => setDemoSelect(e.target.value)}
+                helperText="Enforces CAP rules per vehicle capacity"
+              >
+                <option value="1">Luxury Sedan (1-3 Pax)</option>
+                <option value="2">Executive Van (4-7 Pax)</option>
+                <option value="3">Mini Coach (8-14 Pax)</option>
+              </Select>
+              <Select
+                label="Disabled Selection Example"
+                disabled
+                value="disabled"
+              >
+                <option value="disabled">Unavailable Fleet Unit</option>
+              </Select>
+            </div>
+          </Card>
+        </section>
+
+        {/* SECTION 3: STATUS CHIPS */}
+        <section aria-labelledby="section-chips" className="space-y-4">
+          <div>
+            <h2 id="section-chips" className="text-xl font-bold font-display text-primary-ink">
+              3. Status Chips (<code>StatusChip.tsx</code>)
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              Pill-shaped (<code>rounded-full</code>), paired with SVG icon and text label. Never conveys status by color alone.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-gold mb-2" />
-            <span className="text-xs font-bold block">Gold</span>
-            <span className="text-[10px] text-muted font-mono">--gold</span>
+          <Card padding="md" className="flex flex-wrap items-center gap-3">
+            <StatusChip label="PAID_LOCKED" status="PAID_LOCKED" />
+            <StatusChip label="IN_PROGRESS" status="IN_PROGRESS" />
+            <StatusChip label="DEPOSIT_PAID" status="DEPOSIT_PAID" />
+            <StatusChip label="PENDING_REVIEW" status="PENDING" />
+            <StatusChip label="CANCELLED" status="CANCELLED" />
+            <StatusChip label="Neutral Information" variant="neutral" />
+          </Card>
+        </section>
+
+        {/* SECTION 4: CARDS & CONTAINERS */}
+        <section aria-labelledby="section-cards" className="space-y-4">
+          <div>
+            <h2 id="section-cards" className="text-xl font-bold font-display text-primary-ink">
+              4. Cards &amp; Containers (<code>Card.tsx</code>)
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              Flat cards with 1px border (<code>border-subtle</code>), 12px border radius (<code>rounded-card</code>), and optional interactive hover lift.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-ink mb-2" />
-            <span className="text-xs font-bold block">Ink</span>
-            <span className="text-[10px] text-muted font-mono">--ink</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card padding="md" className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">Confirmed Bookings</span>
+                <CheckCircle2 className="w-4 h-4 text-brand-link" />
+              </div>
+              <div className="text-2xl font-bold font-display text-primary-ink">142</div>
+              <p className="text-xs text-status-success-text font-medium">+12% vs last month</p>
+            </Card>
+
+            <Card padding="md" className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">Awaiting Wire</span>
+                <Calendar className="w-4 h-4 text-status-warning-text" />
+              </div>
+              <div className="text-2xl font-bold font-display text-primary-ink">8</div>
+              <p className="text-xs text-status-warning-text font-medium">72h hold active</p>
+            </Card>
+
+            <Card padding="md" className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">Railway Queue</span>
+                <Compass className="w-4 h-4 text-brand-link" />
+              </div>
+              <div className="text-2xl font-bold font-display text-primary-ink">19</div>
+              <p className="text-xs text-secondary-ink font-medium">T-31 window monitoring</p>
+            </Card>
+
+            <Card padding="md" className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">Security Audits</span>
+                <ShieldCheck className="w-4 h-4 text-status-success-text" />
+              </div>
+              <div className="text-2xl font-bold font-display text-primary-ink">100%</div>
+              <p className="text-xs text-status-success-text font-medium">Zero PII leaks detected</p>
+            </Card>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-muted mb-2" />
-            <span className="text-xs font-bold block">Muted</span>
-            <span className="text-[10px] text-muted font-mono">--muted</span>
+          <Card interactive padding="md" className="mt-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-bold text-base text-primary-ink">Interactive Journey Card (Hover Lift Demo)</h3>
+                <p className="text-xs text-secondary-ink mt-0.5">
+                  Hover to observe subtle -2px lift and soft shadow. Disabled automatically under <code>prefers-reduced-motion</code>.
+                </p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-brand-link" />
+            </div>
+          </Card>
+        </section>
+
+        {/* SECTION 5: HERO DOT GRID DEMO */}
+        <section aria-labelledby="section-dotgrid" className="space-y-4">
+          <div>
+            <h2 id="section-dotgrid" className="text-xl font-bold font-display text-primary-ink">
+              5. Interactive Dot Grid (<code>DotGrid.tsx</code>)
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              Active default on desktop homepage hero. Decorative (<code>aria-hidden=&quot;true&quot;</code>), reactive to mouse proximity, skipped on mobile and reduced motion.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-success mb-2" />
-            <span className="text-xs font-bold block">Success</span>
-            <span className="text-[10px] text-muted font-mono">--success</span>
+          <Card padding="none" className="relative h-48 w-full flex items-center justify-center bg-surface overflow-hidden">
+            <DotGrid />
+            <div className="relative z-10 text-center pointer-events-none p-4">
+              <span className="text-xs font-mono text-brand-link tracking-wider uppercase font-semibold">Interactive Canvas Grid</span>
+              <h3 className="font-display text-lg font-bold text-primary-ink mt-1">Move cursor across the surface to preview dot reaction</h3>
+            </div>
+          </Card>
+        </section>
+
+        {/* SECTION 6: EDITORIAL DATA LIST */}
+        <section aria-labelledby="section-table" className="space-y-4">
+          <div>
+            <h2 id="section-table" className="text-xl font-bold font-display text-primary-ink">
+              6. Editorial Data List Pattern
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
+              Editorial list with 1px dividers, row hover, Genesis typography, and chip filtering.
+            </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-surface border border-muted/20 text-center">
-            <div className="h-10 rounded-lg bg-danger mb-2" />
-            <span className="text-xs font-bold block">Danger</span>
-            <span className="text-[10px] text-muted font-mono">--danger</span>
-          </div>
-        </div>
-      </section>
+          <Card padding="md" className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-4 border-b border-border-subtle">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-secondary-ink absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter catalog items..."
+                  aria-label="Filter catalog items"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-surface rounded-input border border-border-controls text-primary-ink placeholder:text-secondary-ink focus:outline-none focus:ring-2 focus:ring-brand-primary"
+                />
+              </div>
 
-      {/* KPI Cards */}
-      <section className="space-y-4">
-        <h2 className="font-serif text-xl font-bold text-ink">Key Performance Indicators (KPICard)</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard
-            title="Today's Arrivals"
-            value="14"
-            subtext="Bandaranaike BIA Terminal"
-            icon={<Calendar className="w-5 h-5" />}
-            trend={{ value: "+2 vs yesterday", isPositive: true }}
-          />
-          <KPICard
-            title="Active Island Tours"
-            value="28"
-            subtext="Across 6 Destinations"
-            icon={<Compass className="w-5 h-5" />}
-          />
-          <KPICard
-            title="Gross Revenue (USD)"
-            value="$42,850"
-            subtext="Confirmed Bookings"
-            icon={<ShieldCheck className="w-5 h-5" />}
-            trend={{ value: "+18%", isPositive: true }}
-          />
-          <KPICard
-            title="Partner Confirmations"
-            value="98.2%"
-            subtext="Response rate under 2h"
-            icon={<CheckCircle2 className="w-5 h-5" />}
-          />
-        </div>
-      </section>
+              <div className="flex flex-wrap items-center gap-2">
+                {["ALL", "CONFIRMED", "IN_PROGRESS", "PENDING", "CANCELLED"].map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setFilter(opt)}
+                    className={`px-3 py-1 text-xs rounded-pill border transition-colors ${
+                      filter === opt
+                        ? "bg-brand-primary text-white border-brand-primary font-semibold"
+                        : "bg-surface text-secondary-ink border-border-subtle hover:bg-surface-alt font-medium"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* Status Chips */}
-      <section className="space-y-4">
-        <h2 className="font-serif text-xl font-bold text-ink">Status Chips (Plain Language)</h2>
-        <div className="flex flex-wrap gap-3 p-6 rounded-2xl bg-surface border border-muted/20">
-          <StatusChip label="Booking Confirmed" status="CONFIRMED" />
-          <StatusChip label="30% Deposit Paid" status="DEPOSIT_PAID" />
-          <StatusChip label="Waiting Partner Confirmation" status="PENDING_CONFIRMATION" />
-          <StatusChip label="15-Minute Soft Hold Active" status="SOFT_HOLD" />
-          <StatusChip label="Trip Milestone Completed" status="STOP_COMPLETED" />
-          <StatusChip label="Chauffeur Breakdown Reported" status="BREAKDOWN_REPORTED" />
-          <StatusChip label="Waiting 30-Day Railway Window" status="WAITING_30_DAY_WINDOW" />
-        </div>
-      </section>
-
-      {/* Responsive Filterable Data Table */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-xl font-bold text-ink">Responsive Data Table</h2>
-        </div>
-
-        <FilterBar
-          searchQuery={search}
-          onSearchChange={setSearch}
-          activeFilter={filter}
-          onFilterChange={setFilter}
-          filterOptions={[
-            { id: "ALL", label: "All Items", count: SAMPLE_DATA.length },
-            { id: "CONFIRMED", label: "Confirmed", count: 1 },
-            { id: "IN_PROGRESS", label: "In Progress", count: 1 },
-            { id: "PENDING_CONFIRMATION", label: "Pending", count: 1 },
-          ]}
-        />
-
-        <DataTable
-          columns={columns}
-          data={filteredData}
-          keyExtractor={(item) => item.id}
-          emptyTitle="No matching entities"
-          emptyMessage="Try adjusting your search query or filter chip."
-        />
-      </section>
-    </DashboardShell>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border-subtle text-xs font-semibold text-secondary-ink uppercase tracking-wider">
+                    <th scope="col" className="pb-3 pr-4">Entity Name</th>
+                    <th scope="col" className="pb-3 px-4">Category</th>
+                    <th scope="col" className="pb-3 px-4">Status</th>
+                    <th scope="col" className="pb-3 pl-4 text-right">Rate (USD)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {filteredData.map((item) => (
+                    <tr key={item.id} className="hover:bg-surface-alt transition-colors">
+                      <td className="py-3 pr-4 font-medium text-primary-ink">{item.name}</td>
+                      <td className="py-3 px-4 text-secondary-ink text-xs">{item.category}</td>
+                      <td className="py-3 px-4">
+                        <StatusChip label={item.status} status={item.status} size="sm" />
+                      </td>
+                      <td className="py-3 pl-4 text-right font-mono text-xs text-primary-ink">{item.price}</td>
+                    </tr>
+                  ))}
+                  {filteredData.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-sm text-secondary-ink">
+                        No entities match the selected filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </section>
+      </main>
+    </div>
   );
 }

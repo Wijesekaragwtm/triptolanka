@@ -2,12 +2,12 @@
 VITEST TEST RUNNER JSON RECONCILIATION SUMMARY
 ===================================================================
 Baseline Tag (staging-prep-merged): 169 tests across 22 files
-Current HEAD                      : 409 tests across 32 files
-Net Change                        : +240 tests
+Current HEAD                      : 424 tests across 34 files
+Net Change                        : +255 tests
 Exact Matches                     : 169
 Renamed Tests                     : 0
 Truly Removed Tests               : 0
-Added Tests                       : 240
+Added Tests                       : 255
 ===================================================================
 
 -------------------------------------------------------------------
@@ -37,7 +37,7 @@ tests/unit/session_latency_benchmark.test.ts           : 2
 tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-2. HEAD PER-FILE COUNT (Current HEAD, Total: 409)
+2. HEAD PER-FILE COUNT (Current HEAD, Total: 424)
 -------------------------------------------------------------------
 src/server/env.test.ts                                 : 10
 supabase/tests/schema_and_triggers.test.ts             : 11
@@ -54,8 +54,10 @@ tests/unit/confirmation_letter.test.ts                 : 6
 tests/unit/demo_data_production_invariant.test.ts      : 15
 tests/unit/dispatch_reassignment.test.ts               : 4
 tests/unit/dynamic_vehicles_and_stays.test.ts          : 6
+tests/unit/genesis_base_components.test.tsx            : 11
 tests/unit/golden_vectors.test.ts                      : 20
 tests/unit/navigation_and_progressive_enhancement.test.ts : 18
+tests/unit/no_raw_colors_lint.test.ts                  : 4
 tests/unit/page_error_status_guards.test.ts            : 6
 tests/unit/page_guard_cache_policy.test.ts             : 4
 tests/unit/page_guard_coverage.test.ts                 : 101
@@ -82,7 +84,7 @@ tests/unit/voucher_and_operations.test.ts              : 4
 (None - zero tests were removed)
 
 -------------------------------------------------------------------
-5. ADDED TESTS (Total: 240)
+5. ADDED TESTS (Total: 255)
 -------------------------------------------------------------------
 + src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 401 when unauthenticated
@@ -135,6 +137,17 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > strictly blocks assets flagged as SAMPLE in production
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > strictly blocks Unsplash placeholder URLs in production media gate
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking) > allows verified production CDN and local static assets
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Button Component > renders primary button with filled brand color and white text (never --text)
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Button Component > enforces minimum 44px height touch target for mobile viewports on all sizes
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Button Component > renders destructive variant with semantic error tokens
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Card Component > renders flat card with 1px border and 12px border radius (rounded-card)
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Card Component > applies interactive hover lift classes when interactive prop is true
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Input and Select Components > renders input with controls boundary token and 16px mobile text to prevent iOS zoom
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Input and Select Components > renders input with error state
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > Input and Select Components > renders select dropdown with matching boundary token and chevron indicator
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > StatusChip Component > renders pill-shaped chip (rounded-full) with icon and descriptive text
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > StatusChip Component > renders warning status for pending review states
++ tests/unit/genesis_base_components.test.tsx > Genesis Base Components Suite (Build Step 1) > DotGrid Component > renders decorative canvas container with aria-hidden=true
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > public navigation includes Gallery in the public header and drawer
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > first-paint navigation lists every allowed option for every role without hidden options
 + tests/unit/navigation_and_progressive_enhancement.test.ts > PR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries > PR-G1: Website Manager cannot see or access Admin Finance or sensitive areas
@@ -153,6 +166,10 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/navigation_and_progressive_enhancement.test.ts > Item 7: Query Parameters Zod Validation & Allow-Lists > rejects and strips malformed or unallowed package query values
 + tests/unit/navigation_and_progressive_enhancement.test.ts > Item 7: Query Parameters Zod Validation & Allow-Lists > rejects and strips malformed or unallowed addDestination values
 + tests/unit/navigation_and_progressive_enhancement.test.ts > Item 7: Query Parameters Zod Validation & Allow-Lists > parses URLSearchParams instances correctly
++ tests/unit/no_raw_colors_lint.test.ts > AST Lint Rule: no-raw-colors (Genesis Guardrail, Build Step 1) > proves the rule strictly fails on a deliberate raw hex violation
++ tests/unit/no_raw_colors_lint.test.ts > AST Lint Rule: no-raw-colors (Genesis Guardrail, Build Step 1) > proves the rule strictly fails on a deliberate raw Tailwind palette violation
++ tests/unit/no_raw_colors_lint.test.ts > AST Lint Rule: no-raw-colors (Genesis Guardrail, Build Step 1) > passes cleanly on Genesis semantic token and utility classes
++ tests/unit/no_raw_colors_lint.test.ts > AST Lint Rule: no-raw-colors (Genesis Guardrail, Build Step 1) > respects allowlist for globals.css and email templates
 + tests/unit/page_error_status_guards.test.ts > Page Error Status & Outage Guards (Item 3) > Database lookup failure (503): redirects to /unavailable (NOT /auth/sign-in)
 + tests/unit/page_error_status_guards.test.ts > Page Error Status & Outage Guards (Item 3) > Suspended / Blocked user: redirects to /auth/suspended (NOT /auth/sign-in redirect loop)
 + tests/unit/page_error_status_guards.test.ts > Page Error Status & Outage Guards (Item 3) > Suspended account status page renders clear explanation and support contact

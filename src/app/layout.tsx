@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Fraunces, Manrope } from "next/font/google";
+import { generalSans, dmSans, jetbrainsMono } from "@/app/fonts";
 import { generateOrganizationJsonLd } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/seo/config";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import "./globals.css";
 
+// Retain legacy font variables during Step 1 migration
 const fraunces = Fraunces({
   subsets: ["latin"],
   variable: "--font-fraunces",
@@ -49,37 +52,53 @@ export const metadata: Metadata = {
 const themeInitializerScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('pearlians_theme');
+    var match = document.cookie.match(/(?:^|; )pearlians_theme=([^;]*)/);
+    var cookieTheme = match ? decodeURIComponent(match[1]) : null;
+    var stored = cookieTheme || localStorage.getItem('pearlians_theme');
     var isDark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (isDark) {
-      document.documentElement.classList.add('dark');
+      document.documentElement.classList.add('dark', 'theme-dark');
+      document.documentElement.classList.remove('theme-light');
       document.documentElement.style.colorScheme = 'dark';
     } else {
-      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.remove('dark', 'theme-dark');
+      document.documentElement.classList.add('theme-light');
       document.documentElement.style.colorScheme = 'light';
     }
   } catch (e) {}
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const orgJsonLd = generateOrganizationJsonLd();
+  const cookieStore = await cookies();
+  const serverTheme = cookieStore.get("pearlians_theme")?.value;
+  const initialThemeClass =
+    serverTheme === "dark"
+      ? "dark theme-dark"
+      : serverTheme === "light"
+      ? "theme-light"
+      : "";
 
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${manrope.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${generalSans.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${manrope.variable} ${initialThemeClass}`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitializerScript }} />
       </head>
-      <body className="min-h-screen antialiased bg-pearl text-ink font-sans transition-colors duration-200">
+      <body className="min-h-screen antialiased bg-canvas text-primary-ink font-sans transition-colors duration-200">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider initialServerTheme={serverTheme as any}>{children}</ThemeProvider>
       </body>
     </html>
   );

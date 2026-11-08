@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-type ThemeMode = "system" | "light" | "dark";
+export type ThemeMode = "system" | "light" | "dark";
 
 interface ThemeContextType {
   theme: ThemeMode;
@@ -18,13 +18,21 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const THEME_COOKIE_NAME = "pearlians_theme";
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
+export function ThemeProvider({
+  children,
+  initialServerTheme,
+}: {
+  children: React.ReactNode;
+  initialServerTheme?: ThemeMode;
+}) {
+  const [theme, setThemeState] = useState<ThemeMode>(initialServerTheme || "system");
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(
+    initialServerTheme === "dark" ? "dark" : "light"
+  );
 
   useEffect(() => {
     // Read persisted theme from localStorage or cookie
-    const stored = (localStorage.getItem(THEME_COOKIE_NAME) || "system") as ThemeMode;
+    const stored = (localStorage.getItem(THEME_COOKIE_NAME) || initialServerTheme || "system") as ThemeMode;
     setThemeState(stored);
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -36,9 +44,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setResolvedTheme(active);
 
       if (isDark) {
-        document.documentElement.classList.add("dark");
+        document.documentElement.classList.add("dark", "theme-dark");
+        document.documentElement.classList.remove("theme-light");
       } else {
-        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.remove("dark", "theme-dark");
+        document.documentElement.classList.add("theme-light");
       }
       document.documentElement.style.colorScheme = active;
     }
@@ -52,7 +62,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
     mediaQuery.addEventListener("change", listener);
     return () => mediaQuery.removeEventListener("change", listener);
-  }, [theme]);
+  }, [theme, initialServerTheme]);
 
   const setTheme = (newTheme: ThemeMode) => {
     setThemeState(newTheme);
@@ -71,9 +81,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setResolvedTheme(active);
 
     if (isDark) {
-      document.documentElement.classList.add("dark");
+      document.documentElement.classList.add("dark", "theme-dark");
+      document.documentElement.classList.remove("theme-light");
     } else {
-      document.documentElement.classList.remove("dark");
+      document.documentElement.classList.remove("dark", "theme-dark");
+      document.documentElement.classList.add("theme-light");
     }
     document.documentElement.style.colorScheme = active;
   };

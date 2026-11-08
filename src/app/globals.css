@@ -4,57 +4,101 @@
 
 @layer base {
   :root {
-    /* Blueprint 8.2 Design Tokens - Light Mode */
-    --pearl: #F8F6F1;
+    /* Genesis Authoritative Tokens - Light Mode */
+    --bg: #FAFAFA;
     --surface: #FFFFFF;
-    --surface-elevated: #FDFCF9;
-    --ink: #0B1F2A;
-    --muted: #4A5B66;
-    --ocean: #0B6E7F;
-    --ocean-hover: #085360;
+    --surface-alt: #F4F4F6;
+    --border: #E8E8EC;
+    --border-strong: #8A8A94;
+    --text: #0A0A0A;
+    --text-2: #6B6B6B;
+    --muted: #9C9C9C;
+    --primary: #5B5DE8;
+    --primary-hover: #4F46E5;
+    --primary-text: #4F46E5;
+    --secondary: #20970B;
+    --success: #10B981;
+    --success-text: #047857;
+    --success-bg: #ECFDF5;
+    --warning: #F59E0B;
+    --warning-text: #B45309;
+    --warning-bg: #FFFBEB;
+    --error: #EF4444;
+    --error-text: #B91C1C;
+    --error-bg: #FEF2F2;
+
+    /* Legacy aliases for backward compatibility during Step 1 */
+    --pearl: var(--bg);
+    --surface-elevated: var(--surface-alt);
+    --ink: var(--text);
+    --ocean: var(--primary);
+    --ocean-hover: var(--primary-hover);
     --gold: #E8B04B;
     --gold-hover: #D49D38;
-    --success: #17692F;
-    --danger: #B3261E;
-    --border: rgba(74, 91, 102, 0.18);
-
-    --radius: 1rem; /* 16px cards */
+    --danger: var(--error);
+    --radius: 0.75rem; /* 12px cards per Genesis */
   }
 
-  .dark {
-    /* Blueprint 8.2 Design Tokens - Dark Mode */
-    --pearl: #0B1F2A;
-    --surface: #132D3C;
-    --surface-elevated: #1B3C4F;
-    --ink: #F8F6F1;
-    --muted: #9BB0BC;
-    --ocean: #5CC4D4;
+  .dark,
+  .theme-dark {
+    /* Genesis Authoritative Tokens - Dark Mode */
+    --bg: #0B0B0F;
+    --surface: #141418;
+    --surface-alt: #1C1C22;
+    --border: #2A2A31;
+    --border-strong: #6F6F7A;
+    --text: #F4F4F5;
+    --text-2: #A1A1AA;
+    --muted: #71717A;
+    --primary: #5B5DE8;
+    --primary-hover: #6264EF; /* Option A: approved lighter dark-mode hover token */
+    --primary-text: #A5B4FC;
+    --secondary: #20970B;
+    --success: #10B981;
+    --success-text: #34D399;
+    --success-bg: rgba(16, 185, 129, 0.12);
+    --warning: #F59E0B;
+    --warning-text: #FBBF24;
+    --warning-bg: rgba(245, 158, 11, 0.12);
+    --error: #EF4444;
+    --error-text: #F87171;
+    --error-bg: rgba(239, 68, 68, 0.12);
+
+    /* Legacy aliases */
+    --pearl: var(--bg);
+    --surface-elevated: var(--surface-alt);
+    --ink: var(--text);
+    --ocean: var(--primary-text);
     --ocean-hover: #7BD2DF;
     --gold: #E8B04B;
     --gold-hover: #F2C36E;
-    --success: #4CAF50;
-    --danger: #E57373;
-    --border: rgba(155, 176, 188, 0.22);
+    --danger: var(--error);
   }
 
   html {
     color-scheme: light;
   }
 
-  html.dark {
+  html.dark,
+  html.theme-dark {
     color-scheme: dark;
   }
 
   body {
-    background-color: var(--pearl);
-    color: var(--ink);
-    font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-dm-sans), var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, .font-serif {
-    font-family: var(--font-fraunces), Georgia, serif;
+  h1, h2, h3, .font-serif, .font-display {
+    font-family: var(--font-general-sans), var(--font-fraunces), Georgia, serif;
+    letter-spacing: -0.03em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   }
 
   /* Accessible high-contrast scrollbars */
@@ -63,7 +107,7 @@
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--pearl);
+    background: var(--bg);
   }
   ::-webkit-scrollbar-thumb {
     background: var(--muted);
@@ -71,7 +115,7 @@
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--ocean);
+    background: var(--primary);
   }
 }
 
@@ -110,4 +154,3 @@
     page-break-inside: avoid !important;
   }
 }
-

@@ -72,15 +72,15 @@ export function StatusChip({
 
   const variantStyles = {
     success:
-      "bg-success/15 text-success border-success/30 font-semibold",
+      "bg-status-success-bg text-status-success-text border-status-success/30 font-semibold",
     info:
-      "bg-ocean/15 text-ocean border-ocean/30 font-semibold",
+      "bg-surface-alt text-brand-link border-brand-link/30 font-semibold",
     warning:
-      "bg-gold/20 text-ink dark:text-gold border-gold/40 font-semibold",
+      "bg-status-warning-bg text-status-warning-text border-status-warning/30 font-semibold",
     danger:
-      "bg-danger/15 text-danger border-danger/30 font-semibold",
+      "bg-status-error-bg text-status-error-text border-status-error/30 font-semibold",
     neutral:
-      "bg-muted/15 text-muted border-muted/30 font-medium",
+      "bg-surface-alt text-secondary-ink border-border-subtle font-medium",
   };
 
   const sizeStyles = {
