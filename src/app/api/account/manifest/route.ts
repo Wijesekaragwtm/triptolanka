@@ -5,6 +5,7 @@ import { encryptPii } from "@/lib/security/crypto";
 import { createVoucherSignature } from "@/lib/voucher/qr-voucher";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { validateActiveUserSession } from "@/lib/auth/user-resolver";
+import { getBookingWithOwnershipCheck } from "@/lib/bookings/server-booking-service";
 
 const ManifestSubmissionSchema = z.object({
   bookingRef: z.string().min(3).max(64),
@@ -71,9 +72,25 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const bookingRef = request.nextUrl.searchParams.get("bookingRef") || "PL-2026-8812";
-  const leadGuestName = request.nextUrl.searchParams.get("leadGuest") || "Marcus Vance";
-  const startDate = request.nextUrl.searchParams.get("startDate") || "2026-11-15";
+  const bookingRef = request.nextUrl.searchParams.get("bookingRef");
+  if (!bookingRef) {
+    return NextResponse.json(
+      { error: "BAD_REQUEST", message: "Missing bookingRef query parameter." },
+      { status: 400 }
+    );
+  }
+
+  // IDOR & Ownership validation (Item 2)
+  const booking = await getBookingWithOwnershipCheck(bookingRef, session);
+  if (!booking) {
+    return NextResponse.json(
+      { error: "NOT_FOUND", message: "Booking not found." },
+      { status: 404 }
+    );
+  }
+
+  const leadGuestName = request.nextUrl.searchParams.get("leadGuest") || session.name || "Lead Traveler";
+  const startDate = request.nextUrl.searchParams.get("startDate") || booking.startDate || "2026-11-15";
 
   const signature = createVoucherSignature(
     bookingRef,
@@ -142,6 +159,16 @@ export async function POST(request: NextRequest) {
   }
 
   const data = parsed.data;
+
+  // IDOR & Ownership validation (Item 2)
+  const booking = await getBookingWithOwnershipCheck(data.bookingRef, session);
+  if (!booking) {
+    return NextResponse.json(
+      { error: "NOT_FOUND", message: "Booking not found." },
+      { status: 404 }
+    );
+  }
+
   const piiKey = getServerPiiKey();
 
   // Encrypt all passport numbers on the server with AES-256-GCM (SEC-03, DB-05)

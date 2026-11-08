@@ -385,5 +385,10 @@ DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-so
   - Log in with one of the 8 single-use recovery codes, confirm replay is rejected, and regenerate codes.
 - [ ] **Step 10 — Execute Real PayHere Sandbox Payment & IPN (`NEEDS STAGING RUN`):**
   - Complete a PayHere Sandbox checkout and confirm PayHere's IPN reaches `POST /api/webhooks/payhere` (public staging URL, not blocked by SSO/password) and transitions `processed_webhook_events.status = 'PROCESSED'`, `payments.status = 'CAPTURED'`, `tours.status = 'PAID_LOCKED'`, and issues an `invoices` row.
+- [ ] **Step 10b — Webhook Correlation in "My Bookings" Portal (`PR-G7`, `NEEDS STAGING RUN`):**
+  - Sign in to `https://<staging-url>/account` using the traveler account or email used during the Step 10 PayHere checkout.
+  - Verify that the confirmed booking appears immediately under "My Sri Lanka Journeys" (`/account`) with status badge "Confirmed", correct gross total, amount paid, balance due, route destinations pills, and functional action links ("View Full Journey & Manifest", "Print Official A4 Letter").
+  - Click "View Full Journey & Manifest" (`/account/tours/<booking-ref>`) -> verify expedition details load with stage 4 manifest.
+  - Sign in as a different customer account -> verify querying `/account/tours/<first-booking-ref>` returns HTTP 404 Not Found (strict IDOR isolation on staging).
 - [ ] **Step 11 — Post-Staging Cleanup (`NEEDS OWNER INPUT`):**
   - Remove `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PHONE`, and `HEALTH_INSPECT_SECRET`.

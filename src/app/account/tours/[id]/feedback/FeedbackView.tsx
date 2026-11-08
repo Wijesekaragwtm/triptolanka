@@ -13,8 +13,11 @@ import {
 import { generateReferralCode } from "@/lib/settlement/referrals-reviews";
 import { useSession } from "@/components/auth/SessionProvider";
 
+import { TravelerBookingSummary } from "@/lib/bookings/server-booking-service";
+
 interface FeedbackViewProps {
   bookingId: string;
+  booking?: TravelerBookingSummary;
 }
 
 export function FeedbackView({ bookingId }: FeedbackViewProps) {

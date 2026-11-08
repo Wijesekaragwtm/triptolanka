@@ -22,39 +22,57 @@ import {
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StatusChip } from "@/components/ui/StatusChip";
 
+import { TravelerBookingSummary } from "@/lib/bookings/server-booking-service";
+
 interface ManifestPassenger {
   fullName: string;
   nationality: string;
   passportNumber: string;
 }
 
-export function TourDetailView() {
+interface TourDetailViewProps {
+  booking?: TravelerBookingSummary;
+}
+
+export function TourDetailView({ booking }: TourDetailViewProps = {}) {
   const isProduction = process.env.NODE_ENV === "production";
   const params = useParams<{ id: string }>();
-  const bookingRef = params?.id || "PL-2026-8812";
+  const bookingRef = booking?.bookingRef || params?.id || "PL-2026-8812";
 
   const [activeTab, setActiveTab] = useState<"overview" | "manifest" | "voucher">("overview");
   const [sosActive, setSosActive] = useState(false);
   const [gpsLocation, setGpsLocation] = useState<string | null>(null);
 
   // Stage 4 manifest state
-  const [passengers, setPassengers] = useState<ManifestPassenger[]>([
-    { fullName: "Marcus Vance", nationality: "British", passportNumber: "P123456789" },
-    { fullName: "Sarah Vance", nationality: "British", passportNumber: "P987654321" },
-    { fullName: "Leo Vance", nationality: "British", passportNumber: "P554433221" },
-  ]);
+  const [passengers, setPassengers] = useState<ManifestPassenger[]>(
+    isProduction
+      ? [{ fullName: "", nationality: "", passportNumber: "" }]
+      : [
+          { fullName: "Marcus Vance", nationality: "British", passportNumber: "P123456789" },
+          { fullName: "Sarah Vance", nationality: "British", passportNumber: "P987654321" },
+          { fullName: "Leo Vance", nationality: "British", passportNumber: "P554433221" },
+        ]
+  );
   const [manifestSaved, setManifestSaved] = useState(false);
   const [manifestSaving, setManifestSaving] = useState(false);
   const [voucherSignature, setVoucherSignature] = useState<string>("server-hmac-pending");
 
   // Flight details
-  const [arrivalFlight, setArrivalFlight] = useState("UL 504 (Heathrow to Colombo)");
-  const [pagingName, setPagingName] = useState("Mr. Marcus Vance");
-  const [emergencyContact, setEmergencyContact] = useState({
-    name: "Eleanor Vance",
-    relationship: "Mother",
-    phone: "+44 7700 900123",
-  });
+  const [arrivalFlight, setArrivalFlight] = useState(
+    isProduction ? "" : "UL 504 (Heathrow to Colombo)"
+  );
+  const [pagingName, setPagingName] = useState(
+    isProduction ? "" : "Mr. Marcus Vance"
+  );
+  const [emergencyContact, setEmergencyContact] = useState(
+    isProduction
+      ? { name: "", relationship: "", phone: "" }
+      : {
+          name: "Eleanor Vance",
+          relationship: "Mother",
+          phone: "+44 7700 900123",
+        }
+  );
 
   useEffect(() => {
     let active = true;

@@ -243,12 +243,18 @@ export function InfluencerPortalView() {
 
             <button
               type="button"
-              disabled={payoutRequested || isRequestingPayout}
+              disabled={isProduction || payoutRequested || isRequestingPayout}
               onClick={handleRequestPayout}
               className="px-5 py-2.5 rounded-full bg-success text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-opacity flex items-center gap-1.5 shadow-sm self-start sm:self-auto"
             >
               <ArrowUpRight className="w-4 h-4" />
-              <span>{payoutRequested ? "Payout In Review ($252.00)" : "Request Payout ($252.00)"}</span>
+              <span>
+                {isProduction
+                  ? "No Payout Available ($0.00)"
+                  : payoutRequested
+                  ? "Payout In Review ($252.00)"
+                  : "Request Payout ($252.00)"}
+              </span>
             </button>
           </div>
 

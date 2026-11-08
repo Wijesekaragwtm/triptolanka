@@ -27,13 +27,14 @@ const DISPLAY_CURRENCIES: Record<string, { rate: number; decimals: number }> = {
 
 export default function CheckoutPage() {
   const store = useBuilderStore();
+  const isProduction = process.env.NODE_ENV === "production";
   const [pickupAddress, setPickupAddress] = useState("");
   const [largeSuitcases, setLargeSuitcases] = useState(2);
   const [cabinBags, setCabinBags] = useState(2);
-  const [fullName, setFullName] = useState("Marcus Vance");
-  const [whatsappPhone, setWhatsappPhone] = useState("+44 7700 900077");
-  const [country, setCountry] = useState("United Kingdom");
-  const [flightNumber, setFlightNumber] = useState("UL 504");
+  const [fullName, setFullName] = useState(isProduction ? "" : "Marcus Vance");
+  const [whatsappPhone, setWhatsappPhone] = useState(isProduction ? "" : "+44 7700 900077");
+  const [country, setCountry] = useState(isProduction ? "" : "United Kingdom");
+  const [flightNumber, setFlightNumber] = useState(isProduction ? "" : "UL 504");
   const [flightArrivalTime, setFlightArrivalTime] = useState("08:15");
   const [specialOccasion, setSpecialOccasion] = useState<"NONE" | "HONEYMOON" | "ANNIVERSARY" | "BIRTHDAY">("NONE");
   const [paymentPlanChoice, setPaymentPlanChoice] = useState<"DEPOSIT_30" | "FULL_100">("DEPOSIT_30");

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { REFERRAL_COOKIE_NAME, REFERRAL_COOKIE_MAX_AGE } from "@/lib/affiliate/constants";
+import { sanitizeReturnUrl } from "@/lib/security/url";
 
 export async function GET(
   request: NextRequest,
@@ -10,13 +11,11 @@ export async function GET(
   const cleanCode = (code || "").trim().toUpperCase();
 
   const searchParams = request.nextUrl.searchParams;
-  const targetDestination = searchParams.get("to") || "/";
+  const rawTarget = searchParams.get("to") || "/";
+  const safeTarget = sanitizeReturnUrl(rawTarget, "/");
 
-  // Safe internal redirect
-  const redirectUrl = new URL(
-    targetDestination.startsWith("/") ? targetDestination : "/",
-    request.nextUrl.origin
-  );
+  // Safe internal redirect (Item 6)
+  const redirectUrl = new URL(safeTarget, request.nextUrl.origin);
 
   const response = NextResponse.redirect(redirectUrl);
 

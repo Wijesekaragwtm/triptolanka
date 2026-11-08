@@ -1,5 +1,8 @@
 import { DynamicVehicle } from "./types";
 
+/**
+ * DEV_ONLY in-memory fallback vehicle fleet store used when PostgreSQL is offline in local dev or unit tests.
+ */
 export const INITIAL_DYNAMIC_VEHICLES: DynamicVehicle[] = [
   {
     id: "veh-hiace-01",

@@ -1,0 +1,609 @@
+﻿
+> pearlians@0.1.0 test
+> vitest run --reporter=verbose
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/G.W.Thushan Menaka/Documents/perlians[39m
+
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies all destinations were seeded with correct route_order_index (THE SPEC ┬º4.1)[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies app_settings seeded with Blueprint defaults (┬º4.11)[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies the 6 contract & display currencies seeded (Blueprint ┬º4.4)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies the default tiered cancellation policy seeded (Blueprint ┬º1)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies attractions seeded with child package add-on support (DEC-001)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies masked partner views strip sensitive fields (RBAC-11, RBAC-14)[32m 29[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mproves room inventory constraint prevents overbooking (Blueprint ┬º4.1)[32m 16[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies processed_webhook_events, payment_mismatch_alerts, and auth_lockouts schema (OPS-01, SEC-01)[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mverifies migration 009: admin_bootstrap_otps, serverless_rate_limits, session_version, and dynamic deposit threshold (SEC-08, OPS-01)[32m 21[2mms[22m[39m
+[90mstdout[2m | supabase/tests/schema_and_triggers.test.ts[2m > [22m[2mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22m[2mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state
+[22m[39m[SCHEMA CHECK & ROLLBACK VERIFIED] Migration 009 tables, columns, and settings verified and rolled back cleanly.
+
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mFix 6: executes schema-check SQL and rollback SQL for Migration 009 and verifies clean state[32m 34[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/schema_and_triggers.test.ts[2m > [22mPhase 1: PostgreSQL Schema, Views & Constraints Verification[2m > [22mHotfix-4 Item 2 & 4: verifies migration 010 guest_checkout_claims table and proves pg-mem does NOT enforce GRANT, REVOKE, or SET LOCAL ROLE[32m 27[2mms[22m[39m
+[90mstdout[2m | tests/unit/session_latency_benchmark.test.ts[2m > [22m[2mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22m[2mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)
+[22m[39m[SYNTHETIC BENCHMARK RESULT] Uncached DB Lookup (simulated 15ms RTT, N=10): avg=20.326ms | 30s Cache Hit (N=1000): avg=0.02449ms (NOTE: Synthetic in-process mock; measure real network RTT on staging)
+
+ [32mΓ£ô[39m tests/unit/session_latency_benchmark.test.ts[2m > [22mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22mmeasures SYNTHETIC uncached database lookup vs 30-second cache hit latency (real latency must be measured on staging)[32m 234[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/session_latency_benchmark.test.ts[2m > [22mSession Active-Check Synthetic Latency Benchmark & Cache Bypass Policy (Hotfix-3 Item 8)[2m > [22mverifies admin and money routes are marked to bypass the 30s session cache (0s revocation delay)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mrejects bootstrap attempt when email does not match ADMIN_BOOTSTRAP_EMAIL[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mrejects bootstrap attempt when phone does not match ADMIN_BOOTSTRAP_PHONE[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mrejects bootstrap attempt when OTP / identity is unverified[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mstrictly forces role to ADMIN and ignores forged client-supplied role[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mcreates admin and permanently disables bootstrap on subsequent call[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mcreates at most one admin when multiple concurrent requests race[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mwalks through the full first-login path: bootstrap, MFA setup without code, and TOTP login[32m 36[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mprompts un-enrolled staff to enroll MFA rather than locking them out[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mauthenticates staff using a valid single-use recovery code and burns it[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mallows authenticated staff to regenerate 8 new recovery codes via PUT /api/auth/mfa[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22menforces password policy on admin bootstrap: rejects < 12 chars and blacklisted passwords[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mFix 4 & Hotfix-3 Item 4: provisions admin password via Supabase Auth Admin API with NO role in user_metadata, and writes zero passwords or OTP codes to console[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mHotfix-3 Item 4: verifies no source file under src/ reads user_metadata for authorization or role[32m 42[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mHotfix-3 Item 9: deletes orphan Supabase Auth user when claim_admin_bootstrap_tx fails (lost race or invalid OTP), leaving no usable admin credential and allowing clean retry[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_bootstrap_safety.test.ts[2m > [22mAdmin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2, Hotfix-3 Item 4 & Item 9)[2m > [22mHotfix-5 Item 5: refuses MockSmsAdapter, MockWhatsAppAdapter, and ConsoleMockEmailAdapter in production, and completes bootstrap with email OTP verification alone (phoneOtpCode omitted)[32m 7[2mms[22m[39m
+node.exe : [90mstderr[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & 
+Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 7: guest 
+checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([90mstderr[2m...its own booking:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[22m[39m[FAIL CLOSED] guest_checkout_claims RPC unavailable (HTTP 500). Refusing guest token claim.
+
+[90mstderr[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API 
+Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 7: guest checkout 
+token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking
+[22m[39m[FAIL CLOSED] guest_checkout_claims lookup failed (HTTP 500).
+
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22msigns and verifies HMAC session tokens and rejects tampered tokens[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mblocks unauthenticated requests to /admin and /api/admin in middleware (SEC-01)[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22menforces role boundaries in middleware (CUSTOMER blocked from /admin, WEBSITE_MANAGER blocked from /admin/finance)[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mrecomputes authoritative tour price including packages on POST /api/checkout with signed guest token or active session (SEC-02, Fix 2)[32m 32[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mHotfix-3 Item 7: guest checkout token uses domain-separated HMAC key, is single-use for draft creation, and can only read its own booking[32m 22[2mms[22m[39m
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-nf-client-connection-ip"]
+
+[90mstdout[2m | tests/unit/api_and_middleware.test.ts[2m > [22m[2mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22m[2mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)
+[22m[39m[HEALTH HEADER INSPECTION] observedHeaderNames=["authorization","x-health-inspect-token","x-nf-client-connection-ip"]
+
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mverifies PayHere IPN webhook in constant time and enforces idempotency (SEC-06, G14)[32m 41[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mencrypts passport PII and signs QR voucher on the server via /api/account/manifest (SEC-03, Fix 2)[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/api_and_middleware.test.ts[2m > [22mSession HMAC, Middleware RBAC & Server API Routes (SEC-01, SEC-02, SEC-03, SEC-06, SEC-10, Hotfix-3 Items 2 & 7)[2m > [22mHotfix-3 Item 2, Hotfix-4 Item 3/7 & Hotfix-5 Item 4: GET /api/health exposes only { status, commitSha, buildTime }; ?inspectHeaders=1 is token-gated in production and never returns header values; public routes treat bad sessions as guest (200 OK)[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for AccountPortalView[2m > [22mAccountPortalView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 31[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for TourDetailView[2m > [22mTourDetailView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for AdminOverviewView[2m > [22mAdminOverviewView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for AdminRailwayView[2m > [22mAdminRailwayView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for AdminInfluencersView[2m > [22mAdminInfluencersView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for AdminStatisticsView[2m > [22mAdminStatisticsView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for PartnerHotelView[2m > [22mPartnerHotelView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for PartnerVehicleView[2m > [22mPartnerVehicleView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mProduction Invariant for InfluencerPortalView[2m > [22mInfluencerPortalView renders honest empty state, zero demo names, and zero hardcoded dollar amounts[32m 11[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mFeedbackView in production contains no demo markers[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mDevelopment mode displays DEV_ONLY markers on demo views[32m 96[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/demo_data_production_invariant.test.ts[2m > [22mDemo Data Production Invariant (Item F, Item 1)[2m > [22mStatic Scan: no unguarded demo constants in non-dev client/server code paths (Item 1)[32m 54[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mAutomated Page Guard Coverage Scanner (Item E, Item 5)[2m > [22mevery page.tsx under protected prefixes must call assertPageAccess matching ROUTE_PAGE_ACCESS_RULES[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mAutomated Page Guard Coverage Scanner (Item E, Item 5)[2m > [22mevery route.ts under /api/admin and /api/account must enforce authorization[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole ADMIN permission check[32m 101[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole WEBSITE_MANAGER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole CUSTOMER permission check[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole HOTEL_OWNER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole VEHICLE_OWNER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole CUSTOMER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/destinations[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/catalog/vehicles[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole VEHICLE_OWNER permission check[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/railway[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole ADMIN permission check[32m 15[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole WEBSITE_MANAGER permission check[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/influencers[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole HOTEL_OWNER permission check[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/finance[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole CUSTOMER permission check[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole HOTEL_OWNER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole VEHICLE_OWNER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/statistics[2m > [22mrole INFLUENCER permission check[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/settings/cancellation-policy[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole HOTEL_OWNER permission check[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /admin/styleguide[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id][2m > [22mrole INFLUENCER permission check[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole VEHICLE_OWNER permission check[32m 33[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /account/tours/[id]/feedback[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole ADMIN permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole WEBSITE_MANAGER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/hotel[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole ADMIN permission check[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole WEBSITE_MANAGER permission check[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole CUSTOMER permission check[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole HOTEL_OWNER permission check[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole VEHICLE_OWNER permission check[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /partner/vehicle[2m > [22mrole INFLUENCER permission check[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole ADMIN permission check[32m 20[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole WEBSITE_MANAGER permission check[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole CUSTOMER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole HOTEL_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole VEHICLE_OWNER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mRoute: /influencer[2m > [22mrole INFLUENCER permission check[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mADMIN: AdminOverviewView renders successfully with valid admin context[32m 60[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mWEBSITE_MANAGER: AdminRailwayView renders successfully with manager context[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22menforces strict boundary isolation across all 6 roles[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mrejects forged or modified session claims and tokens[32m 20[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22menforces admin bootstrap verification, MFA requirement, and permanent self-disable[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mrejects DEV_ROLE mode with HTTP 404 in production environment[32m 17[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mignores client-supplied role in EMAIL_PASSWORD and resolves role strictly from database[32m 21[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mthrows fatal error when SESSION_HMAC_SECRET is missing in production with zero fallback[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mrejects wrong password in EMAIL_PASSWORD mode with HTTP 401 and sets no session cookie[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mrejects unknown email in EMAIL_PASSWORD mode with HTTP 401 and sets no session cookie[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mstrictly enforces MFA challenge for ADMIN and WEBSITE_MANAGER; blocks session without MFA[32m 18[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mCUSTOMER: AccountPortalView renders successfully with traveler context[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mHOTEL_OWNER: PartnerHotelView renders successfully with hotelier context[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mVEHICLE_OWNER: PartnerVehicleView renders successfully with chauffeur context[32m 28[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mReal Component Render per Role (Item 5)[2m > [22mINFLUENCER: InfluencerPortalView renders successfully with creator context[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mAPI Handler Role Isolation[2m > [22malerts API requires ADMIN role strictly[32m 11[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mAPI Handler Role Isolation[2m > [22mfinance export API requires ADMIN role strictly (blocks WEBSITE_MANAGER)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_coverage.test.ts[2m > [22mTable-Driven Role Authorization Matrix (Item E, Item 5)[2m > [22mAPI Handler Role Isolation[2m > [22mfinance ledger API requires ADMIN role strictly (blocks WEBSITE_MANAGER)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mlocks out authentication attempts after 5 consecutive failures[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mblocks user immediately and revokes active valid session cookie on next request[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mimmediately revokes all active sessions when session_version is incremented[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22menforces 30-minute idle timeout on staff sessions (SEC-08)[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mFix 1: enforces 401 on deleted user, 403 on blocked user, and 503 fail-closed on DB error & timeout for every role (including CUSTOMER)[32m 66[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_escalation_negative.test.ts[2m > [22mPhase 2: Auth, Escalation Prevention & Bootstrap Security[2m > [22mFix 3: proves dev credential paths and DEV_SEEDED_USERS fallback are unreachable when NODE_ENV=production[32m 1[2mms[22m[39m
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: mismatch after 
+a valid signature (amount underpayment) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=AMOUNT_MISMATCH details=Expected 51000 cents, 
+received 50999 cents
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: mismatch after 
+a valid signature (wrong currency) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=CURRENCY_MISMATCH details=Expected currency "USD", 
+received "LKR"
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: mismatch after 
+a valid signature (wrong merchant) gives 200 plus an alert row
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-TEST reason=MERCHANT_MISMATCH details=Expected merchant_id 
+"1211111", received "9999999"
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mResponse Table: transient 
+database error gives 500 and rolls back event
+[22m[39mWebhook atomic confirmation failure: TypeError: Cannot read properties of null (reading 'finalTourTotal')
+    at Object.confirmBookingFn (C:/Users/G.W.Thushan 
+Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:215:48)
+    at executeAtomicWebhookConfirmation (C:/Users/G.W.Thushan 
+Menaka/Documents/perlians/src/lib/payments/webhook-store.ts:250:18)
+[90m    at processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at POST (C:/Users/G.W.Thushan Menaka/Documents/perlians/src/app/api/webhooks/payhere/route.ts:199:32)
+    at C:/Users/G.W.Thushan Menaka/Documents/perlians/tests/unit/payhere_webhook.test.ts:237:21
+    at [90mfile:///C:/Users/G.W.Thushan%20Menaka/Documents/perlians/[39mnode_modules/[4mvitest[24m/dist/chunks/run.
+BPv-BBRv.js:2801:20
+
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mgenerates deterministic PayHere checkout hash[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mverifies authentic PayHere IPN notification with valid md5sig[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mrejects tampered PayHere IPN notification with altered signature[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: invalid signature gives 401 with no database write beyond rate limiting[32m 16[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: mismatch after a valid signature (amount underpayment) gives 200 plus an alert row[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: mismatch after a valid signature (wrong currency) gives 200 plus an alert row[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: mismatch after a valid signature (wrong merchant) gives 200 plus an alert row[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: duplicate event receipt gives 200 idempotent[32m 42[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mResponse Table: transient database error gives 500 and rolls back event[32m 20[2mms[22m[39m
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mFix 8 (Item H): keeps 
+exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 
+cents, received 18094274 cents
+
+[90mstderr[2m | tests/unit/payhere_webhook.test.ts[2m > [22m[2mPayHere Integration & Cryptographic Webhook 
+Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22m[2mFix 8 (Item H): keeps 
+exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-BOUNDARY-TEST reason=AMOUNT_MISMATCH details=Expected 18094275 
+cents, received 18094276 cents
+
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mPayment Types: deposit payment (30%) satisfies threshold and transitions booking to PAID_LOCKED[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mPayment Types: partial split-share payment under 30% threshold leaves booking in DRAFT[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mPayment Types: balance payment on already PAID_LOCKED booking updates balance without downgrade or error[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mPayment Types: already-confirmed booking handles duplicate retry idempotently[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mPayment Types: handles LKR payment on USD booking using locked FX rate to verify deposit threshold (SPEC ┬º6.2, ┬º12)[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mFix 8 (Item H): keeps exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mHotfix-3 Item 6: legitimate payments (matching expectedAmountCents) crossing deposit threshold at -1 cent, exact, +1 cent, and BALANCE via src/lib/pricing.ts[32m 7[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/payhere_webhook.test.ts[2m > [22mPayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)[2m > [22mHotfix-3 Item 6: confirms 15% group discount excludes statutory permits and taxes (THE SPEC ┬º6.4, ┬º6.5 & DEC-012)[32m 1[2mms[22m[39m
+[90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security 
+Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is 
+missing, and checkRateLimitAsync fails closed in production
+[22m[39mDatabase rate limit RPC unconfigured in production; failing closed.
+
+[90mstderr[2m | tests/unit/auth_and_security.test.ts[2m > [22m[2mPhase 3: Auth, RBAC Matrix & Security 
+Baseline[2m > [22m[2mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is 
+missing, and checkRateLimitAsync fails closed in production
+[22m[39mRate limit RPC returned HTTP 500 in production; failing closed.
+
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mFLOW-05: validates strict password policy (8+ chars, upper, number, symbol)[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mRBAC: enforces role route access boundaries and isolation[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mFLOW-06: OTP generation, constant-time verification, and attempt limits[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mRate Limiting: sliding window stops brute force attempts[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mCrypto: AES-256-GCM encryption/decryption of passport data and constant-time comparison[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mOPS-07: generates deterministic HMAC-SHA256 signature for verification QR vouchers[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mFix 5: getClientIp refuses X-Forwarded-For in production when x-nf-client-connection-ip is missing, and checkRateLimitAsync fails closed in production[32m 19[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/auth_and_security.test.ts[2m > [22mPhase 3: Auth, RBAC Matrix & Security Baseline[2m > [22mHotfix-4 Item 3: when x-nf-client-connection-ip is missing in production, isolates by account/token/bookingRef, enforces degraded_anon_surge_cap for anonymous callers, increments degraded counter, and logs header names only[32m 93[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mTwo-Customer Isolation: Customer A sees only their own bookings in list view[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mStrict IDOR Protection: Querying another customer's booking returns null (404), NOT 403[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mStaff Access: Staff role (ADMIN) can inspect bookings across travelers[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mAPI Level IDOR: /api/account/manifest GET returns 404 when Customer A queries Customer B's booking[32m 22[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mAPI Level IDOR: /api/account/manifest POST returns 404 when Customer A submits manifest for Customer B's booking[32m 11[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mAPI Level Success: Customer A can submit manifest for their own confirmed booking[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/booking_ownership_idor.test.ts[2m > [22mBooking Ownership & IDOR Protection (Item 2, PR-G7)[2m > [22mPR-G7 Webhook Correlation: PayHere webhook confirms booking -> booking appears immediately in My Bookings[32m 23[2mms[22m[39m
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, 
+FIND-05, SEC-08)[2m > [22m[2mstrictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, 
+website manager)
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, 
+received 8000 cents
+
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, 
+FIND-05, SEC-08)[2m > [22m[2mverifies GET /api/admin/alerts returns NO personal data (SEC-03, FIND-05)
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, 
+received 8000 cents
+
+[90mstderr[2m | tests/unit/admin_alerts.test.ts[2m > [22m[2mPayment Mismatch Alerts & Resolution API (Item 5, 
+FIND-05, SEC-08)[2m > [22m[2mresolves alert with CONFIRM_MANUALLY, REFUND, and DISMISS via PATCH /api/admin/alerts
+[22m[39m[ADMIN REVIEW QUEUE ALERT] orderId=PL-2026-ALERT-01 reason=AMOUNT_MISMATCH details=Expected 10000 cents, 
+received 8000 cents
+
+ [32mΓ£ô[39m tests/unit/admin_alerts.test.ts[2m > [22mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22mstrictly enforces ADMIN-only access on GET /api/admin/alerts (blocks unauth, customer, website manager)[32m 36[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_alerts.test.ts[2m > [22mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22mverifies GET /api/admin/alerts returns NO personal data (SEC-03, FIND-05)[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_alerts.test.ts[2m > [22mPayment Mismatch Alerts & Resolution API (Item 5, FIND-05, SEC-08)[2m > [22mresolves alert with CONFIRM_MANUALLY, REFUND, and DISMISS via PATCH /api/admin/alerts[32m 13[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/ledger[2m > [22mreturns 401 when unauthenticated[32m 14[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/ledger[2m > [22mreturns 403 when authenticated as WEBSITE_MANAGER[32m 22[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/ledger[2m > [22mreturns 403 when authenticated as CUSTOMER or PARTNER roles[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/ledger[2m > [22mreturns 200 with honest summary and entries when authenticated as ADMIN[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/export[2m > [22mreturns 401 when unauthenticated[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/export[2m > [22mreturns 403 for non-ADMIN roles[32m 8[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/admin_finance.test.ts[2m > [22mItem 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization[2m > [22mGET /api/admin/finance/export[2m > [22mreturns 200 with CSV content and non-PII headers when authenticated as ADMIN[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22msucceeds in development with local persistence fallback enabled and empty cloud keys[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mthrows FATAL error if local persistence fallback is enabled when NODE_ENV is production (SYS-06)[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mthrows FATAL error in production when any required secret is missing (SEC-07)[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mthrows FATAL error in production when PAYHERE_MODE is omitted or invalid (PAY-01)[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mthrows FATAL error in production when RESEND_API_KEY or EMAIL_FROM is missing with live payments (SYS-11)[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mthrows FATAL error in production when FEATURE_STRIPE_ENABLED is true without Stripe secrets[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22msucceeds in production when local persistence fallback is disabled and all required secrets are present[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mHotfix-5 Item 1: enforces exact agreement across ENV_VARIABLE_CATALOG (env.ts), .env.example, and docs/DEPLOY_RUNBOOK.md[32m 12[2mms[22m[39m
+ [32mΓ£ô[39m src/server/env.test.ts[2m > [22mEnvironment Validation & SYS-06 / SEC-07 Invariants[2m > [22mHotfix-5 Item 2 & 3: verifies migration checksum ledger and staging script safety guards (STAGING_CONFIRM & prod host refusal)[32m 27[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mformats sequential gap-free invoice identifiers (OPS-13)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mbuilds a commercial tax invoice with correct subtotal, VAT, and balance due[32m 39[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mcomputes internal net profit accurately (PRICE-17)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mcredits 100% of chauffeur tip to vehicle partner ledger without deductions (OPS-15)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22maggregates partner entries into approved payout batch[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mgenerates and validates "Give $50, Get $50" referral logic (OPS-16)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/post_tour_settlement.test.ts[2m > [22mPost-Tour, Settlement & Retention Engine (Phase 9)[2m > [22mcreates reviews with mandatory PENDING_APPROVAL moderation status (OPS-16, DB-12)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mpublic navigation includes Gallery in the public header and drawer[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mfirst-paint navigation lists every allowed option for every role without hidden options[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mPR-G1: Website Manager cannot see or access Admin Finance or sensitive areas[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mPR-G1: Admin sees all operational, financial, and partner oversight options on first load[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mPartner roles see only their own operational domain[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mPR-G1 & PR-G3: Role-Based Navigation & Route Access Boundaries[2m > [22mCustomer sees traveler portal options only and is blocked from staff routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mDead Links Resolution: /builder & /admin/finance[2m > [22mverifies /builder is treated as public route and mapped to route planner[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mDead Links Resolution: /builder & /admin/finance[2m > [22mverifies /admin/finance exists and is strictly guarded for ADMIN role[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mOI-A: Progressive Enhancement for Primary Actions[2m > [22mcurated packages have deterministic IDs for native anchor navigation[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mOI-A: Progressive Enhancement for Primary Actions[2m > [22mpublic navigation items are valid real hyperlinks that function before JS loads[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 4 & Item 8: Role Completeness, Style Guide Restriction & Role Naming[2m > [22mevery role in UserRole has a non-empty menu in navigation config[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 4 & Item 8: Role Completeness, Style Guide Restriction & Role Naming[2m > [22mItem 8: Genesis Style Guide is removed from WEBSITE_MANAGER and hidden in production for ADMIN[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 5: Hash Links Point to Proven Existing DOM IDs[2m > [22mevery nav item pointing to a hash has a matching target DOM id in the component file[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 7: Query Parameters Zod Validation & Allow-Lists[2m > [22maccepts valid package IDs from allow-list[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 7: Query Parameters Zod Validation & Allow-Lists[2m > [22maccepts valid destination IDs from allow-list[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 7: Query Parameters Zod Validation & Allow-Lists[2m > [22mrejects and strips malformed or unallowed package query values[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 7: Query Parameters Zod Validation & Allow-Lists[2m > [22mrejects and strips malformed or unallowed addDestination values[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/navigation_and_progressive_enhancement.test.ts[2m > [22mItem 7: Query Parameters Zod Validation & Allow-Lists[2m > [22mparses URLSearchParams instances correctly[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22mgetDefaultRedirectForRole authoritatively resolves home portal per role[2m > [22mmaps ADMIN and WEBSITE_MANAGER to /admin[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22mgetDefaultRedirectForRole authoritatively resolves home portal per role[2m > [22mmaps CUSTOMER to /account[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22mgetDefaultRedirectForRole authoritatively resolves home portal per role[2m > [22mmaps HOTEL_OWNER to /partner/hotel[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22mgetDefaultRedirectForRole authoritatively resolves home portal per role[2m > [22mmaps VEHICLE_OWNER to /partner/vehicle[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22mgetDefaultRedirectForRole authoritatively resolves home portal per role[2m > [22mmaps INFLUENCER to /influencer[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mredirects unauthenticated visitor to /auth/sign-in with returnTo parameter[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem 4 & Item H: redirects authenticated wrong-role user to their role home page with notice=forbidden flag[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem 3 & Item H: blocks WEBSITE_MANAGER from ADMIN-only page (/admin/finance) and redirects to /admin?notice=forbidden[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem 3: blocks VEHICLE_OWNER from HOTEL_OWNER portal (/partner/hotel) and redirects to /partner/vehicle?notice=forbidden[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem 3: blocks HOTEL_OWNER from VEHICLE_OWNER portal (/partner/vehicle) and redirects to /partner/hotel?notice=forbidden[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem C: immediately rejects blocked user holding a signed valid cookie on page load[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem C: immediately rejects revoked session (bumped sessionVersion in DB) on page load[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mItem D: sanitizes returnUrl against open-redirect payloads during unauthenticated redirects[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects[2m > [22massertPageAccess redirects unauthenticated vs wrong-role users[2m > [22mallows authorized role and returns verified session without redirect[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3: API Route Handler Authorization for Forbidden Roles[2m > [22mGET /api/account/manifest returns 401 when unauthenticated[32m 9[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3: API Route Handler Authorization for Forbidden Roles[2m > [22mGET /api/account/manifest returns 403 for forbidden roles (e.g. INFLUENCER, HOTEL_OWNER)[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3: API Route Handler Authorization for Forbidden Roles[2m > [22mPOST /api/account/manifest returns 401 when unauthenticated[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 3: API Route Handler Authorization for Forbidden Roles[2m > [22mPOST /api/account/manifest returns 403 for forbidden role (e.g. VEHICLE_OWNER)[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 6: Demo Data Invariant in Production[2m > [22mrenders honest empty state and NEVER renders demo booking (PL-2026-8812) under NODE_ENV=production[32m 30[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/server_page_authorization.test.ts[2m > [22mItem 6: Demo Data Invariant in Production[2m > [22mrenders seeded demo tour card with explicit DEV_ONLY badge in development mode[32m 10[2mms[22m[39m
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality gate command fails
+[22m[39m
+ΓÅ│ [CHECK] Lint...
+Γ£à [PASS] Lint
+
+ΓÅ│ [CHECK] Unit Tests...
+
+[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, 
+Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mhalts immediately and returns non-zero when any quality 
+gate command fails
+[22m[39m
+Γ¥î [FAIL] Unit Tests failed! Halting pre-deploy.
+
+[90mstdout[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
+[22m[39m
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: STAGING)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: STAGING)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+Γ£à [PASS] Target environment: STAGING
+Γ£à [PASS] Git branch verified: main
+Γ£à [PASS] Working tree clean.
+Γ£à [PASS] NETLIFY_SITE_ID verified: stg-test-site-01
+Γ£à [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T06:55:15.476Z
+
+ΓÅ│ [CHECK] ESLint (max-warnings=0)...
+[90mstderr[2m | tests/unit/pre_deploy_check.test.ts[2m > [22m[2mPre-Deploy Script Gate & Safety Logic (Fix 9, 
+Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22m[2mmain() returns exit code 1 on wrong branch, dirty tree, 
+wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass
+Γ£à [PASS] ESLint (max-warnings=0)
+
+ΓÅ│ [CHECK] TypeScript strict typecheck...
+Γ£à [PASS] TypeScript strict typecheck
+
+ΓÅ│ [CHECK] Vitest unit test suite...
+Γ£à [PASS] Vitest unit test suite
+
+ΓÅ│ [CHECK] Database schema and trigger tests...
+Γ£à [PASS] Database schema and trigger tests
+
+ΓÅ│ [CHECK] Next.js production build...
+Γ£à [PASS] Next.js production build
+
+≡ƒÄë ==================================================
+   ALL QUALITY GATES PASSED! READY FOR STAGING DEPLOY.
+==================================================
+
+
+≡ƒÜÇ ==================================================
+   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: PRODUCTION)
+==================================================
+
+ΓÅ│ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...
+Γ£à [PASS] Target environment: PRODUCTION
+Γ£à [PASS] Git branch verified: main
+Γ£à [PASS] Working tree clean.
+Γ£à [PASS] NETLIFY_SITE_ID verified: a4815b8a-9e18-4ef2-a23f-63552905718a
+Γ£à [PASS] Version stamp injected: commitSha= buildTime=2026-11-08T06:55:15.476Z
+
+ΓÅ│ [CHECK] ESLint (max-warnings=0)...
+Γ£à [PASS] ESLint (max-warnings=0)
+
+ΓÅ│ [CHECK] TypeScript strict typecheck...
+Γ£à [PASS] TypeScript strict typecheck
+
+ΓÅ│ [CHECK] Vitest unit test suite...
+Γ£à [PASS] Vitest unit test suite
+
+ΓÅ│ [CHECK] Database schema and trigger tests...
+Γ£à [PASS] Database schema and trigger tests
+
+ΓÅ│ [CHECK] Next.js production build...
+Γ£à [PASS] Next.js production build
+
+≡ƒÄë ==================================================
+   ALL QUALITY GATES PASSED! READY FOR PRODUCTION DEPLOY.
+==================================================
+
+
+[22m[39mΓ¥î [FAIL] Deployments must originate from 'main'. Active branch: 'feature/test'.
+Γ¥î [FAIL] Working tree contains uncommitted changes:
+M package.json
+Γ¥î [FAIL] NETLIFY_SITE_ID must match expected production site ID 'a4815b8a-9e18-4ef2-a23f-63552905718a'. Received: 
+'(unset)'.
+Γ¥î [FAIL] CRITICAL SAFETY VIOLATION: Target is 'staging' but NETLIFY_SITE_ID matches the PRODUCTION site ID 
+('a4815b8a-9e18-4ef2-a23f-63552905718a'). Staging deploys must never touch production.
+
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mfails when active branch is not main and --allow-any-branch is not passed[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mfails when working tree has uncommitted or untracked changes and --allow-dirty is not passed[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mrefuses to run for production unless NETLIFY_SITE_ID matches EXPECTED_PRODUCTION_NETLIFY_SITE_ID in the runbook[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mpasses production safety check only on clean main with matching production NETLIFY_SITE_ID (or explicit override flags)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mchore/staging-prep Item 1: enforces staging target safety: prevents collision with production site ID, requires staging ID, and checks clean main[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mhalts immediately and returns non-zero when any quality gate command fails[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pre_deploy_check.test.ts[2m > [22mPre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/staging-prep Item 1)[2m > [22mmain() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts[2m > [22mVoucher, Security & Operations Engine (Phase 8)[2m > [22mgenerates and verifies HMAC-SHA256 signatures for QR vouchers (OPS-07)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts[2m > [22mVoucher, Security & Operations Engine (Phase 8)[2m > [22menforces role-based masked projections for scanned vouchers (OPS-08)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts[2m > [22mVoucher, Security & Operations Engine (Phase 8)[2m > [22mcalculates 30-day Railway Ticket Queue window and T-31 day alert (OPS-06)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/voucher_and_operations.test.ts[2m > [22mVoucher, Security & Operations Engine (Phase 8)[2m > [22mencrypts and decrypts passenger passport data with AES-256-GCM (FLOW-14, OPS-07)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts[2m > [22mPhase 2: Route Helpers, Recommendations & Draft Codec[2m > [22mencodes and decodes stateless draft payloads accurately (FLOW-02)[32m 10[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts[2m > [22mPhase 2: Route Helpers, Recommendations & Draft Codec[2m > [22msafely rejects oversized or tampered draft payloads[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts[2m > [22mPhase 2: Route Helpers, Recommendations & Draft Codec[2m > [22msorts stops in ascending order of route_order_index (ROUTE-01)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts[2m > [22mPhase 2: Route Helpers, Recommendations & Draft Codec[2m > [22mrecommends adjacent destinations based on route corridor proximity (ROUTE-02)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_engine.test.ts[2m > [22mPhase 2: Route Helpers, Recommendations & Draft Codec[2m > [22mdetects high transit fatigue and suggests intermediate stopovers (ROUTE-08)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_error_status_guards.test.ts[2m > [22mPage Error Status & Outage Guards (Item 3)[2m > [22mDatabase lookup failure (503): redirects to /unavailable (NOT /auth/sign-in)[32m 24[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_error_status_guards.test.ts[2m > [22mPage Error Status & Outage Guards (Item 3)[2m > [22mSuspended / Blocked user: redirects to /auth/suspended (NOT /auth/sign-in redirect loop)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_error_status_guards.test.ts[2m > [22mPage Error Status & Outage Guards (Item 3)[2m > [22mSuspended account status page renders clear explanation and support contact[32m 14[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_error_status_guards.test.ts[2m > [22mPage Error Status & Outage Guards (Item 3)[2m > [22mUnavailable outage page renders 503 status explanation and retry guidance[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22mextracts all required fields and SLTDA accreditation details[32m 6[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22menforces honest status wording when awaiting supplier confirmation[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22menforces honest status wording when all partners have confirmed[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22mincludes dynamic cancellation policy summary from policy tiers[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22mstrictly forbids passport and NIC numbers from appearing in confirmation letter payload[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/confirmation_letter.test.ts[2m > [22mWS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)[2m > [22mincrements version number and sets generation timestamp[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG1: package hours [4.5, 4.5] yields 2 days[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG2: package hours [10.0] yields 2 days[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG3: package hours [8.0] yields 1 day[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG4: no packages or [3.5] yields 1 day[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG5: date propagation and gala dinner night scoping[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG6: vehicle capacity check with infants requiring physical seats[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG7: hotel bed capacity check with infants excluded from bed requirement[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG8: gala fee formula 100 * (Adults + 0.5 * Children) = 300[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG9: meal rate formula 20 * (Adults + 0.5 * Children) * 3 nights = 180[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG10: driver batta allowance 15 * nights * vehicle_qty[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG11: gross 2000, 6 pax group discount (15%), deposit plan[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG12: full payment 5% sequential discount (19.25% combined) and promo deduction[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG13: headcount exactly 5 receives no group discount[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG14: cancellation tier days calculation and matching refunds[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG15: age bracket boundaries 5.99, 6.0, 11.99, 12.0[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG16: 807.5 rounds half up to 808 USD[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG17: child add-on defaults to 50% of adult add-on (40*2 + 20*2 = 120)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG18: explicit child add-on of 15 overrides 50% default (40*2 + 15*2 = 110)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG19: infants pay 0 for package add-ons[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/golden_vectors.test.ts[2m > [22mPhase 2: Master Golden Vectors (G1 to G20)[2m > [22mG20: final total 1615 gives deposit 485 and balance 1130[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts[2m > [22mPhase 1: Database Logic & State Transition Rules[2m > [22menforces legal tour lifecycle transitions (Blueprint ┬º4.1)[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts[2m > [22mPhase 1: Database Logic & State Transition Rules[2m > [22menforces refund amount cannot exceed amount paid (Blueprint ┬º4.8)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts[2m > [22mPhase 1: Database Logic & State Transition Rules[2m > [22mformats gap-free sequential invoice numbers (Blueprint ┬º4.6)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m supabase/tests/trigger_logic.test.ts[2m > [22mPhase 1: Database Logic & State Transition Rules[2m > [22mHotfix-3 Item 4: blocks non-ADMIN users from self-updating role, status, mfa_enabled, session_version, or partner links (SEC-08 / RBAC-03)[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mPublic Routes (Open to all roles and unauthenticated guests)[2m > [22midentifies all public routes correctly in middleware[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mAdmin-Exclusive Routes (ADMIN only)[2m > [22mallows ADMIN access to all admin-exclusive routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mAdmin-Exclusive Routes (ADMIN only)[2m > [22mstrictly blocks WEBSITE_MANAGER from admin-exclusive routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mAdmin-Exclusive Routes (ADMIN only)[2m > [22mstrictly blocks CUSTOMER, HOTEL_OWNER, VEHICLE_OWNER, INFLUENCER from admin routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mGeneral Admin & Operations Routes (ADMIN & WEBSITE_MANAGER)[2m > [22mallows both ADMIN and WEBSITE_MANAGER[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mGeneral Admin & Operations Routes (ADMIN & WEBSITE_MANAGER)[2m > [22mstrictly blocks non-staff roles from general admin routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mPartner Portals (HOTEL_OWNER & VEHICLE_OWNER)[2m > [22mHOTEL_OWNER can access /partner/hotel but is blocked from /partner/vehicle[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mPartner Portals (HOTEL_OWNER & VEHICLE_OWNER)[2m > [22mVEHICLE_OWNER can access /partner/vehicle but is blocked from /partner/hotel[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mInfluencer Portal (INFLUENCER)[2m > [22mINFLUENCER can access /influencer but is blocked from partner and staff portals[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/route_access_matrix.test.ts[2m > [22mItem 6: Comprehensive Route Access Matrix (Role-by-Route)[2m > [22mCustomer Account Portal (CUSTOMER)[2m > [22mCUSTOMER can access /account but is blocked from partner, influencer, and staff portals[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mallows legitimate same-origin relative paths[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mfalls back to default fallback when passed empty or non-string inputs[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks scheme-relative open redirect payloads (//evil.com)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks explicit absolute URLs with external protocols (http, https)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks dangerous pseudo-schemes (javascript:, data:, vbscript:)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks backslash attacks and mixed slashes (/\evil.com, \\evil.com)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks URL-encoded bypasses (%2f%2f, %5c, %252f)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks control characters, CRLF injection, and null bytes[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/url_sanitization.test.ts[2m > [22mURL Sanitization & Open-Redirect Defense (SEC-01, Item D)[2m > [22mblocks unencoded whitespace or angle brackets / injection chars[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22mvalidates legal tier configuration[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22mrejects policy missing required 0-day catch-all tier[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22mrejects policy with duplicate day thresholds[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22mrejects policy where refund decreases with more notice (non-decreasing violation)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22maccurately calculates refunds for varying cancellation notice windows[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/cancellation_policy.test.ts[2m > [22mPhase 4: Cancellation Policy Validation & Dynamic Engine (Blueprint ┬º4.3)[2m > [22mgenerates dynamic customer-facing policy copy (never hard-coded)[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG17: applies configurable platform markup (30% default) to partner net cost[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG18: calculates mixed per-leg transport modes including scenic train transfer[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG19: applies $0 transport charge and skips batta for customer own transport legs[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG20: automatically allocates rooms and extra beds without manual bedding selection[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG21: exempts pass-through statutory park permits from group discount and prevents margin erosion[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_v2_marketplace.test.ts[2m > [22mPhase 4: Pricing Engine v2, Markup, Pass-Through Taxes & Profit Guard[2m > [22mG22: calculates influencer affiliate commission on realized margin and adjusts upon cancellation[32m 0[2mms[22m[39m
+(node:10272) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDynamic Vehicle & Tourist Seat Configuration (DEC-007)[2m > [22mretrieves default fleet with zero hardcoded seat capacities[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDynamic Vehicle & Tourist Seat Configuration (DEC-007)[2m > [22mallows vehicle owner to update available tourist seats and vehicle details[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDynamic Vehicle & Tourist Seat Configuration (DEC-007)[2m > [22mfilters vehicles by owner ID for multi-tenant chauffeur partners[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDynamic Vehicle & Tourist Seat Configuration (DEC-007)[2m > [22mdynamically validates capacity when tourist party exceeds seats[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDestination Boutique Hotels Catalog (Core Promise)[2m > [22mprovides vetted boutique luxury hotels for each destination hub[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dynamic_vehicles_and_stays.test.ts[2m > [22mDestination Boutique Hotels Catalog (Core Promise)[2m > [22mfinds Heritance Kandalama for Sigiriya (dest-2)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts[2m > [22mDispatch and Reassignment Engine (Phase 7)[2m > [22mselects valid backup vehicles meeting seat, bag, and insurance requirements[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts[2m > [22mDispatch and Reassignment Engine (Phase 7)[2m > [22mexcludes expired insurance and already assigned vehicles from backup pool[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts[2m > [22mDispatch and Reassignment Engine (Phase 7)[2m > [22mfinds alternative hotels in same destination with driver quarters priority[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/dispatch_reassignment.test.ts[2m > [22mDispatch and Reassignment Engine (Phase 7)[2m > [22mvalidates sequential milestone state machine (RBAC-15)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mgenerates Schema.org compliant TravelAgency JSON-LD[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mgenerates Schema.org compliant TouristTrip JSON-LD with itinerary elements[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mgetSiteUrl & getCanonicalUrl[2m > [22mderives origin strictly from SITE_URL[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mgetSiteUrl & getCanonicalUrl[2m > [22mstrips trailing slashes cleanly[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mgetSiteUrl & getCanonicalUrl[2m > [22mfalls back to NEXT_PUBLIC_SITE_URL when SITE_URL is not set[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mRobots.txt Rules (robots.ts)[2m > [22mdisallows all sensitive private portals, auth, vouchers, checkout, and apis[32m 3[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mRobots.txt Rules (robots.ts)[2m > [22mallows public marketing, tour building, packages, and destination guides[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mRobots.txt Rules (robots.ts)[2m > [22mconfigures robots.txt to shield private portals and allow public indexing[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mSitemap.xml Generation (sitemap.ts)[2m > [22mgenerates sitemap with root and planner routes[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mSitemap.xml Generation (sitemap.ts)[2m > [22mincludes all public marketing routes and all catalog destinations[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mSitemap.xml Generation (sitemap.ts)[2m > [22mcontains zero private, admin, partner, auth, or voucher routes[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22mauth layout specifies noindex, nofollow[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22maccount layout specifies noindex, nofollow[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22madmin layout specifies noindex, nofollow[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22mpartner layout specifies noindex, nofollow[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22minfluencer layout specifies noindex, nofollow[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22mcheckout layout specifies noindex, nofollow[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mNoindex Meta Tags on Private Portals[2m > [22mverify voucher layout specifies noindex, nofollow[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mpackages layout declares canonical /packages[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mplan layout declares canonical /plan[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mgallery layout declares canonical /gallery[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mpolicies layout declares canonical /policies[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mplaces dynamic metadata generates canonical URL from SITE_URL[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/seo_and_hardening.test.ts[2m > [22mSEO, Metadata & Hardening (Phase 10 & 11, Item 2)[2m > [22mPer-Route Public Canonical URLs and Metadata[2m > [22mplaces dynamic metadata returns fallback title for unknown slugs[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_engine.test.ts[2m > [22mPhase 2: Pricing Engine Suite & Missing Rate Verification[2m > [22mcalculates an end-to-end multi-stop tour price accurately[32m 4[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/pricing_engine.test.ts[2m > [22mPhase 2: Pricing Engine Suite & Missing Rate Verification[2m > [22mstrictly throws ROUTE_RATE_MISSING when a matrix route rate is absent (never returns 0)[32m 1[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_cache_policy.test.ts[2m > [22mPage Guard Cache Policy & Revocation Boundaries (Item 4)[2m > [22mStaff roles (ADMIN, WEBSITE_MANAGER) always bypass cache (0-second revocation delay)[32m 2[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_cache_policy.test.ts[2m > [22mPage Guard Cache Policy & Revocation Boundaries (Item 4)[2m > [22mMoney, finance and checkout routes always bypass cache regardless of role[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_cache_policy.test.ts[2m > [22mPage Guard Cache Policy & Revocation Boundaries (Item 4)[2m > [22mStandard traveler and partner routes use short 30-second in-memory cache[32m 0[2mms[22m[39m
+ [32mΓ£ô[39m tests/unit/page_guard_cache_policy.test.ts[2m > [22mPage Guard Cache Policy & Revocation Boundaries (Item 4)[2m > [22mLatency & revocation characteristics documentation invariant[32m 0[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m      Tests [22m [1m[32m381 passed[39m[22m[90m (381)[39m
+[2m   Start at [22m 12:25:04
+[2m   Duration [22m 14.03s[2m (import 85%, tests 11%, worker 2%, transform 2%)[22m
+
+[2m    Isolate [22m [33m32 workers spawned[39m[2m ┬╖ ~269ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~2.60s faster with [22m[33misolate: false[39m[2m ΓÇö reuses workers across files instead of one per file[22m
+

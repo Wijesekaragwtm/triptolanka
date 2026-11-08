@@ -54,8 +54,9 @@ export function VehiclesCatalogView() {
     setTouristSeats(7);
     setMaxLuggage(4);
     setMaxCabinBags(4);
+    const isProduction = process.env.NODE_ENV === "production";
     setPlateNumber("");
-    setDriverName("Priyantha Silva");
+    setDriverName(isProduction ? "" : "Priyantha Silva");
     setDriverPhone("+94 77 009 0077");
     setOwnerName("Pearlians Company Fleet");
     setRateUsd(95);

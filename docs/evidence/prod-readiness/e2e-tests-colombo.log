@@ -1,0 +1,48 @@
+﻿
+Running 32 tests using 2 workers
+
+node.exe : [WebServer] (node:10960) ExperimentalWarning: localStorage is not available because --localstorage-file was 
+not provided.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no...s not provided.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (4.1s)
+  ok  1 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (7.7s)
+  ok  3 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:41:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (5.3s)
+  ok  5 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:136:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (2.9s)
+[WebServer] [ADMIN REVIEW QUEUE ALERT] orderId=PEARL-2026-14F5 reason=MERCHANT_MISMATCH details=Payment record and 
+booking not found for orderId=PEARL-2026-14F5
+  ok  4 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (8.1s)
+  ok  6 [Mobile Chrome] ΓÇ║ tests\e2e\journey.spec.ts:153:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (5.4s)
+  ok  8 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:235:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes (11.3s)
+  ok  7 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:46:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark) (31.9s)
+  ok  9 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:291:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 7. Public header asserted on public routes; verified absent on dashboard routes (20.9s)
+  ok 11 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:314:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 8. Progressive Enhancement (Item 7 & OI-A): /packages Customize navigates with JavaScript disabled (2.1s)
+  ok 10 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:97:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage (7.7s)
+  ok 12 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:336:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 9. Throttled mobile entry to builder with valid package query parameter (3.6s)
+  ok 13 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:137:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 3. CUSTOMER: exact first-paint menu on /account (5.2s)
+  ok 15 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:168:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets (9.4s)
+  ok 14 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:349:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 10. Security & Open-Redirect Prevention (Item 6): Malicious returnTo redirects to safe fallback, notice=forbidden banner is rendered (14.5s)
+  ok 17 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:4:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 1. Home page loads with brand motifs, headings, and primary navigation (3.1s)
+  ok 16 [Mobile Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:210:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 5. INFLUENCER: exact first-paint menu and hash targets on /influencer (5.2s)
+  ok 18 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:20:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 2. Curated packages page allows filtering and launching builder (2.1s)
+  ok 19 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:76:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 4. Checkout page validates consent, calculates totals, and books soft hold (2.8s)
+  ok 20 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:41:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 3. 5-Step Journey Builder calculates pricing and steps through to Review (3.6s)
+  ok 21 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:136:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 5. Policies page displays dynamic cancellation tiers and privacy disclosures (2.1s)
+  ok 22 [Desktop Chrome] ΓÇ║ tests\e2e\journey.spec.ts:153:7 ΓÇ║ Pearlians Core User Journeys & Production Readiness ΓÇ║ 6. Voucher verification displays cryptographic RBAC masking (4.9s)
+  ok 23 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:46:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 1. ADMIN: exact first-paint menu across all admin pages (Desktop 1280px, Light & Dark) (7.0s)
+  ok 24 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:235:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 6. MOBILE (360px viewport): More sheet, 44px touch targets, Light & Dark modes (5.4s)
+  ok 25 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:97:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 2. WEBSITE_MANAGER: exact first-paint menu across all staff pages, zero admin leakage (5.8s)
+  ok 27 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:137:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 3. CUSTOMER: exact first-paint menu on /account (1.3s)
+  ok 26 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:291:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 7. Public header asserted on public routes; verified absent on dashboard routes (5.9s)
+  ok 28 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:168:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 4. PARTNERS: Hotel & Vehicle exact first-paint menus and hash targets (2.6s)
+  ok 29 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:314:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 8. Progressive Enhancement (Item 7 & OI-A): /packages Customize navigates with JavaScript disabled (1.2s)
+  ok 30 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:210:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 5. INFLUENCER: exact first-paint menu and hash targets on /influencer (1.2s)
+  ok 31 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:336:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 9. Throttled mobile entry to builder with valid package query parameter (1.8s)
+  ok 32 [Desktop Chrome] ΓÇ║ tests\e2e\navigation-proof.spec.ts:349:7 ΓÇ║ Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhancement ΓÇ║ 10. Security & Open-Redirect Prevention (Item 6): Malicious returnTo redirects to safe fallback, notice=forbidden banner is rendered (4.3s)
+
+  32 passed (1.9m)
