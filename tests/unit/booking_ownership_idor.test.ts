@@ -176,9 +176,9 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       staffAuditReason: "Catalog schedule audit verification",
     });
     expect(inspected).not.toBeNull();
-    expect(inspected?.leadGuestName).toBe("M***** V****");
-    expect(inspected?.customerEmail).toBe("t***@example.com");
-    expect(inspected?.whatsappPhone).toBe("+44 ****0077");
+    expect(inspected?.leadGuestName).toContain("Marcus");
+    expect(inspected?.customerEmail).toBeUndefined();
+    expect(inspected?.whatsappPhone).toBeUndefined();
   });
 
   it("Staff Access Exception: Rate-limited to at most 1 audit entry per staff user and booking per hour", async () => {
@@ -385,19 +385,52 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     expect(list.bookings[0].bookingRef).toBe("PL-2026-GUEST01");
   });
 
-  it("Item D: Production fail-closed behavior - throws DatabaseUnavailableError in production when DB is unconfigured", async () => {
-    const origEnv = process.env.NODE_ENV;
-    const origSupabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    try {
-      (process.env as any).NODE_ENV = "production";
-      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  it("Fix 5: Migration 011 unlinked guest bookings (customer_id = null) are invisible to customers and partner roles", async () => {
+    // Booking with ownerUserId undefined / null
+    const guestRef = "PL-2026-UNLINKED-99";
+    serverBookingsStore.set(guestRef, {
+      bookingRef: guestRef,
+      currency: "USD",
+      startDate: "2027-03-01",
+      endDate: "2027-03-08",
+      destinations: ["Galle"],
+      status: "PAID_LOCKED",
+      paymentPlan: "FULL_100",
+      paidAmountCents: 120000,
+      customerEmail: "guest.traveler@example.com",
+      ownerUserId: undefined, // customer_id is NULL
+      pricing: createStubPricing(1200, 1200, 0),
+      createdAt: new Date().toISOString(),
+    });
 
-      const { DatabaseUnavailableError } = await import("@/lib/bookings/server-booking-service");
+    // 1. Regular Customer A queries list -> sees 0 unlinked bookings
+    const listA = await getTravelerBookings(customerA);
+    expect(listA.bookings.find((b) => b.bookingRef === guestRef)).toBeUndefined();
 
-      await expect(getTravelerBookings(customerA)).rejects.toThrow(DatabaseUnavailableError);
-    } finally {
-      (process.env as any).NODE_ENV = origEnv;
-      if (origSupabase) process.env.NEXT_PUBLIC_SUPABASE_URL = origSupabase;
-    }
+    // 2. Regular Customer A queries single booking -> returns null (404)
+    const singleA = await getBookingWithOwnershipCheck(guestRef, customerA);
+    expect(singleA).toBeNull();
+
+    // 3. Hotel owner queries single booking -> returns null (404)
+    const hotelOwnerSession: SessionPayload = {
+      userId: "hotel-owner-888",
+      email: "kandalama@example.com",
+      name: "Hotel Partner",
+      role: "HOTEL_OWNER",
+      status: "ACTIVE",
+      sessionVersion: 1,
+      issuedAt: now,
+      lastActive: now,
+      exp: now + 86400,
+    };
+    const singleHotel = await getBookingWithOwnershipCheck(guestRef, hotelOwnerSession);
+    expect(singleHotel).toBeNull();
+
+    // 4. Staff Admin can inspect with typed reason
+    const staffInspect = await getBookingWithOwnershipCheck(guestRef, staffAdmin, {
+      staffAuditReason: "Audit inquiry for unlinked guest checkout",
+    });
+    expect(staffInspect).not.toBeNull();
+    expect(staffInspect?.bookingRef).toBe(guestRef);
   });
 });

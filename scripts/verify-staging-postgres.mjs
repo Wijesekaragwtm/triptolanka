@@ -607,7 +607,32 @@ async function runStagingVerification() {
       throw new Error("RLS isolation failure: Customer B was able to view Customer A's tour via My Bookings query.");
     }
 
-    // F. Cleanup Test 8 fixtures
+    // F. Migration 011: Unlinked guest tour (customer_id = NULL) isolation test (Fix 5)
+    const unlinkedTourId = "e2e-unlinked-tour-001";
+    await setupClient.query(
+      `INSERT INTO public.tours (id, booking_ref, customer_id, status, payment_status, payment_plan, gross_total_usd, amount_paid_usd, balance_due_usd, start_date, total_days, adults, children, currency)
+       VALUES ($1, $2, NULL, 'DRAFT', 'UNPAID', 'FULL_100', 1200, 0, 1200, '2027-04-01', 7, 2, 0, 'USD')`,
+      [unlinkedTourId, "PL-2027-UNLINKED"]
+    );
+
+    // Customer A attempting to select rows where customer_id IS NULL must return 0 rows under RLS
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custAId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    const unlinkedCustCheck = await setupClient.query(
+      "SELECT id FROM public.tours WHERE id = $1",
+      [unlinkedTourId]
+    );
+    await setupClient.query("ROLLBACK");
+
+    if (unlinkedCustCheck.rows.length !== 0) {
+      throw new Error("Migration 011 RLS Violation: Customer was able to query unlinked tour with NULL customer_id.");
+    }
+    await setupClient.query("DELETE FROM public.tours WHERE id = $1", [unlinkedTourId]);
+
+    // G. Cleanup Test 8 fixtures
     await setupClient.query("DELETE FROM public.invoices WHERE tour_id = $1", [tourE2EId]);
     await setupClient.query("DELETE FROM public.payments WHERE tour_id = $1", [tourE2EId]);
     await setupClient.query("DELETE FROM public.tours WHERE id = $1", [tourE2EId]);
@@ -615,7 +640,7 @@ async function runStagingVerification() {
     await setupClient.query("DELETE FROM public.users WHERE id IN ($1, $2)", [custAId, custBId]);
 
     console.log(
-      "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing under authenticated role)."
+      "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing, and unlinked NULL customer_id tours are completely invisible to authenticated customers under RLS)."
     );
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");

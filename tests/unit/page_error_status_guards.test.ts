@@ -16,6 +16,9 @@ vi.mock("next/navigation", async (importOriginal) => {
   return {
     ...actual,
     redirect: (url: string) => redirectMock(url),
+    notFound: () => {
+      throw new Error("NEXT_NOT_FOUND");
+    },
   };
 });
 
@@ -117,5 +120,16 @@ describe("Page Error Status & Outage Guards (Item 3)", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("retry-after")).toBe("30");
     expect(res.headers.get("content-type")).toContain("text/html");
+  });
+
+  it("Fix 8: /admin/styleguide must return 404 in production via notFound()", async () => {
+    const origEnv = process.env.NODE_ENV;
+    try {
+      (process.env as any).NODE_ENV = "production";
+      const AdminStyleguidePage = (await import("@/app/admin/styleguide/page")).default;
+      await expect(AdminStyleguidePage()).rejects.toThrow("NEXT_NOT_FOUND");
+    } finally {
+      (process.env as any).NODE_ENV = origEnv;
+    }
   });
 });

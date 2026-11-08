@@ -188,27 +188,19 @@ async function auditLogStaffAccessThrottled(
 /**
  * Masks sensitive traveler PII for WEBSITE_MANAGER role (Item G & SPEC 3.1).
  */
+/**
+ * Safest Default PII Masking Projection for WEBSITE_MANAGER (Fix 6, THE SPEC §1.1.1 & §1.1.2, NEEDS OWNER INPUT):
+ * WEBSITE_MANAGER sees booking status, route, and dates, but NO contact data (email/phone stripped)
+ * and NO passport or profit margin data.
+ */
 function maskTravelerPii(booking: TravelerBookingSummary): TravelerBookingSummary {
-  const maskedName = booking.leadGuestName
-    ? booking.leadGuestName
-        .split(" ")
-        .map((part) => (part.length > 1 ? part[0] + "*".repeat(part.length - 1) : part))
-        .join(" ")
-    : undefined;
-
-  const maskedEmail = booking.customerEmail
-    ? booking.customerEmail.replace(/^(.)(.*)(@.*)$/, "$1***$3")
-    : undefined;
-
-  const maskedPhone = booking.whatsappPhone
-    ? booking.whatsappPhone.slice(0, 4) + "****" + booking.whatsappPhone.slice(-4)
-    : undefined;
+  const firstName = booking.leadGuestName ? booking.leadGuestName.split(" ")[0] : "Traveler";
 
   return {
     ...booking,
-    leadGuestName: maskedName,
-    customerEmail: maskedEmail,
-    whatsappPhone: maskedPhone,
+    leadGuestName: `${firstName} (Contact Masked)`,
+    customerEmail: undefined, // Stripped for WEBSITE_MANAGER
+    whatsappPhone: undefined, // Stripped for WEBSITE_MANAGER
     pickupAddress: booking.pickupAddress ? "Sri Lanka (Address Masked for Operational Staff)" : undefined,
   };
 }
