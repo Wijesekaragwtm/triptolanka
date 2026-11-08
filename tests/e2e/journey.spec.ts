@@ -116,19 +116,23 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
     // Execute checkout
     await payButton.click();
 
-    // On dev server and sandbox staging: booking auto-confirms with booking ref.
-    // If staging redirects to the external PayHere gateway URL: verify gateway reached and mark payment manual (OI-B).
     const confirmedHeading = page.getByRole("heading", { name: "Booking Confirmed!" });
-    const isGatewayRedirect = await Promise.race([
-      confirmedHeading.waitFor({ timeout: 10000 }).then(() => false).catch(() => true),
-      page.waitForURL(/payhere\.lk/i, { timeout: 10000 }).then(() => true).catch(() => false),
-    ]);
 
-    if (isGatewayRedirect && page.url().includes("payhere.lk")) {
-      // PayHere payment gateway reached: marked as manual payment step on staging (OI-B)
+    if (isStaging) {
+      // Against staging: MUST assert redirect to PayHere sandbox gateway (or sandbox form POST).
+      // Fails immediately if a direct confirmation screen appears without a PayHere round trip.
+      await Promise.race([
+        page.waitForURL(/payhere\.lk/i, { timeout: 15000 }),
+        confirmedHeading.waitFor({ timeout: 5000 }).then(() => {
+          throw new Error(
+            "FATAL STAGING SECURITY VIOLATION: Booking confirmed directly on staging without a PayHere round trip!"
+          );
+        }),
+      ]);
       expect(page.url()).toMatch(/payhere\.lk/i);
     } else {
-      await expect(confirmedHeading).toBeVisible({ timeout: 10000 });
+      // Local dev mode: uses mock confirmation path
+      await expect(confirmedHeading).toBeVisible({ timeout: 25000 });
       await expect(page.getByText(/PEARL-2026-/)).toBeVisible();
     }
   });

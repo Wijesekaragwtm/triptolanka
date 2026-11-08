@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
   getTravelerBookings,
   getBookingWithOwnershipCheck,
+  setWebsiteManagerPiiPolicyForTesting,
 } from "@/lib/bookings/server-booking-service";
 import { serverBookingsStore, ServerBookingRecord } from "@/lib/payments/store";
 import { SessionPayload, signSessionToken, SESSION_COOKIE_NAME } from "@/lib/auth/session";
@@ -172,13 +173,28 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       exp: now + 86400,
     };
 
-    const inspected = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", websiteManager, {
-      staffAuditReason: "Catalog schedule audit verification",
+    // 1. Safe default: OPERATIONAL_COORDINATION (manager sees full name and WhatsApp phone for flight greeting/dispatch, zero email, zero passport, zero margin)
+    setWebsiteManagerPiiPolicyForTesting("OPERATIONAL_COORDINATION");
+    const inspectedCoord = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", websiteManager, {
+      staffAuditReason: "Catalog schedule audit verification for coordination",
     });
-    expect(inspected).not.toBeNull();
-    expect(inspected?.leadGuestName).toContain("Traveler");
-    expect(inspected?.customerEmail).toBeUndefined();
-    expect(inspected?.whatsappPhone).toBeUndefined();
+    expect(inspectedCoord).not.toBeNull();
+    expect(inspectedCoord?.leadGuestName).toBe("Traveler A");
+    expect(inspectedCoord?.whatsappPhone).toBe("+44 7700 900077");
+    expect(inspectedCoord?.customerEmail).toBeUndefined();
+
+    // 2. Alternative option: STRICT_ANONYMIZED (first name only, phone stripped, email stripped)
+    setWebsiteManagerPiiPolicyForTesting("STRICT_ANONYMIZED");
+    const inspectedStrict = await getBookingWithOwnershipCheck("PL-2026-ALPHA1", websiteManager, {
+      staffAuditReason: "Catalog schedule audit verification for anonymized check",
+    });
+    expect(inspectedStrict).not.toBeNull();
+    expect(inspectedStrict?.leadGuestName).toBe("Traveler (Contact Masked)");
+    expect(inspectedStrict?.whatsappPhone).toBeUndefined();
+    expect(inspectedStrict?.customerEmail).toBeUndefined();
+
+    // Restore safe default
+    setWebsiteManagerPiiPolicyForTesting("OPERATIONAL_COORDINATION");
   });
 
   it("Staff Access Exception: Rate-limited to at most 1 audit entry per staff user and booking per hour", async () => {

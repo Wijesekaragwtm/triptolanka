@@ -54,11 +54,18 @@ This document defines the schema, data writers, event pipelines, external depend
 - **Backing Tables**: `public.tours`, `public.payments`, `public.passengers`, `public.audit_logs`.
 
 ### 2.2 Balance Payment Flow
-- **Purpose**: Enables travelers with a 30% deposit booking to settle the remaining 70% balance online.
-- **Workflow**:
-  - Second PayHere payment transaction linked to the existing `tours.id`.
-  - Automated balance reminder schedule per THE SPEC Section 8.5 (e.g., T-30 days prior to departure).
-  - Alternative option to display official bank transfer instructions (BOC / Commercial Bank accounts) with reference format.
+- **Purpose**: Enables travelers on an advance deposit plan to settle their remaining tour balance online or via bank wire.
+- **Specification Citations & Rules**:
+  - **THE SPEC §3.1 (Line 44)**: *"Can execute checkout (30% deposit or 100% full payment) and settle remaining 70% balances online."*
+  - **THE SPEC §6.5 (Lines 181–184)**: *"Option A: Advance Deposit Plan: AmountDueNow = round(FinalTourTotal * (deposit_threshold_percent / 100)); BalanceDueLater = FinalTourTotal - AmountDueNow."*
+  - **THE SPEC §8.5 (Line 266)**: *"Customers on the deposit plan can pay their remaining balance online at any time via their dashboard or guest magic-link, transitioning the booking to FULLY_PAID."*
+  - **Dynamic Setting Invariant**: The advance deposit percentage is an administrative configuration stored in `public.app_settings` (`key = 'deposit_threshold_percent'`, default `30` per Migration 009). The remaining balance is dynamically computed as `GrossTotal - AmountPaid` (or `[100 - deposit_threshold_percent]%`); it is **never hardcoded to 70%**.
+- **Balance Timing**:
+  - Payable online at any time from booking confirmation up to tour departure date via the customer dashboard (`/account/tours/[id]`) or signed guest magic-link.
+  - Automated balance reminder notifications triggered at **$T - 30\text{ days}$** prior to tour start date (synchronized with the 30-day Sri Lanka Railway ticket booking window per THE SPEC §8.2).
+- **Workflow & Gateways**:
+  - Second PayHere payment transaction linked to the existing `tours.id` for exact `balance_due_usd`.
+  - Manual bank wire transfer alternative displaying official corporate accounts (BOC / Commercial Bank) with booking reference, recorded by staff via Section 2.1 console.
 - **Backing Tables**: `public.tours`, `public.payments`, `public.processed_webhook_events`.
 
 ### 2.3 Finance Ledger Writer (OI-E)

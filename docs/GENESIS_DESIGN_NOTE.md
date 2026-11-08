@@ -36,8 +36,8 @@ The tokens strictly implement the values from `docs/genesis-DESIGN.md` and the o
 | `--text` | `#0A0A0A` | `#F4F4F5` | Primary headings, prominent body text, primary button label (dark mode). Near-black/near-white. |
 | `--text-2` | `#6B6B6B` | `#A1A1AA` | Secondary labels, descriptions, metadata, timestamps. |
 | `--muted` | `#9C9C9C` | `#71717A` | Non-essential decorative icons, disabled text states ($\approx 2.6:1$). |
-| `--primary` | **`#5B5DE8`** | `#6366F1` | Primary CTA button fill. Darkened to `#5B5DE8` in light mode to guarantee $\ge 4.5:1$ with white text. |
-| `--primary-hover`| `#4F46E5` | `#4F46E5` | Hover state for primary interactive elements. |
+| `--primary` | **`#5B5DE8`** | **`#5B5DE8`** | Primary CTA button fill. `#5B5DE8` in both themes with hover `#4F46E5` per owner specification. |
+| `--primary-hover`| `#4F46E5` | `#4F46E5` | Hover state for primary interactive elements across both themes. |
 | `--primary-text` | `#4F46E5` | `#A5B4FC` | Inline text hyperlinks, focused ring boundaries, active tab labels. |
 | `--secondary` | `#20970B` | `#20970B` | **Homepage headline brand accent ONLY**. Forbidden on buttons or static UI. |
 | `--success` | `#10B981` | `#34D399` | Positive confirmations, paid status badge fill. |
@@ -136,7 +136,18 @@ Prior to seeking final signoff on Phase 2, the following evidence will be produc
 
 ---
 
-## 8. Approval Gate
+## 8. Decisions I Need from the Owner (Open Questions & Safe Defaults)
+
+| # | Open Question | Safe Default Applied | Action Required |
+| :-: | :--- | :--- | :--- |
+| **Q1** | **General Sans WOFF2 Licensing**: Can we confirm that self-hosting Fontshare's General Sans `.woff2` complies with their license terms for commercial travel operations? | **Safe Default**: Self-host local `.woff2` files under `public/fonts/general-sans/` with fallback to `Inter` / system sans-serif if font files are unavailable. | Confirm Fontshare font license. |
+| **Q2** | **Hero Dot Grid Motion**: Should the interactive dot grid canvas be active by default on desktop, or disabled unless explicitly enabled? | **Safe Default**: Render a subtle static dot pattern on mobile and whenever `prefers-reduced-motion` is active; enable subtle interactive canvas on desktop viewports $\ge 1024px$ only. | Confirm hero dot grid behavior. |
+| **Q3** | **Default Theme Selection on First Visit**: Should new visitors default to Light mode or follow their OS device preference? | **Safe Default**: Follow the device's OS preference (`prefers-color-scheme`) via pre-hydration script; persist manual toggle selections in `localStorage`. | Confirm OS-default vs Light-default. |
+| **Q4** | **Unsplash Sample Placeholder Images**: In public tour packages and destinations where final photography is pending, are clearly marked sample placeholders permitted? | **Safe Default**: Use curated Sri Lanka destination photography from catalog seeds; if any placeholder is required, mark explicitly as `SAMPLE PLACEHOLDER`. Never use fake property photos. | Confirm placeholder photo policy. |
+
+---
+
+## 9. Approval Gate
 
 > [!IMPORTANT]
 > This design note is submitted for owner review. No style or component changes for the Genesis migration will be executed until this plan receives formal approval.

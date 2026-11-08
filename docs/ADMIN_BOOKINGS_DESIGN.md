@@ -152,7 +152,18 @@ To ensure operational safety and zero invented automation:
 
 ---
 
-## 7. Approval Gate
+## 7. Decisions I Need from the Owner (Open Questions & Safe Defaults)
+
+| # | Open Question | Safe Default Applied | Action Required |
+| :-: | :--- | :--- | :--- |
+| **Q1** | **Field Visibility for `WEBSITE_MANAGER`**: Does the manager see the lead traveler's full name and WhatsApp phone, or should all contact details be stripped? | **Safe Default (`OPERATIONAL_COORDINATION`)**: Manager sees the lead traveler's full name and WhatsApp phone for flight greeting and emergency dispatch. Customer email, passport numbers, and profit margin remain strictly stripped. Every view is audit-logged with a typed reason (>10 chars). | Confirm `OPERATIONAL_COORDINATION` vs `STRICT_ANONYMIZED`. |
+| **Q2** | **Cancellation Policy Overrides**: Can an `ADMIN` override the computed refund tier (e.g. for compassionate or medical cancellations)? | **Safe Default**: `ADMIN` override is permitted only with a mandatory justification reason (>20 chars) recorded in append-only `public.audit_logs`. `WEBSITE_MANAGER` cannot override policies. | Confirm admin override policy. |
+| **Q3** | **Manual Bank Wire Deposit Threshold**: When recording a bank wire payment, does any partial amount transition the booking to `PAID_LOCKED`? | **Safe Default**: Paid amount must meet or exceed `app_settings.deposit_threshold_percent` (default 30%) to transition from `DRAFT` to `PAID_LOCKED`. Lesser amounts remain in pending state. | Confirm partial wire threshold. |
+| **Q4** | **Chauffeur Batta Settlement**: Should chauffeur daily subsistence/batta be recorded as a direct cash payout or an accrual in the supplier ledger? | **Safe Default**: Accrues as a liability in `public.partner_ledger_entries` for weekly/post-tour settlement, with a checkbox to mark immediate cash dispatch. | Confirm batta payout workflow. |
+
+---
+
+## 8. Approval Gate
 
 > [!IMPORTANT]
 > This design note is submitted for owner review. No implementation code for the Admin Bookings Console will be written until this design is formally approved.

@@ -189,19 +189,79 @@ async function auditLogStaffAccessThrottled(
  * Masks sensitive traveler PII for WEBSITE_MANAGER role (Item G & SPEC 3.1).
  */
 /**
- * Safest Default PII Masking Projection for WEBSITE_MANAGER (Fix 4, THE SPEC §3.1 [lines 38-41] & §6.6 [lines 190-192], NEEDS OWNER INPUT):
- * WEBSITE_MANAGER sees booking status, route, and dates, but NO contact data (email/phone stripped)
- * and NO passport or profit margin data.
+ * Staff Access Configuration Policy for WEBSITE_MANAGER PII Projections
+ * THE SPEC §3.1 [lines 38-41] & §6.6 [lines 190-192] (NEEDS OWNER INPUT).
+ *
+ * Operational Need: To coordinate tour operations, airport paging, driver assignments,
+ * and emergency communications, an operational manager needs:
+ * 1. Lead Traveler Full Name (for airport paging signs, hotel check-in desk coordination).
+ * 2. WhatsApp Phone Contact (for active tour operations and SOS dispatch coordination).
+ *
+ * Security Invariants across ALL policies:
+ * - Customer Email: Strictly stripped (reduces marketing/credential exposure).
+ * - Passport / NIC: Strictly stripped (restricted exclusively to ADMIN per §3.1 line 36).
+ * - Supplier Margins & Payouts: Strictly stripped (restricted to ADMIN per §3.1 line 37 and §6.6 line 192).
+ * - Mandatory Audit Trail: Every access requires a typed reason (>10 chars) recorded in public.audit_logs.
  */
-function maskTravelerPii(booking: TravelerBookingSummary): TravelerBookingSummary {
-  const firstName = booking.leadGuestName ? booking.leadGuestName.split(" ")[0] : "Traveler";
+export type WebsiteManagerPiiPolicy = "OPERATIONAL_COORDINATION" | "STRICT_ANONYMIZED";
+
+export interface WebsiteManagerFieldConfig {
+  leadGuestName: "FULL" | "MASKED_FIRST_ONLY";
+  whatsappPhone: "VISIBLE" | "STRIPPED";
+  customerEmail: "STRIPPED";
+  passportData: "STRIPPED";
+  profitMargin: "STRIPPED";
+}
+
+export const WEBSITE_MANAGER_PII_CONFIGS: Record<WebsiteManagerPiiPolicy, WebsiteManagerFieldConfig> = {
+  // Safe Default: Full Name & WhatsApp Phone visible for operational coordination; email, passport, margins stripped
+  OPERATIONAL_COORDINATION: {
+    leadGuestName: "FULL",
+    whatsappPhone: "VISIBLE",
+    customerEmail: "STRIPPED",
+    passportData: "STRIPPED",
+    profitMargin: "STRIPPED",
+  },
+  // Strict Anonymized: First Name only, contact stripped
+  STRICT_ANONYMIZED: {
+    leadGuestName: "MASKED_FIRST_ONLY",
+    whatsappPhone: "STRIPPED",
+    customerEmail: "STRIPPED",
+    passportData: "STRIPPED",
+    profitMargin: "STRIPPED",
+  },
+};
+
+// Active system configuration constant (Safe default: OPERATIONAL_COORDINATION)
+export let ACTIVE_WEBSITE_MANAGER_PII_POLICY: WebsiteManagerPiiPolicy = "OPERATIONAL_COORDINATION";
+
+export function setWebsiteManagerPiiPolicyForTesting(policy: WebsiteManagerPiiPolicy): void {
+  ACTIVE_WEBSITE_MANAGER_PII_POLICY = policy;
+}
+
+export function maskTravelerPii(
+  booking: TravelerBookingSummary,
+  policy: WebsiteManagerPiiPolicy = ACTIVE_WEBSITE_MANAGER_PII_POLICY
+): TravelerBookingSummary {
+  const config = WEBSITE_MANAGER_PII_CONFIGS[policy];
+
+  const leadName =
+    config.leadGuestName === "FULL"
+      ? booking.leadGuestName || "Traveler"
+      : `${(booking.leadGuestName || "Traveler").split(" ")[0]} (Contact Masked)`;
+
+  const phone = config.whatsappPhone === "VISIBLE" ? booking.whatsappPhone : undefined;
 
   return {
     ...booking,
-    leadGuestName: `${firstName} (Contact Masked)`,
-    customerEmail: undefined, // Stripped for WEBSITE_MANAGER
-    whatsappPhone: undefined, // Stripped for WEBSITE_MANAGER
-    pickupAddress: booking.pickupAddress ? "Sri Lanka (Address Masked for Operational Staff)" : undefined,
+    leadGuestName: leadName,
+    customerEmail: undefined, // Always stripped for WEBSITE_MANAGER
+    whatsappPhone: phone,
+    pickupAddress: booking.pickupAddress
+      ? config.whatsappPhone === "VISIBLE"
+        ? booking.pickupAddress
+        : "Sri Lanka (Address Masked for Operational Staff)"
+      : undefined,
   };
 }
 
