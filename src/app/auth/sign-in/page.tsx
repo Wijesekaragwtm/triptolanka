@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -22,6 +22,11 @@ function SignInContent() {
   const errorParam = searchParams.get("error");
 
   const [authMode, setAuthMode] = useState<"EMAIL_PASSWORD" | "WHATSAPP_OTP">("EMAIL_PASSWORD");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Credentials state
   const [email, setEmail] = useState("");
@@ -237,10 +242,12 @@ function SignInContent() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={!mounted || loading}
                 className="w-full py-3 rounded-xl bg-ocean text-pearl font-semibold text-xs sm:text-sm hover:opacity-95 transition-all shadow-md flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-ocean focus:ring-offset-2 disabled:opacity-50"
               >
-                {loading ? (
+                {!mounted ? (
+                  <span>Loading Pearlians...</span>
+                ) : loading ? (
                   <span>Signing in...</span>
                 ) : (
                   <>

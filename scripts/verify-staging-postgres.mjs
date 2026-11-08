@@ -456,6 +456,77 @@ async function runStagingVerification() {
       "[PASS] Test 6: Parallel guest token claim race serialized by PRIMARY KEY (1 claimed, 1 rejected with GUEST_TOKEN_ALREADY_USED)."
     );
 
+    // 7. Test 7: Two-Customer RLS Isolation on public.tours (Item 2, PR-G7)
+    console.log("[TEST 7] Testing Two-Customer RLS Isolation on public.tours under authenticated role...");
+    const custAId = `stg-verify-cust-a-${runId}`;
+    const custBId = `stg-verify-cust-b-${runId}`;
+    const tourAId = `stg-verify-tour-a-${runId}`;
+    const tourBId = `stg-verify-tour-b-${runId}`;
+
+    await setupClient.query(
+      `INSERT INTO public.users (id, email, full_name, role, status, session_version)
+       VALUES ($1, $2, 'Customer Alpha', 'CUSTOMER', 'ACTIVE', 1),
+              ($3, $4, 'Customer Beta', 'CUSTOMER', 'ACTIVE', 1)`,
+      [custAId, `cust.a.${runId}@example.com`, custBId, `cust.b.${runId}@example.com`]
+    );
+
+    await setupClient.query(
+      `INSERT INTO public.tours (id, booking_ref, customer_id, status, gross_total_usd, amount_paid_usd, start_date, end_date)
+       VALUES ($1, $2, $3, 'CONFIRMED', 2500.00, 2500.00, '2026-12-10', '2026-12-17'),
+              ($4, $5, $6, 'CONFIRMED', 3200.00, 3200.00, '2026-12-15', '2026-12-22')`,
+      [tourAId, `BK-RLS-A-${runId}`, custAId, tourBId, `BK-RLS-B-${runId}`, custBId]
+    );
+
+    // Run Customer A check inside a transaction with RLS context
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custAId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    const custA_seenA = await setupClient.query("SELECT id FROM public.tours WHERE id = $1", [tourAId]);
+    const custA_seenB = await setupClient.query("SELECT id FROM public.tours WHERE id = $1", [tourBId]);
+    const custA_updateB = await setupClient.query("UPDATE public.tours SET gross_total_usd = 1.00 WHERE id = $1", [
+      tourBId,
+    ]);
+
+    await setupClient.query("ROLLBACK");
+
+    if (custA_seenA.rows.length !== 1) {
+      throw new Error("RLS isolation failure: Customer A could not read their own tour.");
+    }
+    if (custA_seenB.rows.length !== 0) {
+      throw new Error("RLS isolation failure: Customer A could read Customer B's tour.");
+    }
+    if (custA_updateB.rowCount !== 0) {
+      throw new Error("RLS isolation failure: Customer A was able to update Customer B's tour rows.");
+    }
+
+    // Run Customer B check inside a transaction with RLS context
+    await setupClient.query("BEGIN");
+    await setupClient.query("SET LOCAL ROLE authenticated");
+    await setupClient.query(`SET LOCAL "request.jwt.claim.sub" = '${custBId}'`);
+    await setupClient.query(`SET LOCAL "request.jwt.claim.role" = 'CUSTOMER'`);
+
+    const custB_seenA = await setupClient.query("SELECT id FROM public.tours WHERE id = $1", [tourAId]);
+    const custB_seenB = await setupClient.query("SELECT id FROM public.tours WHERE id = $1", [tourBId]);
+
+    await setupClient.query("ROLLBACK");
+
+    if (custB_seenB.rows.length !== 1) {
+      throw new Error("RLS isolation failure: Customer B could not read their own tour.");
+    }
+    if (custB_seenA.rows.length !== 0) {
+      throw new Error("RLS isolation failure: Customer B could read Customer A's tour.");
+    }
+
+    // Cleanup RLS test fixtures
+    await setupClient.query("DELETE FROM public.tours WHERE id IN ($1, $2)", [tourAId, tourBId]);
+    await setupClient.query("DELETE FROM public.users WHERE id IN ($1, $2)", [custAId, custBId]);
+
+    console.log(
+      "[PASS] Test 7: Two-Customer RLS isolation on public.tours verified (Customer A and B cannot read or mutate each other's tours)."
+    );
+
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");
   } finally {
     // Deterministic cleanup of all staging verification fixtures

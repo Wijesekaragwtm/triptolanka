@@ -272,6 +272,29 @@ export const ROLE_NAVIGATION_CONFIG: Record<UserRole, NavItemConfig[]> = {
 };
 
 /**
+ * Single Source of Truth for Page Route Role Access (Item 5).
+ * Enforces that every server page component's assertPageAccess allowed-roles list
+ * strictly equals this table.
+ */
+export const ROUTE_PAGE_ACCESS_RULES: Record<string, readonly UserRole[]> = {
+  "/admin": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/catalog/destinations": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/catalog/vehicles": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/railway": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/influencers": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/finance": ["ADMIN"],
+  "/admin/statistics": ["ADMIN"],
+  "/admin/settings/cancellation-policy": ["ADMIN"],
+  "/admin/styleguide": ["ADMIN"],
+  "/account": ["CUSTOMER", "ADMIN", "WEBSITE_MANAGER"],
+  "/account/tours/[id]": ["CUSTOMER", "ADMIN", "WEBSITE_MANAGER"],
+  "/account/tours/[id]/feedback": ["CUSTOMER", "ADMIN", "WEBSITE_MANAGER"],
+  "/partner/hotel": ["HOTEL_OWNER", "ADMIN"],
+  "/partner/vehicle": ["VEHICLE_OWNER", "ADMIN"],
+  "/influencer": ["INFLUENCER", "ADMIN"],
+} as const;
+
+/**
  * Returns the complete array of allowed navigation items for a given role.
  * Guarantees that every allowed option is present immediately without client clicks.
  * Genesis Style Guide is restricted to ADMIN in non-production and hidden in production (Item 8).

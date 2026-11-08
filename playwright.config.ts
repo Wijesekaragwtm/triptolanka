@@ -42,5 +42,9 @@ export default defineConfig({
         url: "http://localhost:3000",
         reuseExistingServer: false,
         timeout: serverMode === "dev" ? 120 * 1000 : 600 * 1000,
+        env: {
+          ...process.env,
+          DEV_TEST_PASSWORD: process.env.DEV_TEST_PASSWORD || "TestTraveler2026!",
+        },
       },
 });

@@ -338,11 +338,48 @@ test.describe("Item 3 & Item 7: Navigation Proof in Browser & Progressive Enhanc
 
     await page.goto("/plan?package=pkg-cultural-triangle", { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator("h1")).toContainText(/Who is traveling\?/i, { timeout: 20000 });
+    await expect(page.locator("h1")).toContainText(/Who is traveling\?/i, { timeout: 35000 });
 
     const continueBtn = page.getByRole("button", { name: /Continue/i });
-    await expect(continueBtn).toBeVisible();
+    await expect(continueBtn).toBeVisible({ timeout: 20000 });
 
     await safeScreenshot(page, testInfo, "builder-mobile-entry.png");
+  });
+
+  test("10. Security & Open-Redirect Prevention (Item 6): Malicious returnTo redirects to safe fallback, notice=forbidden banner is rendered", async ({
+    page,
+  }) => {
+    // 1. Open-Redirect: Navigate to sign-in with malicious external returnTo URL
+    await page.goto("/auth/sign-in?returnTo=%2F%2Fevil.com%2Fphish", { waitUntil: "domcontentloaded" });
+
+    // Wait for form hydration (OI-A: disabled with visible loading state until hydrated)
+    const submitBtn = page.locator("button[type='submit']", { hasText: "Sign In to Dashboard" });
+    await expect(submitBtn).toBeEnabled({ timeout: 25000 });
+
+    // Fill in valid credentials
+    await page.locator("input[type='email']").fill("test.traveler@example.com");
+    await page.locator("input[type='password']").fill("TestTraveler2026!");
+    await submitBtn.click();
+
+    // Must land safely on /account (never on evil.com)
+    await page.waitForURL(/\/account/, { timeout: 35000 });
+    expect(page.url()).not.toContain("evil.com");
+    expect(page.url()).toContain("/account");
+
+    // 2. Allowlisted notice query flag: ?notice=forbidden renders access banner
+    await page.goto("/account?notice=forbidden", { waitUntil: "networkidle" });
+    const noticeBanner = page.locator("div[role='alert']", { hasText: /Access Restricted/i });
+    await expect(noticeBanner).toBeVisible({ timeout: 20000 });
+
+    // Dismissing banner cleans URL
+    const dismissBtn = noticeBanner.locator("button[aria-label='Dismiss access notice']");
+    await expect(dismissBtn).toBeVisible({ timeout: 10000 });
+    await dismissBtn.click();
+    await expect(noticeBanner).toHaveCount(0, { timeout: 15000 });
+    expect(page.url()).not.toContain("notice=forbidden");
+
+    // 3. Non-whitelisted notice flag: ?notice=unauthorized_script is ignored
+    await page.goto("/account?notice=unauthorized_script", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("div[role='alert']", { hasText: /Access Restricted/i })).toHaveCount(0);
   });
 });

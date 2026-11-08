@@ -8,7 +8,66 @@ import {
 } from "@/lib/auth/session";
 import { validateActiveUserSession } from "@/lib/auth/user-resolver";
 
+import { sanitizeReturnUrl } from "@/lib/security/url";
+
 export type { UserRole, SessionPayload };
+
+/**
+ * Detects whether the current request is running in a non-production context
+ * (staging, deploy preview, localhost, or any host differing from production SITE_URL).
+ * Per Item 8, all non-production contexts MUST send X-Robots-Tag: noindex, nofollow, noarchive.
+ */
+export function isNonProductionOrPreviewHost(host?: string | null): boolean {
+  if (process.env.NODE_ENV !== "production") {
+    return true;
+  }
+  const netlifyContext = process.env.CONTEXT || process.env.NETLIFY_CONTEXT;
+  if (netlifyContext && netlifyContext !== "production") {
+    return true;
+  }
+  const prodSiteUrl = process.env.SITE_URL;
+  if (!prodSiteUrl) {
+    return true;
+  }
+  try {
+    const prodHost = new URL(prodSiteUrl).host.toLowerCase().split(":")[0];
+    if (host) {
+      const requestHost = host.toLowerCase().split(":")[0];
+      if (requestHost !== prodHost) {
+        return true;
+      }
+    }
+  } catch {
+    return true;
+  }
+  return false;
+}
+
+function render503UnavailableHtml(pathname: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Service Temporarily Unavailable | Pearlians</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #faf8f5; color: #1a202c; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 40px; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    h1 { font-size: 24px; margin-bottom: 12px; color: #0d4d4d; }
+    p { font-size: 14px; line-height: 1.6; color: #718096; margin-bottom: 24px; }
+    .btn { display: inline-block; padding: 12px 24px; background: #0d4d4d; color: #ffffff; text-decoration: none; border-radius: 9999px; font-weight: 600; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Service Temporarily Unavailable</h1>
+    <p>Our database authentication service is momentarily undergoing brief maintenance or reconnecting. Please try again shortly.</p>
+    <a href="${pathname}" class="btn">Retry</a>
+  </div>
+</body>
+</html>`;
+}
 
 /**
  * Checks whether a path is publicly accessible without an authenticated session.
@@ -101,7 +160,7 @@ export function isRouteAllowed(role: UserRole, path: string): boolean {
   return true;
 }
 
-function applySecurityHeaders(response: NextResponse): NextResponse {
+function applySecurityHeaders(response: NextResponse, requestHost?: string | null): NextResponse {
   response.headers.set(
     "Strict-Transport-Security",
     "max-age=63072000; includeSubDomains; preload"
@@ -114,6 +173,10 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=(), payment=(self)"
   );
+
+  if (isNonProductionOrPreviewHost(requestHost)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
 
   const csp = [
     "default-src 'self'",
@@ -148,6 +211,7 @@ export function isAdminOrMoneyRoute(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requestHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
@@ -161,17 +225,56 @@ export async function middleware(request: NextRequest) {
       const activeCheck = await validateActiveUserSession(session, { bypassCache });
       if (!activeCheck.valid) {
         if (activeCheck.httpStatus === 503) {
+          if (pathname.startsWith("/api/")) {
+            return applySecurityHeaders(
+              NextResponse.json(
+                {
+                  error: "SERVICE_UNAVAILABLE",
+                  message: "Authentication database is temporarily unavailable. Failing closed.",
+                  reason: activeCheck.reason,
+                },
+                { status: 503 }
+              ),
+              requestHost
+            );
+          }
+          // For page requests: render 503 Service Unavailable HTML page (Item 3)
           return applySecurityHeaders(
-            NextResponse.json(
-              {
-                error: "SERVICE_UNAVAILABLE",
-                message: "Authentication database is temporarily unavailable. Failing closed.",
-                reason: activeCheck.reason,
-              },
-              { status: 503 }
-            )
+            new NextResponse(render503UnavailableHtml(pathname), {
+              status: 503,
+              headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "30" },
+            }),
+            requestHost
           );
         }
+
+        // For BLOCKED or SUSPENDED users: show clear account status page, not a redirect loop (Item 3)
+        if (
+          activeCheck.user?.status === "SUSPENDED" ||
+          activeCheck.user?.status === "BLOCKED" ||
+          activeCheck.reason === "USER_SUSPENDED" ||
+          activeCheck.reason === "USER_BLOCKED"
+        ) {
+          if (pathname.startsWith("/api/")) {
+            const suspendedResp = applySecurityHeaders(
+              NextResponse.json(
+                {
+                  error: "ACCOUNT_SUSPENDED",
+                  message: "Your account is currently suspended or blocked. Please contact concierge@pearlians.com.",
+                },
+                { status: 403 }
+              ),
+              requestHost
+            );
+            suspendedResp.cookies.delete(SESSION_COOKIE_NAME);
+            return suspendedResp;
+          }
+          const suspendedUrl = new URL("/auth/suspended", request.url);
+          const redirectResp = applySecurityHeaders(NextResponse.redirect(suspendedUrl), requestHost);
+          redirectResp.cookies.delete(SESSION_COOKIE_NAME);
+          return redirectResp;
+        }
+
         isSessionValid = false;
       }
     }
@@ -182,14 +285,19 @@ export async function middleware(request: NextRequest) {
           NextResponse.json(
             { error: "UNAUTHORIZED", message: "Valid active session required or session revoked." },
             { status: 401 }
-          )
+          ),
+          requestHost
         );
         unauthResp.cookies.delete(SESSION_COOKIE_NAME);
         return unauthResp;
       }
       const signInUrl = new URL("/auth/sign-in", request.url);
-      signInUrl.searchParams.set("next", pathname);
-      const redirectResp = applySecurityHeaders(NextResponse.redirect(signInUrl));
+      const safeTarget = sanitizeReturnUrl(pathname, "/");
+      if (safeTarget && safeTarget !== "/") {
+        signInUrl.searchParams.set("next", safeTarget);
+        signInUrl.searchParams.set("returnTo", safeTarget);
+      }
+      const redirectResp = applySecurityHeaders(NextResponse.redirect(signInUrl), requestHost);
       redirectResp.cookies.delete(SESSION_COOKIE_NAME);
       return redirectResp;
     }
@@ -200,13 +308,18 @@ export async function middleware(request: NextRequest) {
           NextResponse.json(
             { error: "FORBIDDEN", message: `Role ${session.role} cannot access ${pathname}` },
             { status: 403 }
-          )
+          ),
+          requestHost
         );
       }
       const forbiddenUrl = new URL("/auth/sign-in", request.url);
       forbiddenUrl.searchParams.set("error", "forbidden");
-      forbiddenUrl.searchParams.set("next", pathname);
-      return applySecurityHeaders(NextResponse.redirect(forbiddenUrl));
+      const safeTarget = sanitizeReturnUrl(pathname, "/");
+      if (safeTarget && safeTarget !== "/") {
+        forbiddenUrl.searchParams.set("next", safeTarget);
+        forbiddenUrl.searchParams.set("returnTo", safeTarget);
+      }
+      return applySecurityHeaders(NextResponse.redirect(forbiddenUrl), requestHost);
     }
   } else if (token && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/checkout")) {
     // Public routes (Hotfix-3 Item 2):
@@ -215,12 +328,12 @@ export async function middleware(request: NextRequest) {
     if (!session) {
       const response = NextResponse.next();
       response.cookies.delete(SESSION_COOKIE_NAME);
-      return applySecurityHeaders(response);
+      return applySecurityHeaders(response, requestHost);
     }
   }
 
   const response = NextResponse.next();
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, requestHost);
 }
 
 export const config = {

@@ -95,13 +95,28 @@ export function buildNavItemsForRole(role: UserRole): NavItem[] {
 }
 
 function ForbiddenNoticeBanner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const notice = searchParams ? searchParams.get("notice") : null;
+  const rawNotice = searchParams ? searchParams.get("notice") : null;
+  // Item 6: Strictly allow-list the notice query flag to the exact value "forbidden"
+  const isForbiddenNotice = rawNotice === "forbidden";
   const [dismissed, setDismissed] = useState(false);
 
-  if (notice !== "forbidden" || dismissed) {
+  if (!isForbiddenNotice || dismissed) {
     return null;
   }
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("notice");
+      const nextSearch = url.searchParams.toString();
+      const nextUrl = url.pathname + (nextSearch ? `?${nextSearch}` : "") + url.hash;
+      window.history.replaceState({}, "", nextUrl);
+      router.replace(nextUrl, { scroll: false });
+    }
+  };
 
   return (
     <div
@@ -111,12 +126,12 @@ function ForbiddenNoticeBanner() {
       <div className="flex items-center gap-2.5">
         <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
         <span className="font-medium">
-          You do not have access to that page. You have been redirected to your authorized portal.
+          Access Restricted: You do not have permission to view that page. You have been redirected to your authorized portal.
         </span>
       </div>
       <button
         type="button"
-        onClick={() => setDismissed(true)}
+        onClick={handleDismiss}
         className="p-1.5 rounded-lg hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 min-w-[32px] min-h-[32px] flex items-center justify-center transition-colors"
         aria-label="Dismiss access notice"
       >

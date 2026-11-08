@@ -27,7 +27,7 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
     required: "OPTIONAL",
     lifecycle: "RUNTIME_ONLY",
     environments: "PROD_AND_PREVIEW",
-    description: "Server-side canonical origin URL (defaults to NEXT_PUBLIC_SITE_URL or http://localhost:3000).",
+    description: "Server-side canonical origin URL (falls back to NEXT_PUBLIC_SITE_URL).",
   },
   {
     name: "NEXT_PUBLIC_SITE_URL",
@@ -436,6 +436,19 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
     if (missingSecrets.length > 0) {
       throw new Error(
         `FATAL SECURITY VIOLATION (SEC-07): Refusing to boot in production with missing required secrets: ${missingSecrets.join(", ")}`
+      );
+    }
+
+    // 1b. Production canonical URL must be explicitly configured with NO silent default (Item 8 boot guard)
+    const canonicalSiteUrl = rawEnv.SITE_URL || rawEnv.NEXT_PUBLIC_SITE_URL;
+    if (
+      !canonicalSiteUrl ||
+      canonicalSiteUrl.trim().length === 0 ||
+      canonicalSiteUrl.includes("localhost") ||
+      canonicalSiteUrl.includes("127.0.0.1")
+    ) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (SEO-01): SITE_URL or NEXT_PUBLIC_SITE_URL must be explicitly configured in production. Falling back to default or placeholder domains is forbidden."
       );
     }
 

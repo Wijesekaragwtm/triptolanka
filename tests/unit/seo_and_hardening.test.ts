@@ -114,9 +114,28 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11, Item 2)", () => {
       expect(allow).toContain("/policies");
       expect(allow).toContain("/places/");
     });
+
+    it("configures robots.txt to shield private portals and allow public indexing", () => {
+      const r = robots();
+      const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
+      const allow = Array.isArray(rules.allow) ? rules.allow : [rules.allow];
+      const disallow = Array.isArray(rules.disallow) ? rules.disallow : [rules.disallow];
+      expect(allow).toContain("/");
+      expect(allow).toContain("/plan");
+      expect(disallow).toContain("/admin");
+      expect(disallow).toContain("/partner");
+      expect(disallow).toContain("/account");
+    });
   });
 
   describe("Sitemap.xml Generation (sitemap.ts)", () => {
+    it("generates sitemap with root and planner routes", () => {
+      const s = sitemap();
+      const urls = s.map((entry) => entry.url);
+      expect(urls.some((u) => u.endsWith("/plan"))).toBe(true);
+      expect(urls.some((u) => u.startsWith("http"))).toBe(true);
+    });
+
     it("includes all public marketing routes and all catalog destinations", () => {
       const map = sitemap();
       const urls = map.map((entry) => entry.url);

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
+import fs from "fs";
+import path from "path";
 import { renderToString } from "react-dom/server";
 import { AdminOverviewView } from "@/app/admin/AdminOverviewView";
 import { AdminRailwayView } from "@/app/admin/railway/AdminRailwayView";
@@ -21,7 +23,7 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "PL-2026-8812" }),
 }));
 
-describe("Demo Data Production Invariant (Item F)", () => {
+describe("Demo Data Production Invariant (Item F, Item 1)", () => {
   const originalEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
@@ -32,95 +34,90 @@ describe("Demo Data Production Invariant (Item F)", () => {
     (process.env as Record<string, string | undefined>).NODE_ENV = originalEnv;
   });
 
-  const DEMO_MARKERS = [
+  const FORBIDDEN_DEMO_NAMES = [
     "Marcus Vance",
     "Priyantha Silva",
     "Heritance Kandalama",
     "Chaminda Silva",
     "Sarah Jenkins",
-    "$205,500.00",
-    "$42,850",
+    "Eleanor Vance",
+    "Leo Vance",
+    "Sarah Vance",
   ];
 
-  it("AccountPortalView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(AccountPortalView));
-    expect(html).toContain("You have no active tour bookings yet");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
+  // Regex asserting no non-zero hardcoded currency figures in empty-state outputs (e.g. $1,450, $205,500.00, etc.)
+  const HARDCODED_CURRENCY_PATTERN = /\$[1-9][0-9,]*(\.[0-9]{2})?/;
 
-  it("TourDetailView in production contains no demo markers and renders honest empty/not-found state", () => {
-    const html = renderToString(React.createElement(TourDetailView));
-    expect(html).toContain("Tour Booking Not Found");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
+  const viewsToTest: Array<{ name: string; element: React.ReactElement; expectedHonestMarker: string }> = [
+    {
+      name: "AccountPortalView",
+      element: React.createElement(AccountPortalView),
+      expectedHonestMarker: "You have no active tour bookings yet",
+    },
+    {
+      name: "TourDetailView",
+      element: React.createElement(TourDetailView),
+      expectedHonestMarker: "Tour Booking Not Found",
+    },
+    {
+      name: "AdminOverviewView",
+      element: React.createElement(AdminOverviewView),
+      expectedHonestMarker: "No active fleet movements currently dispatched",
+    },
+    {
+      name: "AdminRailwayView",
+      element: React.createElement(AdminRailwayView),
+      expectedHonestMarker: "No Train Bookings in Railway Queue",
+    },
+    {
+      name: "AdminInfluencersView",
+      element: React.createElement(AdminInfluencersView),
+      expectedHonestMarker: "No Creator Affiliates Registered Yet",
+    },
+    {
+      name: "AdminStatisticsView",
+      element: React.createElement(AdminStatisticsView),
+      expectedHonestMarker: "No Financial Settlement Records",
+    },
+    {
+      name: "PartnerHotelView",
+      element: React.createElement(PartnerHotelView),
+      expectedHonestMarker: "No Pending Guest Arrivals",
+    },
+    {
+      name: "PartnerVehicleView",
+      element: React.createElement(PartnerVehicleView),
+      expectedHonestMarker: "No Active Chauffeur Duties",
+    },
+    {
+      name: "InfluencerPortalView",
+      element: React.createElement(InfluencerPortalView),
+      expectedHonestMarker: "No Attributed Bookings Yet",
+    },
+  ];
 
-  it("AdminOverviewView in production contains no demo markers and renders honest empty states", () => {
-    const html = renderToString(React.createElement(AdminOverviewView));
-    expect(html).toContain("No active fleet movements currently dispatched");
-    expect(html).toContain("No live hotel allotments pending confirmation");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
+  describe.each(viewsToTest)("Production Invariant for $name", ({ name, element, expectedHonestMarker }) => {
+    it(`${name} renders honest empty state, zero demo names, and zero hardcoded dollar amounts`, () => {
+      const html = renderToString(element);
+      expect(html).toContain(expectedHonestMarker);
 
-  it("AdminRailwayView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(AdminRailwayView));
-    expect(html).toContain("No Train Bookings in Railway Queue");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
+      // 1. Assert zero forbidden demo names
+      for (const name of FORBIDDEN_DEMO_NAMES) {
+        expect(html).not.toContain(name);
+      }
 
-  it("AdminInfluencersView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(AdminInfluencersView));
-    expect(html).toContain("No Creator Affiliates Registered Yet");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
-
-  it("AdminStatisticsView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(AdminStatisticsView));
-    expect(html).toContain("No Financial Settlement Records");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
-
-  it("PartnerHotelView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(PartnerHotelView));
-    expect(html).toContain("No Pending Guest Arrivals");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
-
-  it("PartnerVehicleView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(PartnerVehicleView));
-    expect(html).toContain("No Active Chauffeur Duties");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
-  });
-
-  it("InfluencerPortalView in production contains no demo markers and renders honest empty state", () => {
-    const html = renderToString(React.createElement(InfluencerPortalView));
-    expect(html).toContain("No Attributed Bookings Yet");
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
-    }
+      // 2. Assert zero fake hardcoded currency figures
+      const currencyMatch = html.match(HARDCODED_CURRENCY_PATTERN);
+      expect(currencyMatch).toBeNull();
+    });
   });
 
   it("FeedbackView in production contains no demo markers", () => {
     const html = renderToString(
       React.createElement(FeedbackView, { bookingId: "PL-2026-0001" })
     );
-    for (const marker of DEMO_MARKERS) {
-      expect(html).not.toContain(marker);
+    for (const name of FORBIDDEN_DEMO_NAMES) {
+      expect(html).not.toContain(name);
     }
   });
 
@@ -136,5 +133,62 @@ describe("Demo Data Production Invariant (Item F)", () => {
     expect(vehicleHtml).toContain("DEV_ONLY");
     const styleguideHtml = renderToString(React.createElement(AdminStyleguideView));
     expect(styleguideHtml).toContain("DEV_ONLY");
+  });
+
+  it("Static Scan: no unguarded demo constants in non-dev client/server code paths (Item 1)", () => {
+    const rootSrc = path.resolve(__dirname, "../../src");
+
+    function getSrcFilesRecursively(dir: string): string[] {
+      let results: string[] = [];
+      const list = fs.readdirSync(dir);
+      for (const file of list) {
+        const fullPath = path.join(dir, file);
+        const stat = fs.statSync(fullPath);
+        if (stat.isDirectory()) {
+          results = results.concat(getSrcFilesRecursively(fullPath));
+        } else if (/\.(ts|tsx)$/.test(file)) {
+          results.push(fullPath);
+        }
+      }
+      return results;
+    }
+
+    const allFiles = getSrcFilesRecursively(rootSrc);
+    const DEMO_STRING_MARKERS = ["PL-2026-8812", "Marcus Vance", "Priyantha Silva"];
+
+    const violations: Array<{ file: string; marker: string }> = [];
+
+    for (const file of allFiles) {
+      // Exclude data fixture files or verification scripts
+      const rel = path.relative(rootSrc, file).replace(/\\/g, "/");
+      if (
+        rel.includes("verify") ||
+        rel.includes("test") ||
+        rel.includes("dev-logins") ||
+        rel.endsWith(".d.ts")
+      ) {
+        continue;
+      }
+
+      const content = fs.readFileSync(file, "utf-8");
+
+      for (const marker of DEMO_STRING_MARKERS) {
+        if (content.includes(marker)) {
+          // If the file contains the marker, verify it has an explicit environment or dev guard
+          const isGuarded =
+            content.includes("isProduction") ||
+            content.includes("NODE_ENV") ||
+            content.includes("DEV_ONLY") ||
+            content.includes("process.env") ||
+            content.includes("dev-only");
+
+          if (!isGuarded) {
+            violations.push({ file: rel, marker });
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
   });
 });

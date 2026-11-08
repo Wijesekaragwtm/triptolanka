@@ -169,12 +169,12 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
       // User was blocked in database/resolver after cookie was issued
       DEV_SEEDED_USERS["test.traveler@example.com"].status = "BLOCKED";
 
-      // assertPageAccess must reject immediately with redirect to /auth/sign-in
+      // assertPageAccess must reject immediately with redirect to /auth/suspended (Item 3: no redirect loops)
       await expect(
         assertPageAccess(["CUSTOMER"], { returnUrl: "/account" })
-      ).rejects.toThrow("NEXT_REDIRECT:/auth/sign-in?returnTo=%2Faccount");
+      ).rejects.toThrow("NEXT_REDIRECT:/auth/suspended");
 
-      expect(redirectMock).toHaveBeenCalledWith("/auth/sign-in?returnTo=%2Faccount");
+      expect(redirectMock).toHaveBeenCalledWith("/auth/suspended");
     });
 
     it("Item C: immediately rejects revoked session (bumped sessionVersion in DB) on page load", async () => {
