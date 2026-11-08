@@ -2,12 +2,12 @@
 VITEST TEST RUNNER JSON RECONCILIATION SUMMARY
 ===================================================================
 Baseline Tag (staging-prep-merged): 169 tests across 22 files
-Current HEAD                      : 424 tests across 34 files
-Net Change                        : +255 tests
+Current HEAD                      : 431 tests across 34 files
+Net Change                        : +262 tests
 Exact Matches                     : 169
 Renamed Tests                     : 0
 Truly Removed Tests               : 0
-Added Tests                       : 255
+Added Tests                       : 262
 ===================================================================
 
 -------------------------------------------------------------------
@@ -37,7 +37,7 @@ tests/unit/session_latency_benchmark.test.ts           : 2
 tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-2. HEAD PER-FILE COUNT (Current HEAD, Total: 424)
+2. HEAD PER-FILE COUNT (Current HEAD, Total: 431)
 -------------------------------------------------------------------
 src/server/env.test.ts                                 : 10
 supabase/tests/schema_and_triggers.test.ts             : 11
@@ -48,7 +48,7 @@ tests/unit/admin_finance.test.ts                       : 7
 tests/unit/api_and_middleware.test.ts                  : 8
 tests/unit/auth_and_security.test.ts                   : 8
 tests/unit/auth_escalation_negative.test.ts            : 15
-tests/unit/booking_ownership_idor.test.ts              : 28
+tests/unit/booking_ownership_idor.test.ts              : 30
 tests/unit/cancellation_policy.test.ts                 : 6
 tests/unit/confirmation_letter.test.ts                 : 6
 tests/unit/demo_data_production_invariant.test.ts      : 15
@@ -61,7 +61,7 @@ tests/unit/no_raw_colors_lint.test.ts                  : 4
 tests/unit/page_error_status_guards.test.ts            : 6
 tests/unit/page_guard_cache_policy.test.ts             : 4
 tests/unit/page_guard_coverage.test.ts                 : 101
-tests/unit/payhere_webhook.test.ts                     : 17
+tests/unit/payhere_webhook.test.ts                     : 22
 tests/unit/post_tour_settlement.test.ts                : 7
 tests/unit/pre_deploy_check.test.ts                    : 7
 tests/unit/pricing_engine.test.ts                      : 2
@@ -84,7 +84,7 @@ tests/unit/voucher_and_operations.test.ts              : 4
 (None - zero tests were removed)
 
 -------------------------------------------------------------------
-5. ADDED TESTS (Total: 255)
+5. ADDED TESTS (Total: 262)
 -------------------------------------------------------------------
 + src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 401 when unauthenticated
@@ -114,6 +114,8 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > strictly blocks non-ADMIN (WEBSITE_MANAGER, CUSTOMER) from modifying app_settings
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > rejects invalid policy enum or short justification reason (<10 chars)
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > applies OPERATIONAL_COORDINATION vs STRICT_ANONYMIZED dynamically to booking detail
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > Item 3: falls back strictly to STRICT_ANONYMIZED and logs warning when app_settings value is invalid or corrupted
++ tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 3: Website Manager PII Policy in app_settings > Item 3: falls back strictly to STRICT_ANONYMIZED if app_settings entry is missing or undefined
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > validates exact sandbox host (https://sandbox.payhere.lk) in sandbox mode
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > validates exact live host (https://www.payhere.lk) in live mode
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 4: PayHere Gateway Host Validation & Anti-Phishing > strictly rejects lookalike and phishing host attempts
@@ -281,6 +283,11 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > API Handler Role Isolation > alerts API requires ADMIN role strictly
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > API Handler Role Isolation > finance export API requires ADMIN role strictly (blocks WEBSITE_MANAGER)
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > API Handler Role Isolation > finance ledger API requires ADMIN role strictly (blocks WEBSITE_MANAGER)
++ tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > generates unique orderId per balance attempt (<bookingRef>-BAL-<attemptId>) and records in serverPaymentsStore before redirect
++ tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > handles a failed balance attempt followed by a successful retry
++ tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > tolerates duplicate IPNs and retries idempotently for balance payment
++ tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > strictly rejects a second balance attempt arriving after a first one already succeeded
++ tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > rejects balance payment webhook if staff recorded a bank wire beforehand reducing remaining balance
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Public Routes (Open to all roles and unauthenticated guests) > identifies all public routes correctly in middleware
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Admin-Exclusive Routes (ADMIN only) > allows ADMIN access to all admin-exclusive routes
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Admin-Exclusive Routes (ADMIN only) > strictly blocks WEBSITE_MANAGER from admin-exclusive routes

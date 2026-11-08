@@ -1,0 +1,20 @@
+[
+  {
+    "id": "brand-logo",
+    "url": "/assets/brand/pearlians-logo.svg",
+    "isSample": false,
+    "label": "Pearlians Official Brand Logo"
+  },
+  {
+    "id": "hero-video-fallback",
+    "url": "/media/hero-video.mp4",
+    "isSample": false,
+    "label": "Hero Background Video Asset"
+  },
+  {
+    "id": "sigiriya-primary-cdn",
+    "url": "https://cdn.pearlians.com/destinations/sigiriya-fortress-master.webp",
+    "isSample": false,
+    "label": "Sigiriya Ancient Citadel Production Image"
+  }
+]

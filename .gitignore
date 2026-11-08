@@ -7,6 +7,17 @@
 /coverage
 /test-results
 /playwright-report
+*.zip
+.last-run.json
+error-context.md
+docs/evidence/**/*.zip
+docs/evidence/**/*.png
+docs/evidence/**/test-results/
+docs/evidence/**/playwright-report/
+docs/evidence/**/styleguide/
+docs/evidence/hotfix/*-artifacts/
+docs/evidence/baseline/
+docs/evidence/prod-readiness/item-1/
 
 # Next.js
 /.next/

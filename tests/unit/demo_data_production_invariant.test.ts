@@ -14,6 +14,7 @@ import { AccountPortalView } from "@/app/account/AccountPortalView";
 import { TourDetailView } from "@/app/account/tours/[id]/TourDetailView";
 import { FeedbackView } from "@/app/account/tours/[id]/feedback/FeedbackView";
 import { AdminStyleguideView } from "@/app/admin/styleguide/AdminStyleguideView";
+import { evaluateProductionMediaSafety, type ProductionMediaAsset } from "@/lib/media/media-gate";
 
 // Mock next/navigation
 vi.mock("next/navigation", () => ({
@@ -193,48 +194,6 @@ describe("Demo Data Production Invariant (Item F, Item 1)", () => {
   });
 
   describe("User Review Item 6: Production Release Media Gate (SAMPLE & Unsplash Blocking)", () => {
-    interface ProductionMediaAsset {
-      id: string;
-      url: string;
-      label?: string;
-      isSample?: boolean;
-    }
-
-    function evaluateProductionMediaSafety(asset: ProductionMediaAsset): {
-      allowedInProduction: boolean;
-      violation?: string;
-    } {
-      // 1. Block any asset marked with SAMPLE flag or label
-      if (
-        asset.isSample === true ||
-        (asset.label && /SAMPLE/i.test(asset.label)) ||
-        /sample/i.test(asset.url)
-      ) {
-        return {
-          allowedInProduction: false,
-          violation: `SAMPLE_MEDIA_BLOCKED: Media '${asset.id}' is flagged as SAMPLE and cannot be deployed to production.`,
-        };
-      }
-
-      // 2. Block third-party placeholder hosts (e.g. Unsplash) in production media catalogs
-      try {
-        const parsed = new URL(asset.url);
-        if (
-          parsed.hostname === "images.unsplash.com" ||
-          parsed.hostname.endsWith(".unsplash.com")
-        ) {
-          return {
-            allowedInProduction: false,
-            violation: `UNSPLASH_HOST_BLOCKED: Production media cannot rely on placeholder host '${parsed.hostname}'. Production assets must be hosted on production CDN/storage.`,
-          };
-        }
-      } catch {
-        // Relative URLs like /assets/... are allowed
-      }
-
-      return { allowedInProduction: true };
-    }
-
     it("strictly blocks assets flagged as SAMPLE in production", () => {
       const sampleAsset: ProductionMediaAsset = {
         id: "media-sigiriya-01",

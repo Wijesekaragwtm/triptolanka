@@ -3,6 +3,7 @@ import {
   getTravelerBookings,
   getBookingWithOwnershipCheck,
   setWebsiteManagerPiiPolicyForTesting,
+  setInMemoryAppSettingForTesting,
   getWebsiteManagerPiiPolicy,
   updateWebsiteManagerPiiPolicy,
   prepareBalancePaymentSession,
@@ -571,7 +572,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
         pricing: createStubPricing(2000, 600, 1400),
         paidAmountCents: 60000,
         createdAt: new Date().toISOString(),
-      });
+      } as any);
 
       // 1. Under OPERATIONAL_COORDINATION (Default)
       await updateWebsiteManagerPiiPolicy(
@@ -598,6 +599,46 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       expect(viewStrict?.leadGuestName).toBe("Traveler (Contact Masked)");
       expect(viewStrict?.whatsappPhone).toBeUndefined(); // Phone stripped
       expect(viewStrict?.customerEmail).toBeUndefined(); // Email stripped
+    });
+
+    it("Item 3: falls back strictly to STRICT_ANONYMIZED and logs warning when app_settings value is invalid or corrupted", async () => {
+      setWebsiteManagerPiiPolicyForTesting(undefined);
+      setInMemoryAppSettingForTesting("website_manager_pii_policy", "CORRUPTED_OR_PERMISSIVE_VALUE");
+
+      const policy = await getWebsiteManagerPiiPolicy();
+      expect(policy).toBe("STRICT_ANONYMIZED");
+
+      // Verify that getBookingWithOwnershipCheck masks accordingly under fallback
+      const testRef = "PL-2026-FALLBACK-TEST";
+      serverBookingsStore.set(testRef, {
+        id: "b-fallback-001",
+        bookingRef: testRef,
+        userId: "cust-fb-001",
+        primaryTraveler: {
+          name: "Sensitive Customer",
+          email: "customer@example.com",
+          phone: "+44 7700 900888",
+        },
+        status: "CONFIRMED",
+        paymentPlan: "FULL_100",
+        pricing: createStubPricing(1000, 1000, 0),
+        paidAmountCents: 100000,
+        createdAt: new Date().toISOString(),
+      } as any);
+
+      const maskedBooking = await getBookingWithOwnershipCheck(testRef, staffManager, {
+        staffAuditReason: "Fallback privacy check",
+      });
+      expect(maskedBooking?.leadGuestName).toBe("Traveler (Contact Masked)");
+      expect(maskedBooking?.whatsappPhone).toBeUndefined();
+    });
+
+    it("Item 3: falls back strictly to STRICT_ANONYMIZED if app_settings entry is missing or undefined", async () => {
+      setWebsiteManagerPiiPolicyForTesting(undefined);
+      setInMemoryAppSettingForTesting("website_manager_pii_policy", undefined);
+
+      const policy = await getWebsiteManagerPiiPolicy();
+      expect(policy).toBe("STRICT_ANONYMIZED");
     });
   });
 
@@ -659,7 +700,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
         pricing: createStubPricing(2500, 750, 1750),
         paidAmountCents: 75000,
         createdAt: new Date().toISOString(),
-      });
+      } as any);
     });
 
     it("server dynamically computes true remaining balance ($1,750.00 USD) and prepares PayHere checkout hash", async () => {
@@ -669,7 +710,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
       expect(result.grossTotalUsd).toBe(2500);
       expect(result.amountPaidUsd).toBe(750);
       expect(result.remainingBalanceUsd).toBe(1750);
-      expect(result.payhereCheckout.orderId).toBe(`${balanceOrderRef}-BAL`);
+      expect(result.payhereCheckout.orderId).toMatch(new RegExp(`^${balanceOrderRef}-BAL-\\d+-[a-f0-9]+$`));
       expect(result.payhereCheckout.amount).toBe(1750);
       expect(result.payhereCheckout.currency).toBe("USD");
       expect(result.payhereCheckout.hash).toBeDefined();
@@ -710,7 +751,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
         pricing: createStubPricing(1000, 1000, 0),
         paidAmountCents: 100000,
         createdAt: new Date().toISOString(),
-      });
+      } as any);
 
       await expect(
         prepareBalancePaymentSession(customerA, fullRef)

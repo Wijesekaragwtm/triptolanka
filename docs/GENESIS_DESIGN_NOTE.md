@@ -73,13 +73,16 @@ To eliminate naming collisions and avoid the ambiguous `text-primary`:
 - **Normal Primary (`#5B5DE8`)**: Relative Luminance $L = 0.1588$
   - Contrast on `#141418`: **`3.65:1`** (passes WCAG SC 1.4.11 UI component contrast $\ge 3.0:1$)
   - Contrast on `#FFFFFF`: **`5.03:1`** (passes WCAG AA text contrast $\ge 4.5:1$)
-- **Previous Hover (`#4F46E5`)**: Relative Luminance $L = 0.1170$
+- **Previous Unadjusted Hover (`#4F46E5`)**: Relative Luminance $L = 0.1170$
   - Contrast on `#FFFFFF`: **`6.29:1`**
-  - Contrast on `#141418`: **`2.92:1`** (**FAILS** $\ge 3.0:1$, darkens button on dark background)
-- **Approved Lighter Hover Token (`#6264EF`)**: Relative Luminance $L = 0.1794$
-  - Contrast on `#141418`: **`4.01:1`** (comfortably passes WCAG SC 1.4.11 $\ge 3.0:1$)
+  - Contrast on `#141418`: **`2.92:1`** (**FAILS** $\ge 3.0:1$ UI contrast, darkens button on dark background)
+- **Approved Option A Hover Token (`#6264EF`)**: Relative Luminance $L = 0.1794$
+  - Contrast on `#141418`: **`4.01:1`** (comfortably passes WCAG SC 1.4.11 UI contrast $\ge 3.0:1$)
   - Contrast on `#FFFFFF`: **`4.58:1`** (passes WCAG AA normal body text $\ge 4.5:1$)
   - Brightens button by $+13\%$ relative luminance on hover.
+- **Rejected Option B (`#7B7DF6`, L = 0.231)**:
+  - Contrast on `#141418`: `4.92:1` (passes UI contrast)
+  - Contrast on `#FFFFFF`: `3.74:1` (**FAILS** WCAG AA $\ge 4.5:1$ for normal-size button text). Option B is strictly rejected. Option A is the authoritative owner-approved token.
 
 ---
 

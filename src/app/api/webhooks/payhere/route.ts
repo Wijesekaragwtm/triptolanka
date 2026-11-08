@@ -8,6 +8,7 @@ import {
   getBookingForPayment,
   executeAtomicWebhookConfirmation,
   logAdminMismatchAlert,
+  isWebhookEventProcessed,
 } from "@/lib/payments/webhook-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
@@ -174,6 +175,65 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // 5. Check idempotency: If this exact webhook event was already processed, return 200 OK immediately
+  const idempotencyKey = `${payload.payment_id}:${payload.status_code}`;
+  const isDuplicate = await isWebhookEventProcessed("payhere", idempotencyKey);
+  if (isDuplicate) {
+    return NextResponse.json(
+      {
+        status: "ALREADY_PROCESSED",
+        idempotent: true,
+        orderId: payload.order_id,
+      },
+      { status: 200 }
+    );
+  }
+
+  // Balance Payment Protection (User Review Item 5):
+  const isBalancePayment = payload.order_id.includes("-BAL-") || payload.order_id.endsWith("-BAL");
+  if (isBalancePayment && booking) {
+    const tourTotalCents = Math.round((booking.pricing.finalTourTotal || 0) * 100);
+    const currentPaidCents = (booking as any).paidAmountCents || 0;
+    const remainingCents = Math.max(0, tourTotalCents - currentPaidCents);
+
+    // If already fully paid: reject second balance attempt after first succeeded
+    if (remainingCents <= 0 || (booking as any).paymentStatus === "FULLY_PAID") {
+      await logAdminMismatchAlert({
+        orderId: payload.order_id,
+        reason: "AMOUNT_MISMATCH",
+        details: `Balance payment rejected: Booking ${booking.bookingRef} is already fully paid (total=${tourTotalCents}, paid=${currentPaidCents}).`,
+      });
+      return NextResponse.json(
+        {
+          status: "BALANCE_ALREADY_SATISFIED",
+          error: "ALREADY_FULLY_PAID",
+          message: `Booking ${booking.bookingRef} has no remaining balance.`,
+          orderId: payload.order_id,
+        },
+        { status: 200 }
+      );
+    }
+
+    // If bank wire arrived earlier: received amount exceeds remaining balance
+    if (receivedCents > remainingCents) {
+      await logAdminMismatchAlert({
+        orderId: payload.order_id,
+        reason: "AMOUNT_MISMATCH",
+        details: `Balance payment mismatch: Received ${receivedCents} cents exceeds remaining balance of ${remainingCents} cents (likely prior bank wire recorded).`,
+      });
+      return NextResponse.json(
+        {
+          status: "MISMATCH_ALERTED",
+          error: "AMOUNT_MISMATCH",
+          message: `Payment exceeds current remaining balance (${remainingCents} cents).`,
+          expectedCents: remainingCents,
+          receivedCents,
+        },
+        { status: 200 }
+      );
+    }
+  }
+
   // 6. Handle non-success PayHere status codes
   // Status 2 = SUCCESS; 0 = PENDING; -1 = CANCELLED; -2 = FAILED; -3 = CHARGEDBACK
   if (payload.status_code !== "2") {
@@ -194,7 +254,6 @@ export async function POST(request: NextRequest) {
   }
 
   // 7. Atomic transaction: record processed event and confirm booking in one single transaction
-  const idempotencyKey = `${payload.payment_id}:${payload.status_code}`;
   try {
     const confirmationResult = await executeAtomicWebhookConfirmation({
       provider: "payhere",
@@ -222,6 +281,10 @@ export async function POST(request: NextRequest) {
           });
 
           (booking as any).paidAmountCents = thresholdEval.cumulativePaidUsdCents;
+
+          if (isBalancePayment || (booking as any).paidAmountCents >= Math.round((booking.pricing.finalTourTotal || 0) * 100)) {
+            (booking as any).paymentStatus = "FULLY_PAID";
+          }
 
           if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
             // Already locked/confirmed: keep status, balance payment updates balance only

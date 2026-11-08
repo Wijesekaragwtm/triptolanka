@@ -1,4 +1,11 @@
 import { execSync } from "child_process";
+import { checkMediaGate } from "./scripts/check-media-gate.mjs";
+
+// Production Release Media Gate (Item 6): Enforce that no SAMPLE or Unsplash assets can be built into production
+const mediaGateResult = checkMediaGate();
+if (!mediaGateResult.ok) {
+  throw new Error(`[MEDIA QUALITY GATE FAILED]\n${mediaGateResult.error}`);
+}
 
 /** @type {import('next').NextConfig} */
 const supabaseRemotePatterns = [];

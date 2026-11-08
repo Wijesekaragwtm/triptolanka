@@ -14,6 +14,8 @@ import {
   isWebhookEventProcessed,
 } from "@/lib/payments/webhook-store";
 import { POST as payhereWebhookPost } from "@/app/api/webhooks/payhere/route";
+import { prepareBalancePaymentSession } from "@/lib/bookings/server-booking-service";
+import type { SessionPayload } from "@/lib/auth/session";
 
 describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)", () => {
   const merchantId = "1211111";
@@ -937,5 +939,317 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(pricingWithPermits.groupDiscountAmount).toBe(174);
     expect(pricingWithPermits.afterGroupDiscount).toBe(1410 - 174); // $1,236
     expect(pricingWithPermits.finalTourTotal).toBe(1236);
+  });
+
+  describe("User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency", () => {
+    const customerUserSession: SessionPayload = {
+      userId: "cust-bal-001",
+      email: "traveler.balance@example.com",
+      role: "CUSTOMER",
+      name: "Balance Traveler",
+      status: "ACTIVE",
+      sessionVersion: 1,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    };
+
+    function createPayHereSignedPayload(params: {
+      orderId: string;
+      paymentId: string;
+      amount: string;
+      currency?: string;
+      statusCode?: string;
+    }) {
+      const curr = params.currency || "USD";
+      const status = params.statusCode || "2";
+      const secretHash = crypto.createHash("md5").update(merchantSecret).digest("hex").toUpperCase();
+      const source = `${merchantId}${params.orderId}${params.amount}${curr}${status}${secretHash}`;
+      const md5sig = crypto.createHash("md5").update(source).digest("hex").toUpperCase();
+      return {
+        merchant_id: merchantId,
+        order_id: params.orderId,
+        payment_id: params.paymentId,
+        payhere_amount: params.amount,
+        payhere_currency: curr,
+        status_code: status,
+        md5sig,
+      };
+    }
+
+    it("generates unique orderId per balance attempt (<bookingRef>-BAL-<attemptId>) and records in serverPaymentsStore before redirect", async () => {
+      const bRef = "PL-2026-BAL-ATTEMPT";
+      serverBookingsStore.set(bRef, {
+        bookingRef: bRef,
+        status: "PAID_LOCKED",
+        ownerUserId: customerUserSession.userId,
+        currency: "USD",
+        pricing: {
+          amountDueNow: 300.0,
+          finalTourTotal: 1000.0,
+          balanceDueLater: 700.0,
+        } as any,
+        paymentPlan: "DEPOSIT_30",
+        paymentMethod: "CARD",
+        startDate: "2026-12-15",
+        createdAt: new Date().toISOString(),
+        paidAmountCents: 30000,
+      });
+
+      const prep1 = await prepareBalancePaymentSession(customerUserSession, bRef);
+      expect(prep1.payhereCheckout.orderId).toMatch(/^PL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
+      expect(prep1.remainingBalanceUsd).toBe(700.0);
+
+      // Verify recorded in payments store before user is redirected
+      const paymentRecord1 = serverPaymentsStore.get(prep1.payhereCheckout.orderId);
+      expect(paymentRecord1).toBeDefined();
+      expect(paymentRecord1?.expectedAmountCents).toBe(70000);
+      expect(paymentRecord1?.status).toBe("PENDING");
+
+      // Second attempt generates a distinct unique orderId
+      const prep2 = await prepareBalancePaymentSession(customerUserSession, bRef);
+      expect(prep2.payhereCheckout.orderId).not.toBe(prep1.payhereCheckout.orderId);
+      expect(prep2.payhereCheckout.orderId).toMatch(/^PL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
+    });
+
+    it("handles a failed balance attempt followed by a successful retry", async () => {
+      const bRef = "PL-2026-BAL-RETRY";
+      serverBookingsStore.set(bRef, {
+        bookingRef: bRef,
+        status: "PAID_LOCKED",
+        ownerUserId: customerUserSession.userId,
+        currency: "USD",
+        pricing: {
+          amountDueNow: 300.0,
+          finalTourTotal: 1000.0,
+          balanceDueLater: 700.0,
+        } as any,
+        paymentPlan: "DEPOSIT_30",
+        paymentMethod: "CARD",
+        startDate: "2026-12-15",
+        createdAt: new Date().toISOString(),
+        paidAmountCents: 30000,
+      });
+
+      // Attempt 1: Prepares session
+      const attempt1 = await prepareBalancePaymentSession(customerUserSession, bRef);
+
+      // Webhook receives failed status (-2 = FAILED) for Attempt 1
+      const failedPayload = createPayHereSignedPayload({
+        orderId: attempt1.payhereCheckout.orderId,
+        paymentId: "PH-BAL-FAIL-01",
+        amount: "700.00",
+        statusCode: "-2",
+      });
+
+      const reqFail = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(failedPayload),
+      });
+      const resFail = await payhereWebhookPost(reqFail);
+      expect(resFail.status).toBe(200);
+      const dataFail = await resFail.json();
+      expect(dataFail.status).toBe("PAYMENT_NOT_SUCCESSFUL");
+
+      // Booking remains at 30000 cents paid, not fully paid
+      const bAfterFail = serverBookingsStore.get(bRef);
+      expect(bAfterFail?.paidAmountCents).toBe(30000);
+      expect((bAfterFail as any)?.paymentStatus).not.toBe("FULLY_PAID");
+
+      // Attempt 2: User retries balance payment
+      const attempt2 = await prepareBalancePaymentSession(customerUserSession, bRef);
+      expect(attempt2.payhereCheckout.orderId).not.toBe(attempt1.payhereCheckout.orderId);
+
+      // Webhook receives success status (2) for Attempt 2
+      const successPayload = createPayHereSignedPayload({
+        orderId: attempt2.payhereCheckout.orderId,
+        paymentId: "PH-BAL-SUCCESS-02",
+        amount: "700.00",
+        statusCode: "2",
+      });
+
+      const reqSuccess = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(successPayload),
+      });
+      const resSuccess = await payhereWebhookPost(reqSuccess);
+      expect(resSuccess.status).toBe(200);
+      const dataSuccess = await resSuccess.json();
+      expect(dataSuccess.status).toBe("CONFIRMED");
+
+      // Booking is now fully paid
+      const bAfterSuccess = serverBookingsStore.get(bRef);
+      expect(bAfterSuccess?.paidAmountCents).toBe(100000);
+      expect((bAfterSuccess as any)?.paymentStatus).toBe("FULLY_PAID");
+    });
+
+    it("tolerates duplicate IPNs and retries idempotently for balance payment", async () => {
+      const bRef = "PL-2026-BAL-IDEMPOTENT";
+      serverBookingsStore.set(bRef, {
+        bookingRef: bRef,
+        status: "PAID_LOCKED",
+        ownerUserId: customerUserSession.userId,
+        currency: "USD",
+        pricing: {
+          amountDueNow: 300.0,
+          finalTourTotal: 1000.0,
+          balanceDueLater: 700.0,
+        } as any,
+        paymentPlan: "DEPOSIT_30",
+        paymentMethod: "CARD",
+        startDate: "2026-12-15",
+        createdAt: new Date().toISOString(),
+        paidAmountCents: 30000,
+      });
+
+      const prep = await prepareBalancePaymentSession(customerUserSession, bRef);
+      const payload = createPayHereSignedPayload({
+        orderId: prep.payhereCheckout.orderId,
+        paymentId: "PH-DUP-IPN-999",
+        amount: "700.00",
+      });
+
+      // First delivery: Confirmed
+      const req1 = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res1 = await payhereWebhookPost(req1);
+      expect(res1.status).toBe(200);
+      const data1 = await res1.json();
+      expect(data1.status).toBe("CONFIRMED");
+
+      // Duplicate delivery (same payment_id): Idempotently returns 200 ALREADY_PROCESSED
+      const req2 = new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res2 = await payhereWebhookPost(req2);
+      expect(res2.status).toBe(200);
+      const data2 = await res2.json();
+      expect(data2.status).toBe("ALREADY_PROCESSED");
+      expect(data2.idempotent).toBe(true);
+
+      // Paid amount remains strictly 100000 cents (no double crediting)
+      const b = serverBookingsStore.get(bRef);
+      expect(b?.paidAmountCents).toBe(100000);
+    });
+
+    it("strictly rejects a second balance attempt arriving after a first one already succeeded", async () => {
+      const bRef = "PL-2026-BAL-SECOND-ATTEMPT";
+      serverBookingsStore.set(bRef, {
+        bookingRef: bRef,
+        status: "PAID_LOCKED",
+        ownerUserId: customerUserSession.userId,
+        currency: "USD",
+        pricing: {
+          amountDueNow: 500.0,
+          finalTourTotal: 1000.0,
+          balanceDueLater: 500.0,
+        } as any,
+        paymentPlan: "DEPOSIT_30",
+        paymentMethod: "CARD",
+        startDate: "2026-12-15",
+        createdAt: new Date().toISOString(),
+        paidAmountCents: 50000,
+      });
+
+      // User creates two browser tabs / attempts
+      const prep1 = await prepareBalancePaymentSession(customerUserSession, bRef);
+      const prep2 = await prepareBalancePaymentSession(customerUserSession, bRef);
+
+      // Attempt 1 succeeds first
+      const payload1 = createPayHereSignedPayload({
+        orderId: prep1.payhereCheckout.orderId,
+        paymentId: "PH-TAB1-SUCCESS",
+        amount: "500.00",
+      });
+      const res1 = await payhereWebhookPost(
+        new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload1),
+        })
+      );
+      expect(res1.status).toBe(200);
+      expect((await res1.json()).status).toBe("CONFIRMED");
+
+      // Attempt 2 arrives after Attempt 1 already made it FULLY_PAID
+      const payload2 = createPayHereSignedPayload({
+        orderId: prep2.payhereCheckout.orderId,
+        paymentId: "PH-TAB2-ARRIVES-LATE",
+        amount: "500.00",
+      });
+      const res2 = await payhereWebhookPost(
+        new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload2),
+        })
+      );
+      expect(res2.status).toBe(200);
+      const data2 = await res2.json();
+      expect(data2.status).toBe("BALANCE_ALREADY_SATISFIED");
+      expect(data2.error).toBe("ALREADY_FULLY_PAID");
+
+      // Paid amount stays 100000 cents
+      const b = serverBookingsStore.get(bRef);
+      expect(b?.paidAmountCents).toBe(100000);
+    });
+
+    it("rejects balance payment webhook if staff recorded a bank wire beforehand reducing remaining balance", async () => {
+      const bRef = "PL-2026-BAL-WIRE-CONFLICT";
+      serverBookingsStore.set(bRef, {
+        bookingRef: bRef,
+        status: "PAID_LOCKED",
+        ownerUserId: customerUserSession.userId,
+        currency: "USD",
+        pricing: {
+          amountDueNow: 300.0,
+          finalTourTotal: 1000.0,
+          balanceDueLater: 700.0,
+        } as any,
+        paymentPlan: "DEPOSIT_30",
+        paymentMethod: "CARD",
+        startDate: "2026-12-15",
+        createdAt: new Date().toISOString(),
+        paidAmountCents: 30000, // $300 paid
+      });
+
+      // Customer prepares balance checkout session for $700
+      const prep = await prepareBalancePaymentSession(customerUserSession, bRef);
+      expect(prep.remainingBalanceUsd).toBe(700.0);
+
+      // IN BETWEEN: Staff records a manual wire of $500 in bank, updating paidAmountCents to $800
+      const booking = serverBookingsStore.get(bRef)!;
+      booking.paidAmountCents = 80000; // Remaining balance is now only $200
+
+      // Now customer's old $700 card payment arrives at webhook
+      const payload = createPayHereSignedPayload({
+        orderId: prep.payhereCheckout.orderId,
+        paymentId: "PH-WIRE-RACE-01",
+        amount: "700.00",
+      });
+
+      const res = await payhereWebhookPost(
+        new NextRequest("http://localhost:3000/api/webhooks/payhere", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        })
+      );
+
+      // Rejected with AMOUNT_MISMATCH / MISMATCH_ALERTED because $700 > $200 current balance
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.status).toBe("MISMATCH_ALERTED");
+      expect(data.error).toBe("AMOUNT_MISMATCH");
+
+      // Admin review queue alerted
+      const alertQueue = getAdminReviewQueue();
+      expect(alertQueue.some((a) => a.orderId === prep.payhereCheckout.orderId)).toBe(true);
+    });
   });
 });

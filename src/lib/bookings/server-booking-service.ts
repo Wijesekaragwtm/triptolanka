@@ -18,8 +18,9 @@
  *    user and booking per hour (Item G).
  */
 
+import crypto from "crypto";
 import { SessionPayload } from "@/lib/auth/session";
-import { serverBookingsStore } from "@/lib/payments/store";
+import { serverBookingsStore, serverPaymentsStore } from "@/lib/payments/store";
 import { generatePayHereCheckoutHash } from "@/lib/payments/payhere";
 
 export class DatabaseUnavailableError extends Error {
@@ -246,6 +247,10 @@ export function setWebsiteManagerPiiPolicyForTesting(
   testWebsiteManagerPiiPolicyOverride = policy;
 }
 
+export function setInMemoryAppSettingForTesting(key: string, value: any): void {
+  inMemoryAppSettings.set(key, value);
+}
+
 /**
  * Reads website_manager_pii_policy dynamically from public.app_settings per request (Item 3).
  * Defaults safely to 'OPERATIONAL_COORDINATION' per SPEC §3.1.
@@ -278,14 +283,36 @@ export async function getWebsiteManagerPiiPolicy(): Promise<WebsiteManagerPiiPol
           if (val === "STRICT_ANONYMIZED" || val === "OPERATIONAL_COORDINATION") {
             return val;
           }
+          console.warn(
+            `[SECURITY AUDIT] Invalid website_manager_pii_policy "${val}" in app_settings. Falling back to STRICT_ANONYMIZED.`
+          );
+          return "STRICT_ANONYMIZED";
         }
+      } else {
+        console.warn(
+          `[SECURITY AUDIT] HTTP error ${resp.status} reading website_manager_pii_policy from app_settings. Falling back to STRICT_ANONYMIZED.`
+        );
+        return "STRICT_ANONYMIZED";
       }
     } catch (err) {
-      console.warn("Failed to fetch website_manager_pii_policy from app_settings:", err);
+      console.warn(
+        "[SECURITY AUDIT] Failed to fetch website_manager_pii_policy from app_settings. Falling back to STRICT_ANONYMIZED:",
+        err
+      );
+      return "STRICT_ANONYMIZED";
     }
   }
 
-  return inMemoryAppSettings.get("website_manager_pii_policy") || "OPERATIONAL_COORDINATION";
+  const memVal = inMemoryAppSettings.get("website_manager_pii_policy");
+  if (memVal === "STRICT_ANONYMIZED" || memVal === "OPERATIONAL_COORDINATION") {
+    return memVal;
+  }
+  if (memVal !== undefined) {
+    console.warn(
+      `[SECURITY AUDIT] Invalid in-memory website_manager_pii_policy "${memVal}". Falling back to STRICT_ANONYMIZED.`
+    );
+  }
+  return "STRICT_ANONYMIZED";
 }
 
 /**
@@ -868,9 +895,50 @@ export async function prepareBalancePaymentSession(
     process.env.PAYHERE_MERCHANT_SECRET ||
     (process.env.NODE_ENV !== "production" ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret" : "");
 
+  // Unique order id per balance payment attempt (Item 5)
+  const attemptId = `${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+  const uniqueOrderId = `${booking.bookingRef}-BAL-${attemptId}`;
+
+  // Record pending payment in payments store before redirect
+  serverPaymentsStore.set(uniqueOrderId, {
+    orderId: uniqueOrderId,
+    bookingRef: booking.bookingRef,
+    gateway: "PAYHERE",
+    merchantId,
+    expectedCurrency: "USD",
+    expectedAmountCents: remainingCents,
+    contractAmountUsdCents: remainingCents,
+    status: "PENDING",
+    createdAt: new Date().toISOString(),
+  });
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/payments`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          gateway: "PAYHERE",
+          gateway_ref: uniqueOrderId,
+          charge_currency: "USD",
+          charge_amount: remainingBalanceUsd,
+          status: "PENDING",
+        }),
+      });
+    } catch (err) {
+      console.warn("Failed to record pending balance payment attempt in database:", err);
+    }
+  }
+
   const hash = generatePayHereCheckoutHash({
     merchantId,
-    orderId: `${booking.bookingRef}-BAL`,
+    orderId: uniqueOrderId,
     amount: remainingBalanceUsd,
     currency: "USD",
     merchantSecret,
@@ -883,7 +951,7 @@ export async function prepareBalancePaymentSession(
     remainingBalanceUsd,
     payhereCheckout: {
       merchantId,
-      orderId: `${booking.bookingRef}-BAL`,
+      orderId: uniqueOrderId,
       amount: remainingBalanceUsd,
       currency: "USD",
       hash,

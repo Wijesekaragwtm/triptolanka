@@ -68,7 +68,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
     - Non-USD Wires: Rule for converting non-USD wire to contract USD amount uses the locked FX rate at time of checkout quotation (NEEDS OWNER INPUT, default: same locked-rate rule as card payments).
     - Wire Proof Upload: Private file upload (reusing private storage bucket and magic-byte inspection; never a public link).
     - Threshold & Hold Rule: Amount must meet or exceed deposit threshold ($\ge 30\%$) to transition booking from `DRAFT` to `PAID_LOCKED`. Below deposit threshold, booking stays unconfirmed in `"awaiting bank transfer"` state (`status = 'DRAFT'`) with hold duration configured in `app_settings` (default: 72 hours; ASSUMPTION).
-    - Dual-Admin Rule: Above `app_settings.dual_admin_wire_approval_threshold_usd` (default: `$5,000.00` USD), wire requires fresh MFA code, typed reason, proof, and triggers an immediate alert email to `ADMIN_ALERT_EMAIL`. Second-approver is an optional setting that activates when more than one ADMIN exists in `users`.
+    - High-Value Wire Rule: Above an `app_settings` amount (`wire_manual_threshold_cents`, default: `$5,000.00` USD), a wire requires a fresh MFA code, a typed reason ($\ge 20$ characters), proof, and an alert email to `ADMIN_ALERT_EMAIL`. An optional second-approver setting activates *only if* more than one ADMIN exists in `users` (since the owner is currently the sole administrator, no blocking dual-approval state is created).
 - **Section F: Cancellation & Refund Processing (ADMIN only)**:
   - Dynamic cancellation tiers loaded from `public.cancellation_policy` by Asia/Colombo calendar days.
   - Golden vectors: Day 0 (day of arrival), tier edges (14, 15, 29, 30, 59, 60 days prior), and one day either side.
@@ -76,7 +76,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
   - Refund Execution Methods:
     - `PAYHERE_REFUND`: Card reversal executed via PayHere Merchant Portal (`merchant.payhere.lk`), recorded with PayHere Refund ID (`PH-REF-XXXXX`).
     - `BANK_TRANSFER_REFUND`: Outgoing international SWIFT wire executed from corporate bank account, recorded with MT103 reference.
-  - Pearlians-Initiated Cancellation (Supplier failure, force majeure, safety): Guaranteed 100% full cash refund with zero deductions.
+  - Pearlians-Initiated Cancellation (Supplier failure, force majeure, safety): Refund all funds received per THE SPEC and the cancellation policy; refund timing stated strictly as "per PayHere or your bank" unless sourced. Zero invented guarantees or turnaround estimates.
   - Traveler Views: Clean status projections in traveler portal (`CANCELLED`, `PARTIALLY_REFUNDED`, `REFUNDED`), with Resend notification emails for each.
 - **Section G: Operational Dispatch Sheets & Printing**:
   - Support contact: Uses support number from `app_settings.operations_support_phone` (never hardcoded "24/7 hotline").
@@ -117,9 +117,9 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
 
 ---
 
-## 4. Database Protection, Schemas & Append-Only Migration 013
+## 4. Database Protection, Schemas & Append-Only Migration 014
 
-### 4.1 Schema Additions (in Migration 013)
+### 4.1 Schema Additions (in Migration 014)
 ```sql
 -- 1. Optimistic Concurrency and Operational Fields on public.tours
 ALTER TABLE public.tours

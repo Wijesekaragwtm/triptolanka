@@ -303,7 +303,20 @@ export async function getPaymentForWebhook(orderId: string): Promise<ServerPayme
 /**
  * Looks up booking record from database or store for payment correlation
  */
+export function extractBookingRefFromOrderId(orderId: string): string {
+  const lastBalIndex = orderId.lastIndexOf("-BAL-");
+  if (lastBalIndex !== -1) {
+    return orderId.slice(0, lastBalIndex);
+  }
+  if (orderId.endsWith("-BAL")) {
+    return orderId.slice(0, -4);
+  }
+  return orderId;
+}
+
 export async function getBookingForPayment(orderId: string): Promise<ServerBookingRecord | null> {
+  const payment = await getPaymentForWebhook(orderId);
+  const targetBookingRef = (payment && payment.bookingRef) || extractBookingRefFromOrderId(orderId);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -311,7 +324,7 @@ export async function getBookingForPayment(orderId: string): Promise<ServerBooki
     try {
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/tours?booking_ref=eq.${encodeURIComponent(
-          orderId
+          targetBookingRef
         )}&select=id,booking_ref,status,contract_currency,total_price_cents,deposit_amount_cents,customer_user_id`,
         {
           headers: {
@@ -349,7 +362,11 @@ export async function getBookingForPayment(orderId: string): Promise<ServerBooki
     }
   }
 
-  return serverBookingsStore.get(orderId) || null;
+  return (
+    serverBookingsStore.get(targetBookingRef) ||
+    serverBookingsStore.get(orderId) ||
+    null
+  );
 }
 
 /**

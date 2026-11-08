@@ -128,6 +128,7 @@ export function runQualityGates(steps, executor = execSync, env = process.env) {
 }
 
 export const DEFAULT_QUALITY_GATE_STEPS = [
+  { label: "Production media gate (SAMPLE & Unsplash blocking)", cmd: "node scripts/check-media-gate.mjs" },
   { label: "ESLint (max-warnings=0)", cmd: "npm run lint" },
   { label: "TypeScript strict typecheck", cmd: "npm run typecheck" },
   { label: "Vitest unit test suite", cmd: "npm test" },
