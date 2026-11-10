@@ -11,6 +11,7 @@ export interface ReferralCodeRule {
   minBookingSpendUsd: 500;
   referrerCreditEarnedUsd: 50;
   isActive: boolean;
+  isMockCode?: boolean;
 }
 
 export interface ReviewSubmission {
@@ -45,6 +46,26 @@ export function validateReferralCode(
   rule: ReferralCodeRule,
   cartSubtotalUsd: number
 ): { valid: boolean; discountUsd: number; error?: string } {
+  // Reject mock promo / influencer codes in production or when MOCK_MODE is off (Item 8)
+  const isMockCode = Boolean(rule.isMockCode || rule.code.startsWith("MOCK"));
+  const isMockModeOn = process.env.MOCK_MODE === "true" && process.env.APP_ENV !== "production";
+
+  if (process.env.APP_ENV === "production" && isMockCode) {
+    return {
+      valid: false,
+      discountUsd: 0,
+      error: "Mock promotion codes are strictly forbidden in production.",
+    };
+  }
+
+  if (isMockCode && !isMockModeOn) {
+    return {
+      valid: false,
+      discountUsd: 0,
+      error: "This promotion code is a demo asset and is not valid for real bookings.",
+    };
+  }
+
   if (!rule.isActive) {
     return { valid: false, discountUsd: 0, error: "Referral code is no longer active" };
   }

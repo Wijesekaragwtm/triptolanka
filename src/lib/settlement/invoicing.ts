@@ -29,6 +29,7 @@ export interface InvoiceRecord {
   amountPaidUsd: number;
   balanceDueUsd: number;
   paymentMethod?: string;
+  watermark?: string;
 }
 
 /**
@@ -73,5 +74,6 @@ export function buildTaxInvoice(
     totalAmountUsd,
     amountPaidUsd,
     balanceDueUsd,
+    watermark: process.env.MOCK_MODE === "true" ? "SAMPLE: NOT A REAL BOOKING" : undefined,
   };
 }

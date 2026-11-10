@@ -159,6 +159,12 @@ export default function VoucherVerificationPage() {
       paymentMethod: "PayHere Verified Visa/Mastercard",
       transactionId: `TXN-${bookingRef}-01`,
     },
+    cancellationTiers: [
+      { id: "tier-1", minDaysBefore: 30, refundPercent: 100, label: "30+ days: 100% refund" },
+      { id: "tier-2", minDaysBefore: 15, refundPercent: 50, label: "15-29 days: 50% refund" },
+      { id: "tier-3", minDaysBefore: 0, refundPercent: 0, label: "0-14 days: 0% refund" },
+    ],
+    isPolicyPlaceholder: false,
     version: 1,
   };
 
@@ -302,7 +308,17 @@ export default function VoucherVerificationPage() {
       {/* ========================================================================= */}
       {/* WS6: OFFICIAL BRANDED A4 CONFIRMATION LETTER (PRINTABLE & SELECTABLE TEXT) */}
       {/* ========================================================================= */}
-      <div className="max-w-4xl mx-auto mt-6 bg-white border border-pearl-border shadow-lg rounded-3xl p-8 sm:p-12 space-y-8 print:p-0 print:border-none print:shadow-none print:rounded-none">
+      <div className="relative max-w-4xl mx-auto mt-6 bg-white border border-pearl-border shadow-lg rounded-3xl p-8 sm:p-12 space-y-8 print:p-0 print:border-none print:shadow-none print:rounded-none overflow-hidden">
+        {letter.watermark && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center select-none z-10"
+          >
+            <span className="text-red-500/15 font-black text-4xl sm:text-6xl tracking-widest uppercase rotate-[-25deg] border-4 border-dashed border-red-500/20 px-8 py-4 rounded-3xl">
+              {letter.watermark}
+            </span>
+          </div>
+        )}
         {/* Letterhead Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b-2 border-ocean/20">
           <div className="space-y-1">

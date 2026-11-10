@@ -1,4 +1,4 @@
-﻿/**
+/**
  * WS6: Official Tour Confirmation Letter Generator & Sanitizer (A4 Branded Document)
  * Generates structured data for printable/downloadable A4 confirmation letter.
  * 
@@ -12,6 +12,7 @@
  */
 
 import { generateCustomerPolicyText, CancellationTier } from "@/lib/cancellation/policy-engine";
+import { sendAdminMismatchAlertEmail } from "@/lib/notifications/email";
 import { createVoucherSignature } from "./qr-voucher";
 
 export interface GuestPartyInput {
@@ -61,6 +62,7 @@ export interface ConfirmationLetterInput {
     transactionId?: string;
   };
   cancellationTiers?: CancellationTier[];
+  isPolicyPlaceholder?: boolean;
   version?: number;
 }
 
@@ -128,14 +130,9 @@ export interface ConfirmationLetterData {
     verificationUrl: string;
   };
   cancellationPolicySummary: string;
+  watermark?: string;
 }
 
-const DEFAULT_CANCELLATION_TIERS: CancellationTier[] = [
-  { minDaysBefore: 30, refundPercent: 100, label: "30+ days: 100%" },
-  { minDaysBefore: 15, refundPercent: 50, label: "15-29 days: 50%" },
-  { minDaysBefore: 7, refundPercent: 25, label: "7-14 days: 25%" },
-  { minDaysBefore: 0, refundPercent: 0, label: "0-6 days: 0%" },
-];
 
 /**
  * Asserts that forbidden PII (Passport number or NIC) is not present in confirmation letter payload.
@@ -188,11 +185,19 @@ export function generateConfirmationLetterData(
   const durationDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1);
   const durationNights = Math.max(1, durationDays - 1);
 
-  // 4. Cancellation policy summary
-  const policyTiers = input.cancellationTiers && input.cancellationTiers.length > 0
-    ? input.cancellationTiers
-    : DEFAULT_CANCELLATION_TIERS;
-  const cancellationPolicySummary = generateCustomerPolicyText(policyTiers);
+  // 4. Cancellation policy summary (Item 4: Never use invented default tiers; fail closed in production)
+  const isProd = process.env.NODE_ENV === "production" || process.env.APP_ENV === "production";
+  if (isProd && (input.isPolicyPlaceholder || !input.cancellationTiers || input.cancellationTiers.length === 0)) {
+    sendAdminMismatchAlertEmail({
+      orderId: input.bookingRef,
+      reason: "CANCELLATION_POLICY_UNAVAILABLE",
+      details: "Voucher generation refused: Active cancellation policy is placeholder or unconfigured in database.",
+    }).catch(() => {});
+    throw new Error("CANCELLATION_POLICY_UNAVAILABLE: Production confirmation letters cannot be generated while cancellation policy terms are placeholder or unconfigured.");
+  }
+
+  const isPlaceholder = Boolean(input.isPolicyPlaceholder);
+  const cancellationPolicySummary = generateCustomerPolicyText(input.cancellationTiers || [], isPlaceholder);
 
   // 5. Signed QR voucher signature
   const signatureHash = createVoucherSignature(
@@ -202,7 +207,8 @@ export function generateConfirmationLetterData(
     secretKey
   );
 
-  const verificationUrl = `https://pearlians.com/verify/${encodeURIComponent(input.bookingRef)}`;
+  const siteOrigin = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+  const verificationUrl = `${siteOrigin}/verify/${encodeURIComponent(input.bookingRef)}`;
   const qrPayloadString = JSON.stringify({
     ref: input.bookingRef,
     guest: `${input.leadGuest.firstName} ${input.leadGuest.lastName}`,
@@ -275,6 +281,7 @@ export function generateConfirmationLetterData(
       verificationUrl,
     },
     cancellationPolicySummary,
+    watermark: process.env.MOCK_MODE === 'true' ? 'SAMPLE: NOT A REAL BOOKING' : undefined,
   };
 
   // Run security validation: assert no forbidden fields
