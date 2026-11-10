@@ -9,12 +9,16 @@ import {
   executeAtomicWebhookConfirmation,
   logAdminMismatchAlert,
   isWebhookEventProcessed,
+  createAdminRefundTask,
 } from "@/lib/payments/webhook-store";
+import { serverBookingsStore } from "@/lib/payments/store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/client-ip";
 import { evaluateDepositThresholdCents } from "@/lib/pricing";
+import { getDepositThresholdPercent } from "@/lib/settings/app-settings";
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { sendBookingConfirmationEmail } from "@/lib/notifications/email";
+import { verifyAndConsumeMockPaymentToken } from "@/lib/payments/mock-token";
 
 const PayHereWebhookSchema = z.object({
   merchant_id: z.string().min(1),
@@ -24,6 +28,7 @@ const PayHereWebhookSchema = z.object({
   payhere_currency: z.string().min(1),
   status_code: z.string().min(1),
   md5sig: z.string().min(1),
+  mock_token: z.string().optional(),
 });
 
 let invoiceSequence = 1;
@@ -65,14 +70,71 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = parsed.data;
-  const configuredMerchantId =
-    process.env.PAYHERE_MERCHANT_ID ||
-    (process.env.NODE_ENV !== "production" ? "1211149" : "");
-  const merchantSecret =
-    process.env.PAYHERE_MERCHANT_SECRET ||
-    (process.env.NODE_ENV !== "production"
-      ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret"
-      : "");
+  const isMockModeActive =
+    process.env.MOCK_MODE === "true" &&
+    process.env.APP_ENV !== "production" &&
+    process.env.PAYHERE_MODE !== "live";
+
+  // In production, mock merchant secret or mock merchant ID or mock token is strictly forbidden
+  if (process.env.APP_ENV === "production") {
+    if (payload.merchant_id === "MOCK_MERCHANT" || payload.mock_token) {
+      return NextResponse.json(
+        { error: "INVALID_SIGNATURE", message: "Mock merchant ID strictly forbidden in production." },
+        { status: 401 }
+      );
+    }
+  }
+
+  let merchantSecret: string;
+  const isMockPath = isMockModeActive && payload.merchant_id === "MOCK_MERCHANT";
+
+  if (isMockPath) {
+    // Redesign: Mock acceptance cannot be triggered by payload content alone.
+    // Must have MOCK_PAYHERE_SECRET set in env, AND carry a valid, unexpired, unconsumed signed mock_token.
+    const envMockSecret = process.env.MOCK_PAYHERE_SECRET;
+    if (!envMockSecret || envMockSecret.trim().length === 0) {
+      return NextResponse.json(
+        { error: "INVALID_SIGNATURE", message: "Mock merchant secret not configured in environment." },
+        { status: 401 }
+      );
+    }
+
+    if (!payload.mock_token) {
+      return NextResponse.json(
+        { error: "INVALID_SIGNATURE", message: "Mock payment attempt requires signed mock_token." },
+        { status: 401 }
+      );
+    }
+
+    const amountCents = parseAmountToMinorUnits(payload.payhere_amount);
+    const tokenCheck = verifyAndConsumeMockPaymentToken(payload.mock_token, {
+      orderId: payload.order_id,
+      amountCents,
+      currency: payload.payhere_currency,
+      mockSecret: envMockSecret,
+    });
+
+    if (!tokenCheck.valid) {
+      return NextResponse.json(
+        { error: "INVALID_SIGNATURE", message: `Mock token verification failed: ${tokenCheck.reason}` },
+        { status: 401 }
+      );
+    }
+
+    merchantSecret = envMockSecret;
+  } else {
+    // Real merchant path: default and only path in production or when not a verified mock token
+    merchantSecret =
+      process.env.PAYHERE_MERCHANT_SECRET ||
+      (process.env.NODE_ENV !== "production"
+        ? process.env.DEV_PAYHERE_SECRET || "dev-ephemeral-payhere-secret"
+        : "");
+  }
+
+  const configuredMerchantId = isMockPath
+    ? "MOCK_MERCHANT"
+    : (process.env.PAYHERE_MERCHANT_ID ||
+      (process.env.NODE_ENV !== "production" ? "1211149" : ""));
 
   // 1. Constant-time signature verification on raw body parameters (SEC-06, PAY-02)
   // On invalid signature: Return 401 with NO database write beyond rate limiting
@@ -189,51 +251,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Balance Payment Protection (User Review Item 5):
-  const isBalancePayment = payload.order_id.includes("-BAL-") || payload.order_id.endsWith("-BAL");
-  if (isBalancePayment && booking) {
-    const tourTotalCents = Math.round((booking.pricing.finalTourTotal || 0) * 100);
-    const currentPaidCents = (booking as any).paidAmountCents || 0;
-    const remainingCents = Math.max(0, tourTotalCents - currentPaidCents);
-
-    // If already fully paid: reject second balance attempt after first succeeded
-    if (remainingCents <= 0 || (booking as any).paymentStatus === "FULLY_PAID") {
-      await logAdminMismatchAlert({
-        orderId: payload.order_id,
-        reason: "AMOUNT_MISMATCH",
-        details: `Balance payment rejected: Booking ${booking.bookingRef} is already fully paid (total=${tourTotalCents}, paid=${currentPaidCents}).`,
-      });
-      return NextResponse.json(
-        {
-          status: "BALANCE_ALREADY_SATISFIED",
-          error: "ALREADY_FULLY_PAID",
-          message: `Booking ${booking.bookingRef} has no remaining balance.`,
-          orderId: payload.order_id,
-        },
-        { status: 200 }
-      );
-    }
-
-    // If bank wire arrived earlier: received amount exceeds remaining balance
-    if (receivedCents > remainingCents) {
-      await logAdminMismatchAlert({
-        orderId: payload.order_id,
-        reason: "AMOUNT_MISMATCH",
-        details: `Balance payment mismatch: Received ${receivedCents} cents exceeds remaining balance of ${remainingCents} cents (likely prior bank wire recorded).`,
-      });
-      return NextResponse.json(
-        {
-          status: "MISMATCH_ALERTED",
-          error: "AMOUNT_MISMATCH",
-          message: `Payment exceeds current remaining balance (${remainingCents} cents).`,
-          expectedCents: remainingCents,
-          receivedCents,
-        },
-        { status: 200 }
-      );
-    }
-  }
-
   // 6. Handle non-success PayHere status codes
   // Status 2 = SUCCESS; 0 = PENDING; -1 = CANCELLED; -2 = FAILED; -3 = CHARGEDBACK
   if (payload.status_code !== "2") {
@@ -253,7 +270,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 7. Atomic transaction: record processed event and confirm booking in one single transaction
+  // 7. Atomic transaction: record processed event and confirm booking in one single transaction (Item A.1)
+  // Invariant (Money must never be lost): A balance payment that arrives after a staff-recorded wire,
+  // a duplicate balance payment, or an overpayment is ALWAYS recorded as CAPTURED in payments and ledger inputs.
   try {
     const confirmationResult = await executeAtomicWebhookConfirmation({
       provider: "payhere",
@@ -268,33 +287,71 @@ export async function POST(request: NextRequest) {
           payment.status = "CAPTURED";
         }
         if (booking) {
-          // SPEC Section 6.2 (Deposit & Balance Settlement Rules) and Section 12 (Foreign Exchange Conversion)
-          // Computed strictly via src/lib/pricing.ts (evaluateDepositThresholdCents)
-          const thresholdEval = evaluateDepositThresholdCents({
-            finalTourTotalUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
-            depositThresholdPercent: 30,
-            receivedAmountCents: receivedCents,
-            paymentCurrency: payload.payhere_currency,
-            exchangeRateLocked: payment?.exchangeRateLocked,
-            contractAmountUsdCents: payment?.contractAmountUsdCents,
-            previousPaidUsdCents: (booking as any).paidAmountCents || 0,
-          });
-
-          (booking as any).paidAmountCents = thresholdEval.cumulativePaidUsdCents;
-
-          if (isBalancePayment || (booking as any).paidAmountCents >= Math.round((booking.pricing.finalTourTotal || 0) * 100)) {
-            (booking as any).paymentStatus = "FULLY_PAID";
+          const priorPaidCents =
+            Number((booking as any).paidAmountCents) ||
+            Math.round(Number((booking as any).amountPaidUsd || 0) * 100) ||
+            0;
+          let creditedUsdCents = receivedCents;
+          if (payload.payhere_currency !== "USD") {
+            if (payment?.contractAmountUsdCents) {
+              creditedUsdCents = payment.contractAmountUsdCents;
+            } else if (payment?.exchangeRateLocked && payment.exchangeRateLocked > 0) {
+              creditedUsdCents = Math.round(receivedCents / payment.exchangeRateLocked);
+            }
           }
+          const newCumulativePaidCents = priorPaidCents + creditedUsdCents;
+          const tourTotalCents = Math.round(
+            ((booking.pricing && booking.pricing.finalTourTotal) || expectedAmountCents / 100) * 100
+          );
 
-          if (booking.status === "PAID_LOCKED" || (booking.status as string) === "IN_PROGRESS") {
-            // Already locked/confirmed: keep status, balance payment updates balance only
-          } else if (thresholdEval.meetsDepositThreshold) {
-            // Deposit threshold (30%) satisfied in contract currency -> lock booking
+          (booking as any).paidAmountCents = newCumulativePaidCents;
+
+          if (newCumulativePaidCents > tourTotalCents) {
+            // Overpayment / Duplicate payment path (Item A.1: Money must NEVER be lost)
+            const overpaidCents = newCumulativePaidCents - tourTotalCents;
+            (booking as any).paymentStatus = "OVERPAID";
+            booking.status = "PAID_LOCKED";
+
+            // Create admin refund task (Item A.1)
+            await createAdminRefundTask({
+              bookingRef: booking.bookingRef,
+              orderId: payload.order_id,
+              paymentId: payload.payment_id,
+              overpaidCents,
+              reason: priorPaidCents >= tourTotalCents ? "DUPLICATE_BALANCE_PAYMENT" : "OVERPAYMENT",
+            });
+
+            // Log Alert & trigger email to ADMIN_ALERT_EMAIL (Item A.1)
+            await logAdminMismatchAlert({
+              orderId: payload.order_id,
+              reason: "OVERPAYMENT_REVIEW",
+              details: `Overpayment of ${overpaidCents} cents detected on booking ${booking.bookingRef} (tour total ${tourTotalCents} cents, cumulative paid ${newCumulativePaidCents} cents). Payment CAPTURED, admin refund task created.`,
+            });
+          } else if (newCumulativePaidCents >= tourTotalCents) {
+            (booking as any).paymentStatus = "FULLY_PAID";
             booking.status = "PAID_LOCKED";
           } else {
-            // Under deposit threshold (e.g. partial split-share) -> remains DRAFT
-            booking.status = "DRAFT";
+            const depositThresholdPercent = await getDepositThresholdPercent();
+            const thresholdEval = evaluateDepositThresholdCents({
+              finalTourTotalUsd: booking.pricing.finalTourTotal || expectedAmountCents / 100,
+              depositThresholdPercent,
+              receivedAmountCents: receivedCents,
+              paymentCurrency: payload.payhere_currency,
+              exchangeRateLocked: payment?.exchangeRateLocked,
+              contractAmountUsdCents: payment?.contractAmountUsdCents,
+              previousPaidUsdCents: priorPaidCents,
+            });
+
+            if (thresholdEval.meetsDepositThreshold) {
+              booking.status = "PAID_LOCKED";
+              (booking as any).paymentStatus = "PARTIAL_DEPOSIT";
+            } else {
+              booking.status = "DRAFT";
+              (booking as any).paymentStatus = "PARTIAL";
+            }
           }
+
+          serverBookingsStore.set(booking.bookingRef, booking);
 
           buildTaxInvoice(
             2026,
@@ -345,10 +402,20 @@ export async function POST(request: NextRequest) {
       console.error("Post-commit notification delivery failed:", notifErr);
     }
 
+    const isOverpaid = Boolean(booking && (booking as any).paymentStatus === "OVERPAID");
+    const tourTotal = Math.round(((booking?.pricing?.finalTourTotal) || 0) * 100);
+    const overpaidCents = isOverpaid
+      ? ((booking as any).paidAmountCents || 0) - tourTotal
+      : 0;
+
     return NextResponse.json(
       {
         status: "CONFIRMED",
         idempotent: false,
+        paymentStatus: (booking as any)?.paymentStatus || "CONFIRMED",
+        isOverpaid,
+        overpaidCents: Math.max(0, overpaidCents),
+        refundTaskCreated: isOverpaid,
         orderId: payload.order_id,
         paymentId: payload.payment_id,
         amountCents: receivedCents,
