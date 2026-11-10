@@ -278,13 +278,17 @@ export const ROLE_NAVIGATION_CONFIG: Record<UserRole, NavItemConfig[]> = {
  */
 export const ROUTE_PAGE_ACCESS_RULES: Record<string, readonly UserRole[]> = {
   "/admin": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/bookings": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/bookings/[id]": ["ADMIN", "WEBSITE_MANAGER"],
   "/admin/catalog/destinations": ["ADMIN", "WEBSITE_MANAGER"],
   "/admin/catalog/vehicles": ["ADMIN", "WEBSITE_MANAGER"],
   "/admin/railway": ["ADMIN", "WEBSITE_MANAGER"],
   "/admin/influencers": ["ADMIN", "WEBSITE_MANAGER"],
+  "/admin/readiness": ["ADMIN"],
   "/admin/finance": ["ADMIN"],
   "/admin/statistics": ["ADMIN"],
   "/admin/settings/cancellation-policy": ["ADMIN"],
+  "/admin/mock-outbox": ["ADMIN"],
   "/admin/styleguide": ["ADMIN"],
   "/account": ["CUSTOMER", "ADMIN", "WEBSITE_MANAGER"],
   "/account/tours/[id]": ["CUSTOMER", "ADMIN", "WEBSITE_MANAGER"],

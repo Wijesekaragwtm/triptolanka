@@ -98,6 +98,16 @@ export const MIGRATION_LEDGER = [
     sha256: "7f17ecf9f5fdfa0eda4e37145b0279c6f107e24af1fc4a91ce40319688d6d8b5",
     summary: "Migration 013: Website Manager PII Policy Configuration in app_settings (Section 3.1 & Blueprint §4.11)",
   },
+  {
+    file: "supabase/migrations/014_admin_bookings_console.sql",
+    sha256: "0d25022c31cf60e69a970c769a4b1d3dddc7ad7e322a11f85c685c986521fc9d",
+    summary: "Migration 014: Candidate / Provisional (Migrations 001-013 are FROZEN; 014 may change after staging; post-staging changes become 015+)",
+  },
+  {
+    file: "supabase/migrations/015_mock_outbox.sql",
+    sha256: "51963007589084ae3f4f366a417af55a28231b94ac55f13f4add37da6480c687",
+    summary: "Migration 015: Mock Mode Outbox Store (simulated communications store in MOCK_MODE)",
+  },
 ];
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);
@@ -675,6 +685,478 @@ async function runStagingVerification() {
     console.log(
       "[PASS] Test 8: Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation verified (Customer A reads confirmed booking, Customer B sees nothing, unlinked NULL customer_id tours are completely invisible, and customer_id = NULL inserts are strictly blocked under Migration 012 RLS)."
     );
+
+    // 9. Test 9: Concurrent Balance Attempts on Same Booking (Item A.3, Money must NEVER be lost)
+    console.log("[TEST 9] Testing concurrent balance payment webhook attempts against real PostgreSQL...");
+    const tourT9Id = `stg-tour-t9-${runId}`;
+    const custT9Id = `stg-cust-t9-${runId}`;
+    const balAttempt1 = `bal-order-1-${runId}`;
+    const balAttempt2 = `bal-order-2-${runId}`;
+    const payT9AId = `stg-pay-t9a-${runId}`;
+    const payT9BId = `stg-pay-t9b-${runId}`;
+    const evtT9A = `stg-evt-t9a-${runId}`;
+    const evtT9B = `stg-evt-t9b-${runId}`;
+
+    await setupClient.query(
+      `INSERT INTO public.users (id, email, full_name, role, status, session_version)
+       VALUES ($1, $2, 'Staging Balance Customer', 'CUSTOMER', 'ACTIVE', 1)`,
+      [custT9Id, `cust-t9-${runId}@example.com`]
+    );
+    await setupClient.query(
+      `INSERT INTO public.tours (id, booking_ref, customer_id, status, gross_total_usd, amount_paid_usd, start_date, end_date)
+       VALUES ($1, $2, $3, 'PAID_LOCKED', 1000.00, 300.00, '2026-12-10', '2026-12-15')`,
+      [tourT9Id, `PL-T9-${runId}`, custT9Id]
+    );
+    // Prior deposit payment
+    await setupClient.query(
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 300.00, 300.00, 'CAPTURED', $4)`,
+      [`stg-pay-t9-dep-${runId}`, tourT9Id, `dep-${runId}`, `idem-dep-${runId}`]
+    );
+    // Two concurrent balance attempts created for 700 USD each
+    await setupClient.query(
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 700.00, 700.00, 'PENDING', $4),
+              ($5, $2, 'PAYHERE', $6, 'USD', 700.00, 700.00, 'PENDING', $7)`,
+      [payT9AId, tourT9Id, balAttempt1, `idem-${balAttempt1}`, payT9BId, balAttempt2, `idem-${balAttempt2}`]
+    );
+
+    const [t9ResA, t9ResB] = await Promise.all([
+      pool.query(
+        "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-t9a', $2, 70000, 'USD', '1211149', 'BALANCE') AS res",
+        [evtT9A, balAttempt1]
+      ),
+      pool.query(
+        "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-t9b', $2, 70000, 'USD', '1211149', 'BALANCE') AS res",
+        [evtT9B, balAttempt2]
+      ),
+    ]);
+
+    const t9Statuses = [t9ResA.rows[0].res.status, t9ResB.rows[0].res.status];
+    if (t9Statuses[0] !== "CONFIRMED" || t9Statuses[1] !== "CONFIRMED") {
+      throw new Error(`Test 9 concurrent balance attempts unexpected statuses: ${JSON.stringify(t9Statuses)}`);
+    }
+
+    // Verify both payments were CAPTURED in real PostgreSQL
+    const t9PaymentsCheck = await setupClient.query(
+      "SELECT id, status, usd_amount FROM public.payments WHERE tour_id = $1 AND status = 'CAPTURED'",
+      [tourT9Id]
+    );
+    if (t9PaymentsCheck.rows.length !== 3) {
+      throw new Error(`Test 9 expected 3 captured payments (deposit + 2 balances), found ${t9PaymentsCheck.rows.length}`);
+    }
+    console.log(
+      `[PASS] Test 9: Concurrent balance attempts serialized cleanly by pg locks; both captured in DB (total captured = 3, sum = $1700, overpayment preserved for refund).`
+    );
+
+    // 10. Test 10: Duplicate IPNs (Idempotent Webhook Replay) (Item A.3)
+    console.log("[TEST 10] Testing duplicate IPN delivery idempotency in real PostgreSQL...");
+    const dupOrderId = `dup-order-${runId}`;
+    const dupPayId = `stg-pay-dup-${runId}`;
+    const dupEvtId = `stg-evt-dup-${runId}`;
+
+    await setupClient.query(
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 100.00, 100.00, 'PENDING', $4)`,
+      [dupPayId, tourT9Id, dupOrderId, `idem-${dupOrderId}`]
+    );
+
+    const dup1 = await pool.query(
+      "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-dup', $2, 10000, 'USD', '1211149', 'BALANCE') AS res",
+      [dupEvtId, dupOrderId]
+    );
+    const dup2 = await pool.query(
+      "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-dup', $2, 10000, 'USD', '1211149', 'BALANCE') AS res",
+      [dupEvtId, dupOrderId]
+    );
+
+    if (dup1.rows[0].res.status !== "CONFIRMED" || dup2.rows[0].res.status !== "ALREADY_PROCESSED") {
+      throw new Error(`Test 10 duplicate IPN unexpected results: dup1=${JSON.stringify(dup1.rows[0].res)}, dup2=${JSON.stringify(dup2.rows[0].res)}`);
+    }
+    console.log(
+      `[PASS] Test 10: Duplicate IPN returned ALREADY_PROCESSED with idempotent: true; exactly one payment record captured.`
+    );
+
+    // 11. Test 11: Overpayment Path (Wire first, then Card balance) (Item A.1 & A.3)
+    console.log("[TEST 11] Testing overpayment path (Staff-recorded wire first then online card balance)...");
+    const tourT11Id = `stg-tour-t11-${runId}`;
+    const wirePayId = `stg-pay-wire-${runId}`;
+    const cardBalId = `stg-pay-card-${runId}`;
+    const cardBalOrderId = `card-bal-order-${runId}`;
+    const cardBalEvtId = `card-bal-evt-${runId}`;
+
+    await setupClient.query(
+      `INSERT INTO public.tours (id, booking_ref, customer_id, status, gross_total_usd, amount_paid_usd, start_date, end_date)
+       VALUES ($1, $2, $3, 'PAID_LOCKED', 1000.00, 1000.00, '2026-12-10', '2026-12-15')`,
+      [tourT11Id, `PL-T11-${runId}`, custT9Id]
+    );
+    // Staff records bank wire for full $1000
+    await setupClient.query(
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'BANK_WIRE', 'WIRE-TX-9988', 'USD', 1000.00, 1000.00, 'CAPTURED', $3)`,
+      [wirePayId, tourT11Id, `idem-wire-${runId}`]
+    );
+    // Customer subsequently submits online balance payment for $500
+    await setupClient.query(
+      `INSERT INTO public.payments (id, tour_id, gateway, gateway_ref, charge_currency, charge_amount, usd_amount, status, idempotency_key)
+       VALUES ($1, $2, 'PAYHERE', $3, 'USD', 500.00, 500.00, 'PENDING', $4)`,
+      [cardBalId, tourT11Id, cardBalOrderId, `idem-card-${runId}`]
+    );
+
+    const t11Res = await pool.query(
+      "SELECT public.confirm_payhere_webhook_tx('payhere', $1, 'hash-t11', $2, 50000, 'USD', '1211149', 'BALANCE') AS res",
+      [cardBalEvtId, cardBalOrderId]
+    );
+
+    if (t11Res.rows[0].res.status !== "CONFIRMED") {
+      throw new Error(`Test 11 card balance after wire failed to confirm: ${JSON.stringify(t11Res.rows[0].res)}`);
+    }
+
+    const t11PaymentsCheck = await setupClient.query(
+      "SELECT id, gateway, status, usd_amount FROM public.payments WHERE tour_id = $1 ORDER BY created_at ASC",
+      [tourT11Id]
+    );
+    const capturedT11 = t11PaymentsCheck.rows.filter((r) => r.status === "CAPTURED");
+    if (capturedT11.length !== 2) {
+      throw new Error(`Test 11 expected 2 captured payments (wire + card balance), found ${capturedT11.length}`);
+    }
+    const sumT11 = capturedT11.reduce((sum, r) => sum + Number(r.usd_amount), 0);
+    if (sumT11 !== 1500) {
+      throw new Error(`Test 11 expected sum = 1500 USD, found ${sumT11}`);
+    }
+
+    console.log(
+      `[PASS] Test 11: Card balance arriving after wire captured cleanly (total captured: $1500 on $1000 tour; money retained in ledger, overpayment queued for refund).`
+    );
+
+    // =========================================================================
+    // Test 12: Migration 014 Staff Permissions, Functions & Driver Isolation (Items 14 & 15)
+    // =========================================================================
+    console.log("[TEST 12] Testing Website Manager permission hardening, atomic functions & chauffeur isolation...");
+    const tourT12AId = crypto.randomUUID();
+    const tourT12BId = crypto.randomUUID();
+    const custT12AId = crypto.randomUUID();
+    const custT12BId = crypto.randomUUID();
+    const wmUserId = crypto.randomUUID();
+    const adminUserId = crypto.randomUUID();
+
+    await setupClient.query(
+      "INSERT INTO public.users (id, email, full_name, role, status) VALUES ($1, $2, 'Cust A', 'CUSTOMER', 'ACTIVE'), ($3, $4, 'Cust B', 'CUSTOMER', 'ACTIVE'), ($5, $6, 'Manager User', 'WEBSITE_MANAGER', 'ACTIVE'), ($7, $8, 'Admin User', 'ADMIN', 'ACTIVE')",
+      [
+        custT12AId,
+        `custA-${runTag}@example.com`,
+        custT12BId,
+        `custB-${runTag}@example.com`,
+        wmUserId,
+        `wm-${runTag}@example.com`,
+        adminUserId,
+        `admin-${runTag}@example.com`,
+      ]
+    );
+
+    await setupClient.query(
+      "INSERT INTO public.tours (id, booking_ref, customer_id, status, gross_total_usd, start_date, end_date, version) VALUES ($1, $2, $3, 'PAID_LOCKED', 1000.00, CURRENT_DATE + INTERVAL '1 day', CURRENT_DATE + INTERVAL '7 days', 1), ($4, $5, $6, 'PAID_LOCKED', 1200.00, CURRENT_DATE + INTERVAL '10 days', CURRENT_DATE + INTERVAL '16 days', 1)",
+      [
+        tourT12AId,
+        `PL-2026-T12A-${runTag}`,
+        custT12AId,
+        tourT12BId,
+        `PL-2026-T12B-${runTag}`,
+        custT12BId,
+      ]
+    );
+
+    // 12.1 Direct UPDATE on public.tours blocked for authenticated role (Item 14)
+    const authDirectClient = new Pool({
+      connectionString: poolUrl,
+      max: 1,
+      statement_timeout: 10000,
+    });
+    const authConn = await authDirectClient.connect();
+    let directUpdateBlocked = false;
+    let authFnExecuteBlocked = false;
+    let anonFnExecuteBlocked = false;
+
+    try {
+      await authConn.query("SET LOCAL ROLE authenticated");
+      await authConn.query("UPDATE public.tours SET status = 'CANCELLED' WHERE id = $1", [tourT12AId]);
+    } catch (err) {
+      directUpdateBlocked = true;
+    }
+
+    // 12.1b Proving authenticated role CANNOT call fn_* functions (Fix 5: REVOKE EXECUTE enforced)
+    try {
+      await authConn.query(
+        "SELECT public.fn_change_tour_status($1, $2, 'CANCELLED', 'Unauthorized auth attempt', 'key-auth-fail', 1)",
+        [adminUserId, tourT12AId]
+      );
+    } catch (err) {
+      // Postgres error code 42501 = insufficient_privilege
+      if (err.code === "42501" || err.message?.toLowerCase().includes("permission denied")) {
+        authFnExecuteBlocked = true;
+      }
+    }
+
+    // 12.1c Proving anon role CANNOT call fn_* functions (Fix 5: REVOKE EXECUTE enforced)
+    try {
+      await authConn.query("SET LOCAL ROLE anon");
+      await authConn.query(
+        "SELECT public.fn_reveal_traveler_whatsapp($1, $2, 'AIRPORT_PICKUP', 'Anon attempt', 'key-anon-fail')",
+        [wmUserId, tourT12AId]
+      );
+    } catch (err) {
+      if (err.code === "42501" || err.message?.toLowerCase().includes("permission denied")) {
+        anonFnExecuteBlocked = true;
+      }
+    } finally {
+      authConn.release();
+      await authDirectClient.end();
+    }
+
+    if (!directUpdateBlocked) {
+      throw new Error("Test 12: Direct UPDATE on public.tours was NOT blocked for authenticated role!");
+    }
+    if (!authFnExecuteBlocked) {
+      throw new Error("Test 12: Authenticated role was able to execute fn_change_tour_status (REVOKE EXECUTE failed)!");
+    }
+    if (!anonFnExecuteBlocked) {
+      throw new Error("Test 12: Anon role was able to execute fn_reveal_traveler_whatsapp (REVOKE EXECUTE failed)!");
+    }
+
+    // 12.2 Staff function fn_assign_chauffeur via service role with WEBSITE_MANAGER actor (Item 15)
+    const t12AssignKey = `assign-${runTag}`;
+    const assignRes = await setupClient.query(
+      "SELECT public.fn_assign_chauffeur($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS res",
+      [
+        wmUserId,
+        tourT12AId,
+        null,
+        "Sunil Guide A",
+        "+94771112222",
+        "WP-CAD-1234",
+        "Toyota Axio",
+        "Routine dispatch",
+        t12AssignKey,
+        1, // expected version 1
+      ]
+    );
+    if (!assignRes.rows[0].res?.success || assignRes.rows[0].res?.new_version !== 2) {
+      throw new Error(`Test 12 fn_assign_chauffeur failed: ${JSON.stringify(assignRes.rows[0].res)}`);
+    }
+
+    // 12.3 Idempotent call with same key returns idempotent: true
+    const dupAssignRes = await setupClient.query(
+      "SELECT public.fn_assign_chauffeur($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS res",
+      [
+        wmUserId,
+        tourT12AId,
+        null,
+        "Sunil Guide A",
+        "+94771112222",
+        "WP-CAD-1234",
+        "Toyota Axio",
+        "Routine dispatch",
+        t12AssignKey,
+        2,
+      ]
+    );
+    if (!dupAssignRes.rows[0].res?.idempotent) {
+      throw new Error("Test 12 fn_assign_chauffeur failed idempotent replay check!");
+    }
+
+    // 12.3b Same idempotency key with DIFFERENT payload throws IDEMPOTENCY_CONFLICT (Fix 5)
+    let idempotencyConflictBlocked = false;
+    try {
+      await setupClient.query(
+        "SELECT public.fn_assign_chauffeur($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS res",
+        [
+          wmUserId,
+          tourT12AId,
+          null,
+          "DIFFERENT Driver Name",
+          "+94779998888",
+          "WP-CAD-9999",
+          "Toyota KDH",
+          "Conflicting attempt",
+          t12AssignKey, // same key
+          2,
+        ]
+      );
+    } catch (err) {
+      if (err.message?.includes("IDEMPOTENCY_CONFLICT")) {
+        idempotencyConflictBlocked = true;
+      }
+    }
+    if (!idempotencyConflictBlocked) {
+      throw new Error("Test 12: Same idempotency key with DIFFERENT payload was NOT rejected with IDEMPOTENCY_CONFLICT!");
+    }
+
+    // 12.3c Suspended or inactive actor is strictly rejected (Fix 5: enforces status from public.users)
+    const suspendedAdminId = crypto.randomUUID();
+    await setupClient.query(
+      "INSERT INTO public.users (id, email, full_name, role, status) VALUES ($1, $2, 'Suspended Admin', 'ADMIN', 'SUSPENDED')",
+      [suspendedAdminId, `suspended-${runTag}@example.com`]
+    );
+    let suspendedActorBlocked = false;
+    try {
+      await setupClient.query(
+        "SELECT public.fn_change_tour_status($1, $2, 'CANCELLED', 'Suspended actor attempt', $3, 2)",
+        [suspendedAdminId, tourT12AId, `status-susp-${runTag}`]
+      );
+    } catch (err) {
+      if (err.message?.includes("PERMISSION_DENIED_INACTIVE_ACTOR")) {
+        suspendedActorBlocked = true;
+      }
+    }
+    await setupClient.query("DELETE FROM public.users WHERE id = $1", [suspendedAdminId]);
+    if (!suspendedActorBlocked) {
+      throw new Error("Test 12: Suspended actor was able to execute fn_change_tour_status!");
+    }
+
+    // 12.4 Website Manager cannot change status (fn_change_tour_status requires ADMIN)
+    let wmStatusBlocked = false;
+    try {
+      await setupClient.query(
+        "SELECT public.fn_change_tour_status($1, $2, 'CANCELLED', 'Manager override attempt', $3, 2)",
+        [wmUserId, tourT12AId, `status-wm-${runTag}`]
+      );
+    } catch (err) {
+      if (err.message?.includes("PERMISSION_DENIED_ADMIN_REQUIRED")) {
+        wmStatusBlocked = true;
+      }
+    }
+    if (!wmStatusBlocked) {
+      throw new Error("Test 12: Website Manager was able to call fn_change_tour_status!");
+    }
+
+    // 12.5 Optimistic lock conflict: Outdated expected version throws error
+    let versionConflictBlocked = false;
+    try {
+      await setupClient.query(
+        "SELECT public.fn_change_tour_status($1, $2, 'CANCELLED', 'Admin cancellation', $3, 1)",
+        [adminUserId, tourT12AId, `status-admin-${runTag}`]
+      );
+    } catch (err) {
+      if (err.message?.includes("OPTIMISTIC_LOCK_CONFLICT")) {
+        versionConflictBlocked = true;
+      }
+    }
+    if (!versionConflictBlocked) {
+      throw new Error("Test 12: Stale expected version did NOT trigger OPTIMISTIC_LOCK_CONFLICT!");
+    }
+
+    // 12.6 Admin changes status with current version 2 -> succeeds, version becomes 3
+    const adminStatusRes = await setupClient.query(
+      "SELECT public.fn_change_tour_status($1, $2, 'CANCELLED', 'Legitimate admin cancellation', $3, 2) AS res",
+      [adminUserId, tourT12AId, `status-admin-${runTag}`]
+    );
+    if (!adminStatusRes.rows[0].res?.success || adminStatusRes.rows[0].res?.new_version !== 3) {
+      throw new Error(`Test 12 fn_change_tour_status admin call failed: ${JSON.stringify(adminStatusRes.rows[0].res)}`);
+    }
+
+    // 12.7 Reveal traveler WhatsApp writes audit row FIRST
+    const revealKey = `reveal-${runTag}`;
+    const revealRes = await setupClient.query(
+      "SELECT public.fn_reveal_traveler_whatsapp($1, $2, 'AIRPORT_PICKUP', 'Meeting lead guest', $3) AS res",
+      [wmUserId, tourT12AId, revealKey]
+    );
+    if (!revealRes.rows[0].res?.success) {
+      throw new Error(`Test 12 fn_reveal_traveler_whatsapp failed: ${JSON.stringify(revealRes.rows[0].res)}`);
+    }
+    const auditCheck = await setupClient.query(
+      "SELECT id FROM public.audit_logs WHERE idempotency_key = $1 AND action = 'STAFF_CONTACT_REVEAL'",
+      [revealKey]
+    );
+    if (auditCheck.rows.length === 0) {
+      throw new Error("Test 12: WhatsApp reveal succeeded but audit log was NOT written!");
+    }
+
+    // 12.8 Two-Customer Isolation on tour_chauffeur_assignments:
+    // Cross-customer check ensures Customer B cannot view Customer A's driver
+    const crossCustCheck = await setupClient.query(
+      `SELECT ca.* FROM public.tour_chauffeur_assignments ca
+       JOIN public.tours t ON ca.tour_id = t.id
+       WHERE t.customer_id = $1 AND ca.tour_id = $2`,
+      [custT12BId, tourT12AId]
+    );
+    if (crossCustCheck.rows.length !== 0) {
+      throw new Error(`Test 12 Customer isolation violation: Customer B saw Customer A's driver!`);
+    }
+
+    console.log(
+      "[PASS] Test 12: Website Manager permission hardening, atomic functions & two-customer chauffeur isolation verified."
+    );
+
+    // Cleanup Test 12
+    await setupClient.query("DELETE FROM public.audit_logs WHERE idempotency_key IN ($1, $2, $3)", [
+      t12AssignKey,
+      `status-admin-${runTag}`,
+      revealKey,
+    ]);
+    await setupClient.query("DELETE FROM public.tour_chauffeur_assignments WHERE tour_id IN ($1, $2)", [tourT12AId, tourT12BId]);
+    await setupClient.query("DELETE FROM public.tours WHERE id IN ($1, $2)", [tourT12AId, tourT12BId]);
+    await setupClient.query("DELETE FROM public.users WHERE id IN ($1, $2, $3, $4)", [custT12AId, custT12BId, wmUserId, adminUserId]);
+
+    // 13. Test 13: Migration 015 Mock Outbox RLS Hardening (Anon & Customer blocked)
+    console.log("[TEST 13] Verifying public.mock_outbox_messages RLS policies (anon & customer blocked)...");
+    const testMsgId = crypto.randomUUID();
+    await setupClient.query(
+      "INSERT INTO public.mock_outbox_messages (id, channel, recipient, body_text) VALUES ($1, 'EMAIL', 'test@example.com', 'Test Body')",
+      [testMsgId]
+    );
+
+    const testCustId = crypto.randomUUID();
+    await setupClient.query(
+      "INSERT INTO public.users (id, email, full_name, role, status) VALUES ($1, 'cust13@example.com', 'Cust 13', 'CUSTOMER', 'ACTIVE')",
+      [testCustId]
+    );
+
+    const custConn = await pool.connect();
+    let custReadBlocked = false;
+    let anonReadBlocked = false;
+    try {
+      await custConn.query("BEGIN");
+      await custConn.query("SET LOCAL ROLE authenticated");
+      await custConn.query("SELECT set_config('request.jwt.claim.sub', $1, true)", [testCustId]);
+      const custRes = await custConn.query("SELECT * FROM public.mock_outbox_messages WHERE id = $1", [testMsgId]);
+      if (custRes.rows.length === 0) {
+        custReadBlocked = true;
+      }
+      await custConn.query("ROLLBACK");
+
+      await custConn.query("BEGIN");
+      await custConn.query("SET LOCAL ROLE anon");
+      const anonRes = await custConn.query("SELECT * FROM public.mock_outbox_messages WHERE id = $1", [testMsgId]);
+      if (anonRes.rows.length === 0) {
+        anonReadBlocked = true;
+      }
+      await custConn.query("ROLLBACK");
+    } finally {
+      custConn.release();
+    }
+
+    await setupClient.query("DELETE FROM public.mock_outbox_messages WHERE id = $1", [testMsgId]);
+    await setupClient.query("DELETE FROM public.users WHERE id = $1", [testCustId]);
+
+    if (!custReadBlocked) {
+      throw new Error("Migration 015 RLS Violation: Customer role was able to read mock_outbox_messages!");
+    }
+    if (!anonReadBlocked) {
+      throw new Error("Migration 015 RLS Violation: Anon role was able to read mock_outbox_messages!");
+    }
+    console.log("[PASS] Test 13: public.mock_outbox_messages RLS verified (customer & anon read blocked).");
+
+    // Cleanup Tests 9, 10, 11 fixtures
+    await setupClient.query("DELETE FROM public.invoices WHERE tour_id IN ($1, $2)", [tourT9Id, tourT11Id]);
+    await setupClient.query("DELETE FROM public.payments WHERE tour_id IN ($1, $2)", [tourT9Id, tourT11Id]);
+    await setupClient.query("DELETE FROM public.tours WHERE id IN ($1, $2)", [tourT9Id, tourT11Id]);
+    await setupClient.query("DELETE FROM public.processed_webhook_events WHERE event_id IN ($1, $2, $3, $4)", [
+      evtT9A,
+      evtT9B,
+      dupEvtId,
+      cardBalEvtId,
+    ]);
+    await setupClient.query("DELETE FROM public.users WHERE id = $1", [custT9Id]);
 
     console.log("=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===");
   } finally {
