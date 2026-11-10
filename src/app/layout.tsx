@@ -1,24 +1,12 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { Fraunces, Manrope } from "next/font/google";
-import { generalSans, dmSans, jetbrainsMono } from "@/app/fonts";
+import { cookies, headers } from "next/headers";
+import { dmSans, jetbrainsMono } from "@/app/fonts";
 import { generateOrganizationJsonLd } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/seo/config";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { THEME_INIT_SCRIPT } from "@/lib/security/theme-script";
+import { MockModeBanner } from "@/components/common/MockModeBanner";
 import "./globals.css";
-
-// Retain legacy font variables during Step 1 migration
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -48,27 +36,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Immediate pre-paint theme initializer (avoids FOUC)
-const themeInitializerScript = `
-(function() {
-  try {
-    var match = document.cookie.match(/(?:^|; )pearlians_theme=([^;]*)/);
-    var cookieTheme = match ? decodeURIComponent(match[1]) : null;
-    var stored = cookieTheme || localStorage.getItem('pearlians_theme');
-    var isDark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (isDark) {
-      document.documentElement.classList.add('dark', 'theme-dark');
-      document.documentElement.classList.remove('theme-light');
-      document.documentElement.style.colorScheme = 'dark';
-    } else {
-      document.documentElement.classList.remove('dark', 'theme-dark');
-      document.documentElement.classList.add('theme-light');
-      document.documentElement.style.colorScheme = 'light';
-    }
-  } catch (e) {}
-})();
-`;
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -76,6 +43,8 @@ export default async function RootLayout({
 }>) {
   const orgJsonLd = generateOrganizationJsonLd();
   const cookieStore = await cookies();
+  const headerStore = await headers();
+  const nonce = headerStore.get("x-nonce") || undefined;
   const serverTheme = cookieStore.get("pearlians_theme")?.value;
   const initialThemeClass =
     serverTheme === "dark"
@@ -88,16 +57,18 @@ export default async function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${generalSans.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${fraunces.variable} ${manrope.variable} ${initialThemeClass}`}
+      className={`${dmSans.variable} ${jetbrainsMono.variable} ${initialThemeClass}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitializerScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased bg-canvas text-primary-ink font-sans transition-colors duration-200">
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
+        <MockModeBanner />
         <ThemeProvider initialServerTheme={serverTheme as any}>{children}</ThemeProvider>
       </body>
     </html>

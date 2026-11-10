@@ -7,8 +7,12 @@ import {
   type SessionPayload,
 } from "@/lib/auth/session";
 import { validateActiveUserSession } from "@/lib/auth/user-resolver";
-
 import { sanitizeReturnUrl } from "@/lib/security/url";
+import {
+  isDemoGateRequired,
+  verifyDemoToken,
+  DEMO_PASS_COOKIE_NAME,
+} from "@/lib/security/demo-gate";
 
 export type { UserRole, SessionPayload };
 
@@ -174,7 +178,34 @@ export function isRouteAllowed(role: UserRole, path: string): boolean {
   return true;
 }
 
-function applySecurityHeaders(response: NextResponse, requestHost?: string | null): NextResponse {
+export function buildContentSecurityPolicy(nonce: string, isProd: boolean): string {
+  const payhereHost = isProd ? "https://payhere.lk" : "https://sandbox.payhere.lk";
+  const nonProdImg = isProd ? "" : " https://images.unsplash.com";
+  const nonProdConnect = isProd ? "" : " https://router.project-osrm.org";
+  const scriptSources = isProd
+    ? `'self' 'nonce-${nonce}' ${payhereHost}`
+    : `'self' 'unsafe-inline' 'unsafe-eval' 'nonce-${nonce}' ${payhereHost}`;
+
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    `img-src 'self' data: blob: https://*.supabase.co ${payhereHost}${nonProdImg}`,
+    `connect-src 'self' https://api.resend.com https://*.supabase.co ${payhereHost}${nonProdConnect}`,
+    `frame-src 'self' ${payhereHost}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    `form-action 'self' ${payhereHost}`,
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
+function applySecurityHeaders(
+  response: NextResponse,
+  requestHost?: string | null,
+  nonce?: string
+): NextResponse {
   response.headers.set(
     "Strict-Transport-Security",
     "max-age=63072000; includeSubDomains; preload"
@@ -192,20 +223,11 @@ function applySecurityHeaders(response: NextResponse, requestHost?: string | nul
     response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   }
 
-  const csp = [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sandbox.payhere.lk https://payhere.lk",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob: https://images.unsplash.com https://sandbox.payhere.lk https://payhere.lk",
-    "connect-src 'self' https://router.project-osrm.org https://api.resend.com https://*.supabase.co https://sandbox.payhere.lk https://payhere.lk",
-    "frame-src 'self' https://sandbox.payhere.lk https://payhere.lk",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self' https://sandbox.payhere.lk https://payhere.lk",
-    "upgrade-insecure-requests",
-  ].join("; ");
+  const isProd = process.env.APP_ENV === "production";
+  const activeNonce = nonce || Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = buildContentSecurityPolicy(activeNonce, isProd);
 
+  response.headers.set("x-nonce", activeNonce);
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }
@@ -226,6 +248,9 @@ export function isAdminOrMoneyRoute(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
 
   // Item J: Direct /unavailable route strictly returns an actual HTTP 503 status code with Retry-After: 30
   if (pathname === "/unavailable") {
@@ -238,8 +263,36 @@ export async function middleware(request: NextRequest) {
           "Cache-Control": "no-store, no-cache, must-revalidate",
         },
       }),
-      requestHost
+      requestHost,
+      nonce
     );
+  }
+
+  // Demo Environment Access Gate:
+  // When DEMO_PASSPHRASE is configured in staging/demo/dev with MOCK_MODE=true,
+  // require the demo cookie before loading any page or mock action (exempting static files and demo gate itself).
+  if (
+    isDemoGateRequired() &&
+    pathname !== "/demo-gate" &&
+    !pathname.startsWith("/api/demo-gate") &&
+    !pathname.startsWith("/_next") &&
+    !pathname.startsWith("/favicon.ico") &&
+    !pathname.startsWith("/placeholder/") &&
+    !pathname.startsWith("/media/")
+  ) {
+    const demoCookie = request.cookies.get(DEMO_PASS_COOKIE_NAME)?.value;
+    if (!verifyDemoToken(demoCookie)) {
+      if (pathname.startsWith("/api/")) {
+        return applySecurityHeaders(
+          NextResponse.json({ error: "DEMO_GATE_LOCKED", message: "Demo passphrase required" }, { status: 403 }),
+          requestHost,
+          nonce
+        );
+      }
+      const gateUrl = new URL("/demo-gate", request.url);
+      gateUrl.searchParams.set("returnUrl", pathname);
+      return NextResponse.redirect(gateUrl);
+    }
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -289,7 +342,7 @@ export async function middleware(request: NextRequest) {
               NextResponse.json(
                 {
                   error: "ACCOUNT_SUSPENDED",
-                  message: "Your account is currently suspended or blocked. Please contact concierge@pearlians.com.",
+                  message: `Your account is currently suspended or blocked. Please contact ${process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "concierge@example.com"}.`,
                 },
                 { status: 403 }
               ),
@@ -355,14 +408,14 @@ export async function middleware(request: NextRequest) {
     // Never fail with 401 or 503 on a bad session; treat as guest and clear stale/forged cookie if invalid.
     const session = await verifySessionToken(token);
     if (!session) {
-      const response = NextResponse.next();
+      const response = NextResponse.next({ request: { headers: requestHeaders } });
       response.cookies.delete(SESSION_COOKIE_NAME);
-      return applySecurityHeaders(response, requestHost);
+      return applySecurityHeaders(response, requestHost, nonce);
     }
   }
 
-  const response = NextResponse.next();
-  return applySecurityHeaders(response, requestHost);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  return applySecurityHeaders(response, requestHost, nonce);
 }
 
 export const config = {
