@@ -1,0 +1,100 @@
+# Genesis Design System Migration Checklist & Lint Rule Exemption Ledger
+
+**Document Version:** 1.0.0  
+**Status:** ACTIVE LIVING LEDGER  
+**Target Architecture:** Genesis Design System (Build Step 1 Foundation, Step 2 Console)
+
+---
+
+## 1. Migration Phase Overview & Status
+
+| Phase | Description | Scope / Artifacts | Status |
+| :--- | :--- | :--- | :--- |
+| **Step 1** | Foundation Tokens & Fonts | CSS variables, Tailwind semantic mapping, self-hosted WOFF2 fonts, living style guide (`/admin/styleguide`), AST guardrail rule | **BUILT (Step 1)** |
+| **Step 2** | Admin Bookings Console | Migration 014, `/admin/bookings`, `/admin/bookings/[id]`, driver assignment, supplier confirm, wire & refund workflows | **READY TO BUILD** |
+| **Step 3** | Admin Catalog & Operations | `/admin/catalog/*`, vehicle categories, seasonal pricing matrices, cancellation policy editor | **QUEUED** |
+| **Step 4** | Traveler Portal (My Bookings) | `/account`, `/account/tours/[id]`, A4 letter download, itinerary view | **BUILT (PR-G7)** |
+| **Step 5** | Public Marketing & Tour Plan | `/`, `/plan`, `/destinations`, `/experiences`, `/about`, `/contact` | **QUEUED** |
+| **Step 6** | Transactional Communications | Resend HTML email templates, SMS/WhatsApp notifications, dispatch print | **QUEUED** |
+
+---
+
+## 2. AST Lint Rule Exemptions (`eslint-rules/no-raw-colors.js`)
+
+The `no-raw-colors` AST lint rule forbids inline raw hex codes (`#XXXXXX`) and hardcoded Tailwind palette classes (e.g. `bg-blue-500`, `text-gray-900`) across all user-facing component code, forcing the usage of semantic Genesis tokens.
+
+The following files and paths are strictly cataloged with their operational justification and phase for removal:
+
+| Exempted File / Path | Reason for Exemption | Phase for Removal / Action |
+| :--- | :--- | :--- |
+| `<REPO_ROOT>/src/app/globals.css` | **Token Source of Truth:** Declares root CSS variables (`--primary: #5B5DE8`, `--bg: #FAF9F5`, `--surface: #FFFFFF`, etc.) for light and dark themes. | **PERMANENT.** Tokens must be declared with their raw color values here. |
+| `<REPO_ROOT>/tailwind.config.ts` | **Tailwind Token Mapping:** Maps CSS variables to Tailwind utility classes (`primary: "var(--primary)"`). | **PERMANENT.** Configuration file that binds variables to class names. |
+| `<REPO_ROOT>/src/lib/email/email.ts` | **HTML Email Client Compatibility:** Transactional email clients (Outlook, Gmail, Yahoo) reject CSS custom properties (`var(--...)`) and require static fallback inline styles. | **PHASE 6:** Refactor into a dedicated email template compiler that derives static hex values from the token definitions at build time. |
+| `<REPO_ROOT>/src/lib/email/emailService.ts` | **Transactional Email Templates:** Notification templates with inline styles for partner dispatch and traveler booking receipts. | **PHASE 6:** Migrate to compiled template generator. |
+| `<REPO_ROOT>/tests/**` (`*.test.ts`, `*.test.tsx`) | **Negative Test Fixtures:** Unit tests explicitly assert that illegal raw hex colors and forbidden Tailwind classes are caught by the AST lint rule and boundary scanners. | **PERMANENT.** Test fixtures require deliberate raw hex inputs to verify rejection. |
+| `<REPO_ROOT>/scripts/**` (`*.mjs`, `*.js`) | **Tooling & Audit Runners:** Standalone Node scripts (e.g. `scripts/measure-token-contrast.mjs`, `scripts/check-media-gate.mjs`) that perform mathematical analysis of color values. | **PERMANENT.** Scripts operate outside the frontend bundle. |
+
+---
+
+## 3. Strict Invariant
+Outside the explicit allowlist above, **zero** raw hex colors and **zero** raw Tailwind palette classes are permitted in `src/`. Any addition must either consume Genesis tokens (`var(--...)`, `bg-primary`, `text-primary-ink`, `bg-surface`, `border-subtle`, `text-status-success`, etc.) or be rejected at commit and CI gates.
+
+---
+
+## 4. Route Inventory Reconciliation (From 39 to 41 Routes)
+
+In Step 2 (Migration 014), exactly **two new routes** were added to the application, moving the total compiled Next.js routes from 39 to 41:
+
+| Route Path | Type | File Location | Purpose & RBAC | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `/admin/bookings` | UI Page | `src/app/admin/bookings/page.tsx` | **Admin Operations Console Overview:** 4 KPI cards (active tours, pending suppliers, train queue, on-island active), status filters, search, quick views, responsive paginated table. RBAC: `ADMIN`, `WEBSITE_MANAGER`. | **BUILT (Step 2)** |
+| `/admin/bookings/[id]` | UI Page | `src/app/admin/bookings/[id]/page.tsx` | **Admin Booking Detail & Operations Action View:** Journey milestones, driver dispatch panel, supplier confirmation checklists, high-value bank wire modal, cancellation/refund modal, WhatsApp reveal modal, print dispatch sheet. RBAC: `ADMIN`, `WEBSITE_MANAGER`. | **BUILT (Step 2)** |
+
+### Comprehensive Route Breakdown (45 Total Routes in `next build`):
+- **31 UI Pages:**
+  1. `/` (Home)
+  2. `/plan` (Itinerary planner)
+  3. `/packages` (Curated packages)
+  4. `/places/[slug]` (Place detail)
+  5. `/gallery` (Media gallery)
+  6. `/policies` (Customer policy terms)
+  7. `/checkout` (Payment checkout)
+  8. `/verify/[ref]` (Digital voucher verification)
+  9. `/account` (Customer bookings portal)
+  10. `/account/tours/[id]` (Customer tour detail)
+  11. `/account/tours/[id]/feedback` (Post-tour review)
+  12. `/influencer` (Creator affiliate portal)
+  13. `/partner/hotel` (Hotel partner portal)
+  14. `/partner/vehicle` (Vehicle partner portal)
+  15. `/auth/sign-in` (Staff/user sign-in)
+  16. `/auth/sign-up` (User sign-up)
+  17. `/auth/suspended` (Suspended account landing)
+  18. `/unavailable` (503 service unavailable)
+  19. `/demo-gate` *(NEW in Mock Mode: shared demo gate screen)*
+  20. `/admin` (Admin dashboard)
+  21. `/admin/bookings` (Admin Operations Console)
+  22. `/admin/bookings/[id]` (Admin Booking Detail)
+  23. `/admin/mock-outbox` *(NEW in Mock Mode: simulated email/SMS console)*
+  24. `/admin/finance` (Admin financial ledger)
+  25. `/admin/statistics` (Admin analytics)
+  26. `/admin/railway` (Railway queue console)
+  27. `/admin/influencers` (Influencer management)
+  28. `/admin/catalog/destinations` (Catalog destinations)
+  29. `/admin/catalog/vehicles` (Catalog vehicles)
+  30. `/admin/settings/cancellation-policy` (Cancellation policy editor)
+  31. `/admin/styleguide` (Genesis design tokens living style guide)
+- **14 API Route Handlers:**
+  32. `/api/health`
+  33. `/api/checkout`
+  34. `/api/checkout/mock-pay` *(NEW in Mock Mode: authentic payment attempt & signed IPN)*
+  35. `/api/demo-gate` *(NEW in Mock Mode: validates shared passphrase & sets gate cookie)*
+  36. `/api/auth/session`
+  37. `/api/auth/bootstrap`
+  38. `/api/auth/mfa`
+  39. `/api/vehicles`
+  40. `/api/admin/alerts`
+  41. `/api/admin/mock-outbox` *(NEW in Mock Mode: outbox list & purge API)*
+  42. `/api/admin/finance/ledger`
+  43. `/api/admin/finance/export`
+  44. `/api/account/manifest`
+  45. `/api/webhooks/payhere`
