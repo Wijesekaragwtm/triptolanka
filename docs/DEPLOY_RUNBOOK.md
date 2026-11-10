@@ -37,17 +37,48 @@ All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`)
 
 ---
 
+### 0.4 Demo Environment Gate & Staging Webhook Protection (MOCK-02, MOCK-03)
+
+In staging or preview deployments running in `MOCK_MODE`:
+1. **Application Demo Passphrase Gate (`DEMO_PASSPHRASE`):**
+   - When `MOCK_MODE=true` and `DEMO_PASSPHRASE` is set in the environment (never committed), middleware intercepts visitor requests to pages and returns a redirect to `/demo-gate`.
+   - Entering the correct shared passphrase sets the HTTP-only cookie `pearlians_demo_pass`, unlocking the application for demo testing.
+   - All mock payment and mock outbox actions strictly require both a signed-in active user session AND this demo gate cookie.
+2. **Netlify Site-Protection Password (Optional Platform Layer):**
+   - In Netlify Dashboard: Go to **Site Configuration** > **Access Management** > **Site Protection**.
+   - Under **Password protection**, enable "Require password" and supply a team staging password.
+   - *Note on Webhook Delivery:* Because external PayHere servers cannot solve Netlify site-password forms, if Netlify-level password protection is enabled on a staging site, PayHere sandbox IPNs sent to `POST /api/webhooks/payhere` will be blocked by Netlify.
+   - To keep PayHere Sandbox webhooks reachable while protecting the demo site, use the **application-level demo gate (`DEMO_PASSPHRASE`)** instead of full-site Netlify password gating. In this configuration:
+     - All pages and UI actions require the demo passphrase cookie.
+     - The real webhook route (`/api/webhooks/payhere`) remains publicly reachable for PayHere IPN notifications.
+     - **Mock IPN Security Boundary:** An attacker discovering the public webhook endpoint cannot spoof payment confirmations using mock credentials because:
+       a. In production, mock payloads are unconditionally rejected with HTTP 401.
+       b. In staging, mock IPNs require both `MOCK_PAYHERE_SECRET` (kept private in server environment variables) AND a short-lived cryptographically signed token (`mock_token`) issued by the authenticated mock checkout gateway and bound to the specific payment attempt parameters (order ID, amount cents, currency, expiry). Replays or tampered tokens are rejected immediately.
+       c. Real PayHere Sandbox IPNs continue to verify using the real merchant secret without requiring a mock token.
+
+---
+
 ## 1. Authoritative Environment Variable Catalog (`Hotfix-5 Item 1`)
 
 This table is the **single source of truth** synchronized with `ENV_VARIABLE_CATALOG` in `src/server/env.ts` and `.env.example` (enforced by automated test in `src/server/env.test.ts`).
+
+> [!IMPORTANT]
+> **Build-Time Environment Variables (`NEXT_PUBLIC_*`):**
+> Next.js inlines variables prefixed with `NEXT_PUBLIC_*` (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CDN_URL`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, etc.) directly into client JavaScript bundles at **build time**. Therefore, these variables **MUST be defined in the build environment before running `npm run build`** or triggering a deployment. Changing them at runtime after build does NOT update client-side code.
 
 <!-- ENV_CATALOG_TABLE_START -->
 | Variable Name | Requirement | Lifecycle | Environments | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `NODE_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Execution mode: development, test, or production. |
-| `APP_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Application environment tier ('production', 'staging', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL. |
+| `APP_ENV` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Application environment tier ('production', 'staging', 'demo', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL. |
+| `MOCK_MODE` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PREVIEW_ONLY` | Explicit mock mode selector ('true' | 'false'). Permitted only when APP_ENV is development, staging, or demo. Production boot guard REFUSES if MOCK_MODE=true. |
+| `DEMO_PASSPHRASE` | `OPTIONAL` | `RUNTIME_ONLY` | `PREVIEW_ONLY` | Application-level shared demo gate passphrase (never committed). Gating access in staging or demo before demo UI loads. |
+| `MOCK_PAYHERE_SECRET` | `OPTIONAL` | `RUNTIME_ONLY` | `PREVIEW_ONLY` | Secret used to sign mock IPNs and verify them at /api/webhooks/payhere strictly in MOCK_MODE. |
 | `SITE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Server-side canonical origin URL (defaults to NEXT_PUBLIC_SITE_URL or http://localhost:3000). |
 | `NEXT_PUBLIC_SITE_URL` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Public canonical site URL embedded in metadata and PayHere return/notify URLs. |
+| `NEXT_PUBLIC_CDN_URL` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Verified CDN origin URL (e.g., https://cdn.example.com); empty string uses relative local assets. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Verified customer concierge email address (required in production; must not be an example.com default). |
+| `NEXT_PUBLIC_SUPPORT_PHONE` | `REQUIRED_PROD` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Verified operations and emergency contact phone number (required in production). |
 | `ENABLE_LOCAL_PERSISTENCE_FALLBACK` | `OPTIONAL` | `RUNTIME_ONLY` | `DEV_TEST_ONLY` | Enables local persistence fallback in dev/test; strictly forbidden (fatal error) in production. |
 | `NEXT_PUBLIC_BUILD_COMMIT_SHA` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | Git commit SHA stamped at build time into GET /api/health. |
 | `NEXT_PUBLIC_BUILD_TIMESTAMP` | `OPTIONAL` | `BUILD_AND_RUNTIME` | `PROD_AND_PREVIEW` | ISO-8601 UTC build timestamp stamped at build time into GET /api/health. |
@@ -69,7 +100,8 @@ This table is the **single source of truth** synchronized with `ENV_VARIABLE_CAT
 | `FEATURE_STRIPE_ENABLED` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Set to 'true' to enable Stripe payment gateway. |
 | `STRIPE_SECRET_KEY` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Required when FEATURE_STRIPE_ENABLED=true. |
 | `STRIPE_WEBHOOK_SECRET` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Required when FEATURE_STRIPE_ENABLED=true. |
-| `OSRM_BASE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | OSRM routing API base URL (defaults to https://router.project-osrm.org). |
+| `OSRM_BASE_URL` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | OSRM routing API base URL (defaults to https://router.project-osrm.org). In production, router.project-osrm.org is forbidden unless ALLOW_OSRM_DEMO_SERVER=true. |
+| `ALLOW_OSRM_DEMO_SERVER` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Explicit override to permit public demo OSRM server (router.project-osrm.org) in production. |
 | `RESEND_API_KEY` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Resend transactional email API key (required in production when PAYHERE_MODE=live and for bootstrap email OTP). |
 | `EMAIL_FROM` | `CONDITIONAL_PROD` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Canonical verified sender email address for Resend (required in production when PAYHERE_MODE=live). |
 | `TWILIO_ACCOUNT_SID` | `OPTIONAL` | `RUNTIME_ONLY` | `PROD_AND_PREVIEW` | Optional Twilio Account SID for real production SMS OTP dispatch. |

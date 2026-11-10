@@ -146,8 +146,53 @@ This document tracks technical and architectural decisions, dependency choices, 
   4. Full `@media print` A4 stylesheet with zero margin bleed and crisp typography.
   5. Dedicated Traveler Dashboard at `/account` (WS9) with one-click access to the printable letter, assigned chauffeur contact with direct WhatsApp link, room allocation summary, and 24/7 concierge & emergency SOS hotlines.
 
+---
+
+### DEC-014: Tiered Cancellation Policy, Refund Mechanics & Force Majeure Wording
+- **Date:** 2026-11-09
+- **Status:** DOCUMENTED SPEC GAP (NEEDS OWNER INPUT for formal signoff; Safe Defaults Active)
+- **Context:** Ambiguity between THE SPEC and operational implementation regarding cancellation tiers, refund calculations, partner failure, and force majeure events.
+- **Upstream Citations:**
+  1. `docs/pearlians_technical_logical_system_scope.md`:
+     - Line 19: Mentions `AbortController` only for client-side stale request cancellation.
+     - Line 37: Assigns refund processing exclusively to ADMIN role.
+     - Line 218: Mandates legal consent checkbox: `"5. Mandatory legal consent checkbox ('Terms', 'Privacy Policy', and 'Tiered Cancellation Policy')."`
+     - *Finding:* THE SPEC contains no tier schedule, no refund percentages, and no force majeure clauses.
+  2. `docs/PEARLIANS_BUILD_BLUEPRINT.md`:
+     - §1 (lines 25-35) & §4.3 (lines 310-327): Tiered cancellation policy is database-driven and ADMIN-editable via tables `public.cancellation_policies` and `public.cancellation_policy_tiers`.
+     - §4.3 item 1: `days_before` = whole calendar days between cancellation timestamp and `tours.start_date` in timezone `Asia/Colombo`.
+     - §4.3 item 4: Immutable versioning; snapshot stored in `tours.cancellation_policy_snapshot_json` at checkout.
+     - §4.3 item 7 (line 324): *"Supplier-initiated cancellation, ADMIN-initiated cancellation, or force majeure: 100% refund, or tour credit if the customer prefers."*
+- **Operational Rule (Safe Default):**
+  1. **Customer-Initiated Cancellation:** Strictly follows the active database policy tier (`cancellation_policy_tiers`) snapshot at payment. Whole calendar days in `Asia/Colombo`. Tiers are never hard-coded in client or server code.
+  2. **Pearlians-Initiated / Partner Failure / Force Majeure:** 100% refund of all funds received via the original payment gateway or wire, or tour credit if traveler prefers.
+  3. **Refund Timing:** Stated strictly as *"per PayHere / card processor turnaround times"* without invented calendar-day guarantees.
 
 
+---
 
+### DEC-015: Dedicated Testing Dependency Additions (Lighthouse CLI & Axe Playwright)
+- **Date:** 2026-11-10
+- **Status:** APPROVED & PINNED
+- **Context:** User review requires real Lighthouse CLI audits (Performance, A11y, Best Practices, SEO, LCP, CLS, transferred bytes) against `next start` and browser-level automated accessibility sweeps without inventing synthetic metrics.
+- **Dependencies Added:**
+  1. `lighthouse@12.3.0` (devDependencies): Pinned CLI runner for authoritative Core Web Vitals and category scores.
+  2. `@axe-core/playwright@4.14.0` (devDependencies): Automated in-browser WCAG 2.2 AA accessibility validation during E2E test runs.
+- **Decision:** Installed strictly under `devDependencies`. Zero production runtime bundle impact.
 
+---
 
+### DEC-016: OSRM Routing Engine Production Architecture & Server Selection
+- **Date:** 2026-11-10
+- **Status:** DOCUMENTED SPEC GAP (NEEDS OWNER INPUT for formal signoff; Safe Default Option 2 Recommended)
+- **Context:** Project-OSRM's public demo API policy (`router.project-osrm.org`) strictly prohibits production, bulk commercial, and unthrottled traffic. Using the public server in production violates terms of service and risks sudden IP throttling/blacklisting.
+- **Options Evaluated:**
+  - **Option 1 (Self-Hosted OSRM Instance):** Deploy dedicated OSRM Docker container on Railway/Fly.io/AWS with Sri Lanka OSM extract (`sri-lanka-latest.osm.pbf`). Cost: ~$10-15/month for 1-2GB RAM.
+  - **Option 2 (Precomputed Distance Matrix - RECOMMENDED SAFE DEFAULT):** Precompute road distance and drive time between all 15 catalog destinations (a static $15 \times 15$ matrix = 105 unique waypoint pairs) stored in a static JSON/database table. Runtime lookup is instantaneous ($O(1)$), requires zero network round-trips, zero hosting costs, and provides 100% reliability with a safe haversine fallback for custom user-added coordinates.
+  - **Option 3 (Paid Third-Party API):** Use Mapbox Directions API or OpenRouteService API with an authenticated API key.
+- **Owner Recommendation:** Recommend **Option 2** (Precomputed Distance Matrix).
+  - Implementation requirements:
+    1. Offline matrix generator script: `scripts/generate-destination-matrix.mjs` querying OSRM or OpenStreetMap once to build the table.
+    2. Static matrix artifact: `src/data/destination-distance-matrix.json`.
+    3. Missing-pair fallback: Safe Euclidean haversine formula with a 1.35x road curvature factor.
+  - **Boot Guard Rule:** Production runtime refuses `router.project-osrm.org` in `src/server/env.ts` unless explicitly overridden by `ALLOW_OSRM_DEMO_SERVER=true`.

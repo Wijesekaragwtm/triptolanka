@@ -25,6 +25,10 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     ADMIN_ALERT_EMAIL: "alerts@pearlians.com",
     RESEND_API_KEY: "re_mock_test_key_12345",
     EMAIL_FROM: "concierge@pearlians.com",
+    NEXT_PUBLIC_SUPPORT_EMAIL: "concierge@test-domain.internal",
+    NEXT_PUBLIC_SUPPORT_PHONE: "+94771234567",
+    NEXT_PUBLIC_CDN_URL: "",
+    ALLOW_OSRM_DEMO_SERVER: "true",
   };
 
   beforeEach(() => {
@@ -67,6 +71,8 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
       "PAYHERE_MERCHANT_ID",
       "PAYHERE_MERCHANT_SECRET",
       "ADMIN_ALERT_EMAIL",
+      "NEXT_PUBLIC_SUPPORT_EMAIL",
+      "NEXT_PUBLIC_SUPPORT_PHONE",
     ] as const;
 
     for (const missingKey of requiredKeys) {
@@ -92,6 +98,14 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(() => validateEnv(noEmailFrom)).toThrowError(/EMAIL_FROM is required/);
   });
 
+  it("Item 11: throws FATAL error in production when NEXT_PUBLIC_SUPPORT_EMAIL uses an example.com default", () => {
+    const exampleEmailEnv: NodeJS.ProcessEnv = {
+      ...validProductionEnv,
+      NEXT_PUBLIC_SUPPORT_EMAIL: "support@example.com",
+    };
+    expect(() => validateEnv(exampleEmailEnv)).toThrowError(/cannot use an example.com default in production/);
+  });
+
   it("throws FATAL error in production when FEATURE_STRIPE_ENABLED is true without Stripe secrets", () => {
     process.env = {
       ...validProductionEnv,
@@ -110,6 +124,31 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(env.ENABLE_LOCAL_PERSISTENCE_FALLBACK).toBe(false);
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://exampleproject.supabase.co");
     expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@pearlians.com");
+  });
+
+  it("Item 5: throws FATAL error in production when OSRM_BASE_URL uses demo server without explicit override", () => {
+    const demoServerEnv: NodeJS.ProcessEnv = {
+      ...validProductionEnv,
+      OSRM_BASE_URL: "https://router.project-osrm.org",
+      ALLOW_OSRM_DEMO_SERVER: "false",
+    };
+    expect(() => validateEnv(demoServerEnv)).toThrowError(/router\.project-osrm\.org/);
+
+    // Permitted with explicit ALLOW_OSRM_DEMO_SERVER="true"
+    const allowedEnv: NodeJS.ProcessEnv = {
+      ...validProductionEnv,
+      OSRM_BASE_URL: "https://router.project-osrm.org",
+      ALLOW_OSRM_DEMO_SERVER: "true",
+    };
+    expect(() => validateEnv(allowedEnv)).not.toThrow();
+
+    // Permitted with custom dedicated OSRM server
+    const dedicatedEnv: NodeJS.ProcessEnv = {
+      ...validProductionEnv,
+      OSRM_BASE_URL: "https://osrm.pearlians.internal",
+      ALLOW_OSRM_DEMO_SERVER: "false",
+    };
+    expect(() => validateEnv(dedicatedEnv)).not.toThrow();
   });
 
   it("Item H: enforces explicit APP_ENV in production and search engine indexing boundaries", () => {

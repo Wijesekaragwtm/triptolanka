@@ -27,7 +27,28 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
     required: "REQUIRED_PROD",
     lifecycle: "BUILD_AND_RUNTIME",
     environments: "PROD_AND_PREVIEW",
-    description: "Application environment tier ('production', 'staging', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL.",
+    description: "Application environment tier ('production', 'staging', 'demo', 'development'). Required in production boot guard. Search engine indexing permitted only when APP_ENV=production and request host matches SITE_URL.",
+  },
+  {
+    name: "MOCK_MODE",
+    required: "OPTIONAL",
+    lifecycle: "BUILD_AND_RUNTIME",
+    environments: "PREVIEW_ONLY",
+    description: "Explicit mock mode selector ('true' | 'false'). Permitted only when APP_ENV is development, staging, or demo. Production boot guard REFUSES if MOCK_MODE=true.",
+  },
+  {
+    name: "DEMO_PASSPHRASE",
+    required: "OPTIONAL",
+    lifecycle: "RUNTIME_ONLY",
+    environments: "PREVIEW_ONLY",
+    description: "Application-level shared demo gate passphrase (never committed). Gating access in staging or demo before demo UI loads.",
+  },
+  {
+    name: "MOCK_PAYHERE_SECRET",
+    required: "OPTIONAL",
+    lifecycle: "RUNTIME_ONLY",
+    environments: "PREVIEW_ONLY",
+    description: "Secret used to sign mock IPNs and verify them at /api/webhooks/payhere strictly in MOCK_MODE.",
   },
   {
     name: "SITE_URL",
@@ -42,6 +63,27 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
     lifecycle: "BUILD_AND_RUNTIME",
     environments: "PROD_AND_PREVIEW",
     description: "Public canonical site URL embedded in metadata and PayHere return/notify URLs.",
+  },
+  {
+    name: "NEXT_PUBLIC_CDN_URL",
+    required: "OPTIONAL",
+    lifecycle: "BUILD_AND_RUNTIME",
+    environments: "PROD_AND_PREVIEW",
+    description: "Verified CDN origin URL (e.g., https://cdn.example.com); empty string uses relative local assets.",
+  },
+  {
+    name: "NEXT_PUBLIC_SUPPORT_EMAIL",
+    required: "REQUIRED_PROD",
+    lifecycle: "BUILD_AND_RUNTIME",
+    environments: "PROD_AND_PREVIEW",
+    description: "Verified customer concierge email address (required in production; must not be an example.com default).",
+  },
+  {
+    name: "NEXT_PUBLIC_SUPPORT_PHONE",
+    required: "REQUIRED_PROD",
+    lifecycle: "BUILD_AND_RUNTIME",
+    environments: "PROD_AND_PREVIEW",
+    description: "Verified operations and emergency contact phone number (required in production).",
   },
   {
     name: "ENABLE_LOCAL_PERSISTENCE_FALLBACK",
@@ -209,6 +251,13 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
     environments: "PROD_AND_PREVIEW",
     description: "OSRM routing API base URL (defaults to https://router.project-osrm.org).",
   },
+  {
+    name: "ALLOW_OSRM_DEMO_SERVER",
+    required: "OPTIONAL",
+    lifecycle: "RUNTIME_ONLY",
+    environments: "PROD_AND_PREVIEW",
+    description: "Explicit override to permit public demo OSRM server (router.project-osrm.org) in production.",
+  },
 
   // 8. Notifications: Email (Resend) & SMS/OTP (Twilio)
   {
@@ -324,9 +373,18 @@ export const ENV_VARIABLE_CATALOG: readonly EnvCatalogEntry[] = [
 
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  APP_ENV: z.enum(["production", "staging", "development"]).default("development"),
+  APP_ENV: z.enum(["production", "staging", "demo", "development"]).default("development"),
+  MOCK_MODE: z
+    .string()
+    .optional()
+    .transform((val) => val === "true"),
+  DEMO_PASSPHRASE: z.string().optional(),
+  MOCK_PAYHERE_SECRET: z.string().optional(),
   SITE_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
+  NEXT_PUBLIC_CDN_URL: z.string().optional(),
+  NEXT_PUBLIC_SUPPORT_EMAIL: z.string().email().optional(),
+  NEXT_PUBLIC_SUPPORT_PHONE: z.string().min(5).optional(),
   ENABLE_LOCAL_PERSISTENCE_FALLBACK: z
     .string()
     .optional()
@@ -356,6 +414,7 @@ const serverEnvSchema = z.object({
 
   // Routing
   OSRM_BASE_URL: z.string().url().default("https://router.project-osrm.org"),
+  ALLOW_OSRM_DEMO_SERVER: z.string().optional().transform((val) => val === "true"),
 
   // Gateways & Notifications (Canonical single names: PAYHERE_MERCHANT_SECRET, PAYHERE_MODE, EMAIL_FROM, QR_HMAC_SECRET_V1)
   PAYHERE_MERCHANT_ID: z.string().min(1).optional(),
@@ -399,6 +458,8 @@ const REQUIRED_PRODUCTION_SECRETS: Array<keyof ServerEnv> = [
   "PAYHERE_MERCHANT_ID",
   "PAYHERE_MERCHANT_SECRET",
   "ADMIN_ALERT_EMAIL",
+  "NEXT_PUBLIC_SUPPORT_EMAIL",
+  "NEXT_PUBLIC_SUPPORT_PHONE",
 ];
 
 export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv {
@@ -433,6 +494,14 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
     );
   }
 
+  // MOCK_MODE Rule: Decided from APP_ENV only (development, staging, demo allowed; production strictly refused)
+  // Note: Netlify staging deploys run with NODE_ENV=production, so NODE_ENV must NOT be used to refuse MOCK_MODE!
+  if (env.APP_ENV === "production" && env.MOCK_MODE) {
+    throw new Error(
+      "FATAL SECURITY VIOLATION (MOCK-01): MOCK_MODE cannot be enabled when APP_ENV is production. Refusing to boot."
+    );
+  }
+
   // SEC-07 & SYS-06: Refuse to boot in production runtime if any required secret or config is missing
   const isBuildPhase = rawEnv.NEXT_PHASE === "phase-production-build";
   if (env.NODE_ENV === "production" && !isBuildPhase) {
@@ -461,10 +530,17 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
       );
     }
 
-    // 1c. APP_ENV must be explicitly configured in production runtime (Item H)
-    if (!rawEnv.APP_ENV || !["production", "staging", "development"].includes(rawEnv.APP_ENV)) {
+    // 1b-2. Contact email cannot use example.com in production (User Review Item 11)
+    if (env.NEXT_PUBLIC_SUPPORT_EMAIL && env.NEXT_PUBLIC_SUPPORT_EMAIL.toLowerCase().includes("example.com")) {
       throw new Error(
-        "FATAL SECURITY VIOLATION (SYS-06): APP_ENV ('production' | 'staging' | 'development') is strictly required in production."
+        "FATAL CONFIGURATION ERROR (Item 11): NEXT_PUBLIC_SUPPORT_EMAIL cannot use an example.com default in production."
+      );
+    }
+
+    // 1c. APP_ENV must be explicitly configured in production runtime (Item H)
+    if (!rawEnv.APP_ENV || !["production", "staging", "demo", "development"].includes(rawEnv.APP_ENV)) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (SYS-06): APP_ENV ('production' | 'staging' | 'demo' | 'development') is strictly required in production."
       );
     }
 
@@ -500,6 +576,16 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
         "FATAL SECURITY VIOLATION (SEC-07): FEATURE_STRIPE_ENABLED is true in production, but STRIPE_SECRET_KEY or STRIPE_WEBHOOK_SECRET is missing."
       );
     }
+
+    // 4. OSRM Public Demo Server Usage Prohibition (Item 5)
+    // Project-OSRM terms prohibit production/commercial bulk use. Refuse router.project-osrm.org unless explicit override is provided.
+    const osrmUrl = (rawEnv.OSRM_BASE_URL || env.OSRM_BASE_URL || "").toLowerCase();
+    const allowDemo = rawEnv.ALLOW_OSRM_DEMO_SERVER === "true" || env.ALLOW_OSRM_DEMO_SERVER === true;
+    if (osrmUrl.includes("router.project-osrm.org") && !allowDemo) {
+      throw new Error(
+        "FATAL CONFIGURATION ERROR (Item 5): OSRM_BASE_URL cannot use the public demo server 'router.project-osrm.org' in production without explicit ALLOW_OSRM_DEMO_SERVER=true override (Option 2 recommended: precomputed distance matrix for catalog destinations)."
+      );
+    }
   }
 
   return env;
@@ -514,6 +600,9 @@ export const env = validateEnv();
  * All staging sites, previews, local environments, or mismatched hosts fail closed to noindex.
  */
 export function isSearchEngineIndexingAllowed(requestHost?: string | null): boolean {
+  if (process.env.MOCK_MODE === "true") {
+    return false;
+  }
   const appEnv = process.env.APP_ENV;
   if (appEnv !== "production") {
     return false;
