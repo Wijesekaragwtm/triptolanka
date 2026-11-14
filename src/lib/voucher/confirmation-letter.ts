@@ -161,7 +161,7 @@ export function assertNoForbiddenPII(data: Record<string, unknown>): void {
  */
 export function generateConfirmationLetterData(
   input: ConfirmationLetterInput,
-  secretKey: string = process.env.QR_HMAC_SECRET_V1 || "dev-pearlians-voucher-key-2026"
+  secretKey: string = process.env.QR_HMAC_SECRET_V1 || "dev-triptolanka-voucher-key-2026"
 ): ConfirmationLetterData {
   // 1. Compute honest status wording (WS6 requirement)
   const isConfirmed = input.allPartnersConfirmed;
@@ -219,11 +219,11 @@ export function generateConfirmationLetterData(
 
   const letterData: ConfirmationLetterData = {
     dmc: {
-      name: "Pearlians Luxury Travel DMC (Pvt) Ltd",
+      name: "TripToLanka Luxury Travel DMC (Pvt) Ltd",
       registrationNumber: "PV-00284918",
       license: "SLTDA/SQA/PRO/01294",
       address: "74/2 Galle Road, Colombo 03, Sri Lanka",
-      email: "concierge@pearlians.com",
+      email: "concierge@triptolanka.com",
       hotline: "+94 11 234 5678",
       conciergeWhatsApp: "+94 77 009 0077",
       emergencyPolice: "1912 (Tourist Police)",

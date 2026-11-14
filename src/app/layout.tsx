@@ -11,8 +11,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "Pearlians | Sri Lanka Bespoke Tour Engine & DMC",
-    template: "%s | Pearlians Sri Lanka",
+    default: "TripToLanka | Sri Lanka Bespoke Tour Engine & DMC",
+    template: "%s | TripToLanka Sri Lanka",
   },
   description:
     "Bespoke multi-stop Sri Lanka journeys with transparent instant pricing, private chauffeur transport, boutique stays, and seamless operations.",
@@ -23,14 +23,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "Pearlians Sri Lanka",
-    title: "Pearlians | Sri Lanka Bespoke Tour Engine & DMC",
+    siteName: "TripToLanka Sri Lanka",
+    title: "TripToLanka | Sri Lanka Bespoke Tour Engine & DMC",
     description:
       "Craft your bespoke Sri Lanka journey with instant, honest pricing, fatigue-aware route planning, and verified chauffeur guides.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pearlians | Sri Lanka Bespoke Tour Engine",
+    title: "TripToLanka | Sri Lanka Bespoke Tour Engine",
     description:
       "Bespoke multi-stop Sri Lanka journeys with transparent instant pricing and verified chauffeur guides.",
   },

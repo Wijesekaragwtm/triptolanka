@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: "/gallery",
   },
   openGraph: {
-    title: "Sri Lanka Destination Gallery | Pearlians",
+    title: "Sri Lanka Destination Gallery | TripToLanka",
     description:
       "Explore iconic Sri Lanka destinations with verified photography and travel insights.",
     url: "/gallery",

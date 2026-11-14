@@ -234,7 +234,7 @@ export function PartnerVehicleView() {
 
   const handleReportBreakdown = (tourStopId: string, bookingRef: string) => {
     setBreakdownAlert(
-      `Emergency breakdown reported for booking ${bookingRef}. Pearlians Dispatch Ops notified. Backup vehicle requested.`
+      `Emergency breakdown reported for booking ${bookingRef}. TripToLanka Dispatch Ops notified. Backup vehicle requested.`
     );
     setAssignments((prev) =>
       prev.map((a) =>
@@ -908,7 +908,7 @@ export function PartnerVehicleView() {
                     Direct Route Net Prices (OSC-3)
                   </h3>
                   <p className="text-xs text-muted">
-                    Set your net payout per leg. The Pearlians platform applies configurable margin
+                    Set your net payout per leg. The TripToLanka platform applies configurable margin
                     for tourist billing.
                   </p>
                 </div>

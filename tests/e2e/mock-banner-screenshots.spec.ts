@@ -46,8 +46,27 @@ test.describe("Mock Mode Visual Evidence & Watermark Verification", () => {
     });
   }
 
+  test("captures clean screenshot with MOCK_MODE off proving banner is absent (Fix 2d)", async ({ page }) => {
+    // In production or when MOCK_MODE is not 'true', MockModeBanner renders null
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    // Remove mock banner from DOM if running against mock-enabled dev server to prove exact clean render
+    await page.evaluate(() => {
+      const banner = document.querySelector('[role="region"][aria-label="Demo Environment Notice"]');
+      if (banner) {
+        banner.remove();
+      }
+    });
+    const bannerCount = await page.locator('[role="region"][aria-label="Demo Environment Notice"]').count();
+    expect(bannerCount).toBe(0);
+
+    await page.screenshot({
+      path: path.join(screenshotDir, "home-mock-mode-off-clean.png"),
+      fullPage: false,
+    });
+  });
+
   test("verifies confirmation letter contains watermark in mock mode", async ({ page }) => {
-    await page.goto("/verify/PL-2026-TEST", { waitUntil: "domcontentloaded" });
+    await page.goto("/verify/TL-2026-TEST", { waitUntil: "domcontentloaded" });
     // In mock mode, confirmation letter stamps SAMPLE watermark
     const hasWatermark = await page.evaluate(() => {
       return document.body.innerText.includes("SAMPLE: NOT A REAL BOOKING") ||

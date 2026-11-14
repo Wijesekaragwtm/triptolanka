@@ -30,7 +30,7 @@ describe("URL Sanitization & Open-Redirect Defense (SEC-01, Item D)", () => {
   it("blocks explicit absolute URLs with external protocols (http, https)", () => {
     expect(sanitizeReturnUrl("https://evil.com")).toBe("/account");
     expect(sanitizeReturnUrl("http://phishing.example.com/login")).toBe("/account");
-    expect(sanitizeReturnUrl("https://pearlians.com.attacker.com")).toBe("/account");
+    expect(sanitizeReturnUrl("https://triptolanka.lk.attacker.com")).toBe("/account");
   });
 
   it("blocks dangerous pseudo-schemes (javascript:, data:, vbscript:)", () => {

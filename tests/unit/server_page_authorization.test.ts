@@ -246,7 +246,7 @@ describe("Item 3 & Item 4: Server-Side Page Authorization & Wrong-Role Redirects
 
 describe("Item 3: API Route Handler Authorization for Forbidden Roles", () => {
   it("GET /api/account/manifest returns 401 when unauthenticated", async () => {
-    const req = new NextRequest("http://localhost:3000/api/account/manifest?bookingRef=PL-2026-8812");
+    const req = new NextRequest("http://localhost:3000/api/account/manifest?bookingRef=TL-2026-8812");
     const res = await manifestGet(req);
     expect(res.status).toBe(401);
     const json = await res.json();
@@ -265,7 +265,7 @@ describe("Item 3: API Route Handler Authorization for Forbidden Roles", () => {
       lastActive: Math.floor(Date.now() / 1000),
     });
 
-    const req = new NextRequest("http://localhost:3000/api/account/manifest?bookingRef=PL-2026-8812", {
+    const req = new NextRequest("http://localhost:3000/api/account/manifest?bookingRef=TL-2026-8812", {
       headers: {
         cookie: `${SESSION_COOKIE_NAME}=${influencerToken}`,
       },
@@ -280,7 +280,7 @@ describe("Item 3: API Route Handler Authorization for Forbidden Roles", () => {
   it("POST /api/account/manifest returns 401 when unauthenticated", async () => {
     const req = new NextRequest("http://localhost:3000/api/account/manifest", {
       method: "POST",
-      body: JSON.stringify({ bookingRef: "PL-2026-8812" }),
+      body: JSON.stringify({ bookingRef: "TL-2026-8812" }),
     });
     const res = await manifestPost(req);
     expect(res.status).toBe(401);
@@ -304,7 +304,7 @@ describe("Item 3: API Route Handler Authorization for Forbidden Roles", () => {
         cookie: `${SESSION_COOKIE_NAME}=${chauffeurToken}`,
       },
       body: JSON.stringify({
-        bookingRef: "PL-2026-8812",
+        bookingRef: "TL-2026-8812",
         arrivalFlight: "UL 504",
         pagingName: "Mr. Test",
         passengers: [
@@ -322,7 +322,7 @@ describe("Item 3: API Route Handler Authorization for Forbidden Roles", () => {
 });
 
 describe("Item 6: Demo Data Invariant in Production", () => {
-  it("renders honest empty state and NEVER renders demo booking (PL-2026-8812) under NODE_ENV=production", () => {
+  it("renders honest empty state and NEVER renders demo booking (TL-2026-8812) under NODE_ENV=production", () => {
     const prevNodeEnv = process.env.NODE_ENV;
     try {
       (process.env as any).NODE_ENV = "production";
@@ -331,10 +331,10 @@ describe("Item 6: Demo Data Invariant in Production", () => {
 
       // Must render honest empty state
       expect(html).toContain("You have no active tour bookings yet");
-      expect(html).toContain("When you book a tour with Pearlians");
+      expect(html).toContain("When you book a tour with TripToLanka");
 
       // Must NOT render seeded demo tour card, demo booking reference, or demo passenger names
-      expect(html).not.toContain("PL-2026-8812");
+      expect(html).not.toContain("TL-2026-8812");
       expect(html).not.toContain("Marcus Vance");
       expect(html).not.toContain("Priyantha Silva");
       expect(html).not.toContain("Heritance Kandalama &amp; The Grand Hotel");
@@ -352,7 +352,7 @@ describe("Item 6: Demo Data Invariant in Production", () => {
 
       // In dev mode: shows demo tour and dev badge
       expect(html).toContain("DEV_ONLY");
-      expect(html).toContain("PL-2026-8812");
+      expect(html).toContain("TL-2026-8812");
     } finally {
       (process.env as any).NODE_ENV = prevNodeEnv;
     }

@@ -4,7 +4,7 @@ import { getPlaceholderCheckoutOverrideState } from "@/lib/settings/app-settings
 import { AdminReadinessView } from "./AdminReadinessView";
 
 export const metadata = {
-  title: "Launch Readiness Checklist | Admin | Pearlians",
+  title: "Launch Readiness Checklist | Admin | TripToLanka",
   robots: { index: false, follow: false },
 };
 

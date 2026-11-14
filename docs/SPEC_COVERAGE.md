@@ -151,7 +151,7 @@ Status definitions:
 | DB-12 | 9.12 | reviews table with moderation status | TESTED | supabase/migrations/001_initial_schema.sql | supabase/tests/schema_and_triggers.test.ts |
 | DB-13 | 9.13 | audit_logs table (append-only enforced by trigger) | TESTED | supabase/migrations/001_initial_schema.sql, 003_triggers_views_procedures.sql | supabase/tests/trigger_logic.test.ts |
 
-## 9. Pearlians V2 Marketplace Architecture (V2 Prompt & Blueprint)
+## 9. TripToLanka V2 Marketplace Architecture (V2 Prompt & Blueprint)
 
 | ID | Spec | Requirement | Status | Implemented In | Tested In |
 |---|---|---|---|---|---|

@@ -141,7 +141,7 @@ See `docs/PRODUCTION_DB_PLAN.md` for full **Path A** (new project) and **Path B*
 | `003` | `003_triggers_views_procedures.sql` | `a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4` | `PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES` |
 | `004` | `004_rls_policies.sql` | `934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248` | `PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
 | `005` | `005_security_hardening.sql` | `9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392` | `PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING` |
-| `006` | `006_v2_marketplace.sql` | `61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe` | `Migration 006: Pearlians V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)` |
+| `006` | `006_v2_marketplace.sql` | `61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe` | `Migration 006: TripToLanka V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)` |
 | `007` | `007_processed_webhook_events.sql` | `42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
 | `008` | `008_atomic_webhook_and_auth_hardening.sql` | `a21fa99eb5cf5069a3ff4c986993c0cb87f1f834a25c5a0ae7d52b8` *(full: `a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8`)* | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
 | `009` | `009_bootstrap_session_and_alerts.sql` | `cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |

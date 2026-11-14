@@ -14,7 +14,7 @@ async function createRequestWithRole(
   role?: UserRole,
   email = "user@example.com"
 ): Promise<NextRequest> {
-  const reqUrl = new URL(url, "https://pearlians.lk");
+  const reqUrl = new URL(url, "https://triptolanka.lk");
   if (!role) {
     return new NextRequest(reqUrl.toString());
   }
@@ -47,7 +47,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
   describe("GET /api/admin/finance/ledger", () => {
     it("returns 401 when unauthenticated", async () => {
-      const req = await createRequestWithRole("https://pearlians.lk/api/admin/finance/ledger");
+      const req = await createRequestWithRole("https://triptolanka.lk/api/admin/finance/ledger");
       const res = await getFinanceLedger(req);
       expect(res.status).toBe(401);
       const json = await res.json();
@@ -56,7 +56,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
     it("returns 403 when authenticated as WEBSITE_MANAGER", async () => {
       const req = await createRequestWithRole(
-        "https://pearlians.lk/api/admin/finance/ledger",
+        "https://triptolanka.lk/api/admin/finance/ledger",
         "WEBSITE_MANAGER",
         "ops@example.com"
       );
@@ -76,7 +76,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
       for (const role of forbiddenRoles) {
         const req = await createRequestWithRole(
-          "https://pearlians.lk/api/admin/finance/ledger",
+          "https://triptolanka.lk/api/admin/finance/ledger",
           role
         );
         const res = await getFinanceLedger(req);
@@ -86,7 +86,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
     it("returns 200 with honest summary and entries when authenticated as ADMIN", async () => {
       const req = await createRequestWithRole(
-        "https://pearlians.lk/api/admin/finance/ledger",
+        "https://triptolanka.lk/api/admin/finance/ledger",
         "ADMIN",
         "admin@example.com"
       );
@@ -105,7 +105,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
   describe("GET /api/admin/finance/export", () => {
     it("returns 401 when unauthenticated", async () => {
-      const req = await createRequestWithRole("https://pearlians.lk/api/admin/finance/export");
+      const req = await createRequestWithRole("https://triptolanka.lk/api/admin/finance/export");
       const res = await getFinanceExport(req);
       expect(res.status).toBe(401);
     });
@@ -121,7 +121,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
       for (const role of forbiddenRoles) {
         const req = await createRequestWithRole(
-          "https://pearlians.lk/api/admin/finance/export",
+          "https://triptolanka.lk/api/admin/finance/export",
           role
         );
         const res = await getFinanceExport(req);
@@ -131,7 +131,7 @@ describe("Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Author
 
     it("returns 200 with CSV content and non-PII headers when authenticated as ADMIN", async () => {
       const req = await createRequestWithRole(
-        "https://pearlians.lk/api/admin/finance/export",
+        "https://triptolanka.lk/api/admin/finance/export",
         "ADMIN",
         "admin@example.com"
       );

@@ -1,4 +1,4 @@
-# AGENTS.md: Pearlians (Sri Lanka DMC ERP and tourism website)
+# AGENTS.md: TripToLanka (Sri Lanka DMC ERP and tourism website)
 
 ## Read first, in this order
 1. `docs/pearlians_technical_logical_system_scope.md` = THE SPEC. Source of truth for business logic.

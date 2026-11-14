@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     }
 
     const amountCents = parseAmountToMinorUnits(payload.payhere_amount);
-    const tokenCheck = verifyAndConsumeMockPaymentToken(payload.mock_token, {
+    const tokenCheck = await verifyAndConsumeMockPaymentToken(payload.mock_token, {
       orderId: payload.order_id,
       amountCents,
       currency: payload.payhere_currency,

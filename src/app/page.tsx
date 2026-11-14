@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { HeroBackgroundVideo } from "@/components/media/HeroBackgroundVideo";
 import { QuickVoucherLookup } from "@/components/voucher/QuickVoucherLookup";
 import { Sparkles, MapPin, Compass, ShieldCheck, Award, ArrowRight } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "TripToLanka | Bespoke Sri Lanka Tours & Private Chauffeur Journeys",
+  description:
+    "Craft your bespoke Sri Lanka journey with instant, transparent pricing. Book private chauffeur itineraries, boutique luxury stays, and curated island experiences.",
+};
 
 export default function HomePage() {
   return (
@@ -124,7 +131,7 @@ export default function HomePage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted pt-4 border-t border-muted/15">
             <span>
-              Pearlians (Pvt) Ltd &copy; 2026. Destination Management Company · Licensed by Sri Lanka
+              TripToLanka (Pvt) Ltd &copy; 2026. Destination Management Company · Licensed by Sri Lanka
               Tourism Development Authority.
             </span>
             <div className="flex flex-wrap items-center gap-4">

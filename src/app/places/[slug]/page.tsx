@@ -13,7 +13,7 @@ export async function generateMetadata({
   const place = PLACES_DATA[slug];
   if (!place) {
     return {
-      title: "Destination Not Found | Pearlians Sri Lanka",
+      title: "Destination Not Found | TripToLanka Sri Lanka",
     };
   }
 
@@ -26,14 +26,14 @@ export async function generateMetadata({
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${place.name} Travel Guide | Pearlians Sri Lanka`,
+      title: `${place.name} Travel Guide | TripToLanka Sri Lanka`,
       description: place.overview.slice(0, 160),
       url: canonicalUrl,
       type: "article",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${place.name} Travel Guide | Pearlians`,
+      title: `${place.name} Travel Guide | TripToLanka`,
       description: place.overview.slice(0, 160),
     },
   };

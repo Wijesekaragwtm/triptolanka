@@ -132,7 +132,7 @@ export function PlaceDetailView({ slug }: { slug: string }) {
 
           {/* Concierge & Insider Tips */}
           <div className="p-6 rounded-3xl bg-surface border border-muted/20 shadow-sm space-y-4">
-            <h2 className="font-serif text-xl font-bold text-ink">Pearlians Concierge Tips</h2>
+            <h2 className="font-serif text-xl font-bold text-ink">TripToLanka Concierge Tips</h2>
             <ul className="space-y-3">
               {place.insiderTips.map((tip, i) => (
                 <li key={i} className="text-xs text-muted leading-relaxed flex items-start gap-2.5">
@@ -150,7 +150,7 @@ export function PlaceDetailView({ slug }: { slug: string }) {
                   Private Chauffeur Included
                 </span>
                 <p className="text-[11px] text-muted">
-                  All Pearlians tours include door-to-door air-conditioned transport with an SLTDA
+                  All TripToLanka tours include door-to-door air-conditioned transport with an SLTDA
                   licensed tourist chauffeur guide.
                 </p>
               </div>
@@ -160,7 +160,7 @@ export function PlaceDetailView({ slug }: { slug: string }) {
       </main>
 
       <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        Pearlians (Pvt) Ltd &copy; 2026. Sri Lanka DMC Engine · SLTDA Registered Operator.
+        TripToLanka (Pvt) Ltd &copy; 2026. Sri Lanka DMC Engine · SLTDA Registered Operator.
       </footer>
     </div>
   );

@@ -1,6 +1,13 @@
 import localFont from "next/font/local";
 
-export const generalSans = localFont({
+/**
+ * General Sans (Indian Type Foundry / Fontshare)
+ * Source URL: https://www.fontshare.com/fonts/general-sans
+ * Date obtained: 2026-11-08
+ * SHA-256 (GeneralSans-Bold.woff2): A29EAB9B114F3C631CB24D537400DFB8D0CEEA8CC9FB514864A68C4EAD960490
+ * Status: NEEDS OWNER INPUT (Owner reviewing license; NOT referenced in production font config).
+ */
+export const generalSansPendingApproval = localFont({
   src: [
     {
       path: "../../public/fonts/general-sans/GeneralSans-Bold.woff2",
@@ -8,7 +15,7 @@ export const generalSans = localFont({
       style: "normal",
     },
   ],
-  variable: "--font-general-sans",
+  variable: "--font-general-sans-pending",
   display: "swap",
   fallback: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
 });
@@ -28,7 +35,7 @@ export const dmSans = localFont({
   ],
   variable: "--font-dm-sans",
   display: "swap",
-  fallback: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+  fallback: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
 });
 
 export const jetbrainsMono = localFont({

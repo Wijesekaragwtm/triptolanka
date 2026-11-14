@@ -3,7 +3,7 @@ import { assertPageAccess } from "@/lib/auth/server-session";
 import { MockOutboxConsole } from "./MockOutboxConsole";
 
 export const metadata = {
-  title: "Mock Communications Outbox | Pearlians Sandbox",
+  title: "Mock Communications Outbox | TripToLanka Sandbox",
   robots: {
     index: false,
     follow: false,

@@ -65,6 +65,17 @@ export function CancellationPolicySettingsView() {
       }
     >
       <div className="space-y-6">
+        {/* Placeholder Status Banner (User Review Item 2) */}
+        <div className="p-4 rounded-xl bg-gold/15 border border-gold/40 text-ink text-xs space-y-1">
+          <div className="flex items-center gap-2 font-bold text-ink">
+            <AlertCircle className="w-4 h-4 text-gold" />
+            <span>PLACEHOLDER POLICY ACTIVE — AWAITING OWNER / ADMIN CONFIRMATION</span>
+          </div>
+          <p className="text-[11px] text-muted">
+            Cancellation policy tiers are currently flagged as PLACEHOLDER in the database. Until an ADMIN confirms and activates the authoritative official tiers, traveler-facing policies and communications state that cancellation terms are being finalized.
+          </p>
+        </div>
+
         {savedSuccess && (
           <div className="p-4 rounded-xl bg-success/10 border border-success/30 text-success text-xs font-semibold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />

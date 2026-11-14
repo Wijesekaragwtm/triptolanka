@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import * as emailModule from "@/lib/notifications/email";
 import {
   generateConfirmationLetterData,
   assertNoForbiddenPII,
@@ -7,7 +8,7 @@ import {
 
 describe("WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt)", () => {
   const baseInput: ConfirmationLetterInput = {
-    bookingRef: "PL-2026-8812",
+    bookingRef: "TL-2026-8812",
     leadGuest: {
       firstName: "Marcus",
       lastName: "Vance",
@@ -64,7 +65,7 @@ describe("WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt
       totalPaidUsd: 1450,
       balanceDueUsd: 0,
       paymentMethod: "PayHere Card Gateway (Verified)",
-      transactionId: "TXN-PL-2026-8812-01",
+      transactionId: "TXN-TL-2026-8812-01",
     },
     version: 1,
   };
@@ -72,8 +73,8 @@ describe("WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt
   it("extracts all required fields and SLTDA accreditation details", () => {
     const letter = generateConfirmationLetterData(baseInput);
 
-    expect(letter.bookingRef).toBe("PL-2026-8812");
-    expect(letter.dmc.name).toBe("Pearlians Luxury Travel DMC (Pvt) Ltd");
+    expect(letter.bookingRef).toBe("TL-2026-8812");
+    expect(letter.dmc.name).toBe("TripToLanka Luxury Travel DMC (Pvt) Ltd");
     expect(letter.dmc.license).toBe("SLTDA/SQA/PRO/01294");
     expect(letter.leadTraveler.fullName).toBe("Marcus Vance");
     expect(letter.leadTraveler.country).toBe("United Kingdom");
@@ -86,7 +87,7 @@ describe("WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt
     expect(letter.financials.grossTotalUsd).toBe(1450);
     expect(letter.financials.statutoryPermitsPassThroughUsd).toBe(110);
     expect(letter.qrVoucher.signatureHash).toBeDefined();
-    expect(letter.qrVoucher.verificationUrl).toContain("PL-2026-8812");
+    expect(letter.qrVoucher.verificationUrl).toContain("TL-2026-8812");
   });
 
   it("enforces honest status wording when awaiting supplier confirmation", () => {
@@ -144,4 +145,41 @@ describe("WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt
     expect(letterV2.metadata.version).toBe("v2.0");
     expect(new Date(letterV1.metadata.generatedAt).getTime()).toBeGreaterThan(0);
   });
+
+  it("Item 4: fails closed in production with alert task if policy is placeholder or missing tiers", async () => {
+    process.env.APP_ENV = "production";
+    const alertSpy = vi.spyOn(emailModule, "sendAdminMismatchAlertEmail").mockResolvedValue({
+      id: "alert-123",
+      status: "SENT",
+    });
+
+    // 1. Missing tiers in production -> throws CANCELLATION_POLICY_UNAVAILABLE
+    expect(() =>
+      generateConfirmationLetterData({
+        ...baseInput,
+        cancellationTiers: [],
+      })
+    ).toThrow(/CANCELLATION_POLICY_UNAVAILABLE/);
+    expect(alertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: baseInput.bookingRef,
+        reason: "CANCELLATION_POLICY_UNAVAILABLE",
+      })
+    );
+
+    // 2. Placeholder policy in production -> throws CANCELLATION_POLICY_UNAVAILABLE
+    expect(() =>
+      generateConfirmationLetterData({
+        ...baseInput,
+        isPolicyPlaceholder: true,
+        cancellationTiers: [
+          { minDaysBefore: 30, refundPercent: 100, label: "30+ days: 100%" }
+        ],
+      })
+    ).toThrow(/CANCELLATION_POLICY_UNAVAILABLE/);
+
+    alertSpy.mockRestore();
+    process.env.APP_ENV = "test";
+  });
+
 });

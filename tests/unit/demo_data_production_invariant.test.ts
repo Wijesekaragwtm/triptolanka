@@ -197,7 +197,7 @@ describe("Demo Data Production Invariant (Item F, Item 1)", () => {
     it("strictly blocks assets flagged as SAMPLE in production", () => {
       const sampleAsset: ProductionMediaAsset = {
         id: "media-sigiriya-01",
-        url: "https://cdn.pearlians.com/destinations/sigiriya-sample.jpg",
+        url: "https://cdn.triptolanka.lk/destinations/sigiriya-sample.jpg",
         isSample: true,
       };
       const result = evaluateProductionMediaSafety(sampleAsset);
@@ -218,12 +218,12 @@ describe("Demo Data Production Invariant (Item F, Item 1)", () => {
     it("allows verified production CDN and local static assets", () => {
       const validCdnAsset: ProductionMediaAsset = {
         id: "media-sigiriya-prod",
-        url: "https://cdn.pearlians.com/destinations/sigiriya-fortress-master.webp",
+        url: "https://cdn.triptolanka.lk/destinations/sigiriya-fortress-master.webp",
         isSample: false,
       };
       const validLocalAsset: ProductionMediaAsset = {
         id: "media-pearl-logo",
-        url: "/assets/brand/pearlians-logo.svg",
+        url: "/assets/brand/triptolanka-logo.svg",
       };
 
       expect(evaluateProductionMediaSafety(validCdnAsset).allowedInProduction).toBe(true);

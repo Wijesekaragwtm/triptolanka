@@ -99,7 +99,7 @@ This document tracks technical and architectural decisions, dependency choices, 
 - **Date:** 2026-11-03
 - **Status:** DEPLOYED & LIVE
 - **Target Site:** `pearlians` (`https://pearlians.netlify.app`) | Site ID: `a4815b8a-9e18-4ef2-a23f-63552905718a`
-- **Context:** Deploying Pearlians DMC ERP & Journey Portal to Netlify production environment.
+- **Context:** Deploying TripToLanka DMC ERP & Journey Portal to Netlify production environment.
 - **Architecture & Implementation:**
   1. Next.js 15.5.28 runtime integration using `@netlify/plugin-nextjs@5.16.5` OpenNext adapter.
   2. Edge Functions: Next.js middleware compiled and running on Netlify Edge with CSP nonce generation, HSTS, frame-ancestors none, and route access guards.
@@ -109,7 +109,7 @@ This document tracks technical and architectural decisions, dependency choices, 
 
 ---
 
-### DEC-010: Owner Approval of Pearlians V2 Marketplace Roadmap (Phases 2 through 10)
+### DEC-010: Owner Approval of TripToLanka V2 Marketplace Roadmap (Phases 2 through 10)
 - **Date:** 2026-11-04
 - **Status:** APPROVED BY OWNER
 - **Context:** Owner granted full approval to proceed across all phases of the V2 Marketplace evolution roadmap (`docs/V2_CHANGE_PROMPT.md` and `docs/PHASE_1_V2_AUDIT_REPORT.md`).
@@ -165,7 +165,7 @@ This document tracks technical and architectural decisions, dependency choices, 
      - §4.3 item 7 (line 324): *"Supplier-initiated cancellation, ADMIN-initiated cancellation, or force majeure: 100% refund, or tour credit if the customer prefers."*
 - **Operational Rule (Safe Default):**
   1. **Customer-Initiated Cancellation:** Strictly follows the active database policy tier (`cancellation_policy_tiers`) snapshot at payment. Whole calendar days in `Asia/Colombo`. Tiers are never hard-coded in client or server code.
-  2. **Pearlians-Initiated / Partner Failure / Force Majeure:** 100% refund of all funds received via the original payment gateway or wire, or tour credit if traveler prefers.
+  2. **TripToLanka-Initiated / Partner Failure / Force Majeure:** 100% refund of all funds received via the original payment gateway or wire, or tour credit if traveler prefers.
   3. **Refund Timing:** Stated strictly as *"per PayHere / card processor turnaround times"* without invented calendar-day guarantees.
 
 

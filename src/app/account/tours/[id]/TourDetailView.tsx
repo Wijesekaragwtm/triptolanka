@@ -166,7 +166,7 @@ export function TourDetailView({ booking }: TourDetailViewProps = {}) {
             <span className="w-7 h-7 rounded-full bg-ocean/10 text-ocean flex items-center justify-center text-xs font-mono font-bold">
               P
             </span>
-            <span>Pearlians Account</span>
+            <span>TripToLanka Account</span>
           </Link>
           <div className="flex items-center gap-4">
             <Link
@@ -264,7 +264,7 @@ export function TourDetailView({ booking }: TourDetailViewProps = {}) {
                   EMERGENCY SOS DISPATCH TRIGGERED
                 </h2>
                 <p className="text-xs text-muted mt-1">
-                  Pearlians 24/7 Rapid Response Operations Centre has been alerted with your live location.
+                  TripToLanka 24/7 Rapid Response Operations Centre has been alerted with your live location.
                 </p>
                 <p className="text-xs font-mono font-bold mt-1 text-danger">
                   GPS Fix: {gpsLocation}
@@ -728,7 +728,7 @@ export function TourDetailView({ booking }: TourDetailViewProps = {}) {
       </main>
 
       <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        Pearlians Traveler Hub &copy; 2026. Sri Lanka Operations.
+        TripToLanka Traveler Hub &copy; 2026. Sri Lanka Operations.
       </footer>
     </div>
   );

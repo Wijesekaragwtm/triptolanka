@@ -144,7 +144,7 @@ function SignInContent() {
           <div className="w-8 h-8 rounded-full bg-ocean flex items-center justify-center text-pearl font-serif font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
             P
           </div>
-          <span className="font-serif text-xl tracking-wide font-normal">Pearlians</span>
+          <span className="font-serif text-xl tracking-wide font-normal">TripToLanka</span>
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />
@@ -166,7 +166,7 @@ function SignInContent() {
             <span>Secure Marketplace Sign-In</span>
           </div>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-ink">
-            Welcome to Pearlians
+            Welcome to TripToLanka
           </h1>
           <p className="text-xs sm:text-sm text-muted">
             Sign in to access your itinerary, partner operations, or creator dashboard.
@@ -246,7 +246,7 @@ function SignInContent() {
                 className="w-full py-3 rounded-xl bg-ocean text-pearl font-semibold text-xs sm:text-sm hover:opacity-95 transition-all shadow-md flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-ocean focus:ring-offset-2 disabled:opacity-50"
               >
                 {!mounted ? (
-                  <span>Loading Pearlians...</span>
+                  <span>Loading TripToLanka...</span>
                 ) : loading ? (
                   <span>Signing in...</span>
                 ) : (
@@ -398,7 +398,7 @@ function SignInContent() {
 
       {/* Footer */}
       <footer className="max-w-4xl mx-auto w-full py-4 text-center text-xs text-muted border-t border-muted/15">
-        <span>Pearlians Sri Lanka DMC ERP &copy; 2026. Official Luxury Tourism Engine.</span>
+        <span>TripToLanka Sri Lanka DMC ERP &copy; 2026. Official Luxury Tourism Engine.</span>
       </footer>
     </div>
   );
@@ -409,7 +409,7 @@ export default function SignInPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-pearl flex items-center justify-center font-serif text-ink">
-          Loading Pearlians Portal...
+          Loading TripToLanka Portal...
         </div>
       }
     >

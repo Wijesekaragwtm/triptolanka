@@ -80,9 +80,6 @@ To eliminate naming collisions and avoid the ambiguous `text-primary`:
   - Contrast on `#141418`: **`4.01:1`** (comfortably passes WCAG SC 1.4.11 UI contrast $\ge 3.0:1$)
   - Contrast on `#FFFFFF`: **`4.58:1`** (passes WCAG AA normal body text $\ge 4.5:1$)
   - Brightens button by $+13\%$ relative luminance on hover.
-- **Rejected Option B (`#7B7DF6`, L = 0.231)**:
-  - Contrast on `#141418`: `4.92:1` (passes UI contrast)
-  - Contrast on `#FFFFFF`: `3.74:1` (**FAILS** WCAG AA $\ge 4.5:1$ for normal-size button text). Option B is strictly rejected. Option A is the authoritative owner-approved token.
 
 ---
 

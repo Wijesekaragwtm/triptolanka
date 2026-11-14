@@ -187,9 +187,11 @@ describe("Pre-Deploy Script Gate & Safety Logic (Fix 9, Hotfix-3 Item 1, chore/s
     ];
 
     const gateRes = runQualityGates(steps, mockExecutor as any);
+    // Multi-gate evaluation executes all gates and collects failed steps
     expect(gateRes.ok).toBe(false);
     expect(gateRes.failedStep).toBe("Unit Tests");
-    expect(executed).toEqual(["npm run lint", "npm test"]);
+    expect(gateRes.failedSteps).toContain("Unit Tests");
+    expect(executed).toEqual(["npm run lint", "npm test", "npm run build"]);
   });
 
   it("main() returns exit code 1 on wrong branch, dirty tree, wrong NETLIFY_SITE_ID, or failing gate, and 0 when all pass", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FileText, Lock, RefreshCcw } from "lucide-react";
+import { AlertCircle, FileText, Lock, RefreshCcw } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 
 export default function PoliciesPage() {
@@ -57,64 +57,25 @@ export default function PoliciesPage() {
                   <RefreshCcw className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-xl font-bold">Dynamic Tiered Cancellation Policy</h2>
-                  <p className="text-xs text-muted">Blueprint §4.10 & SPEC §8.3</p>
+                  <h2 className="font-serif text-xl font-bold">Cancellation & Refund Policy</h2>
+                  <p className="text-xs text-muted">Blueprint §4.3 & THE SPEC §6.5 (Calendar Days in Asia/Colombo)</p>
+                </div>
+              </div>
+
+              {/* Policy Finalization Notice (User Review Item 2 & 9) */}
+              <div className="p-4 rounded-2xl bg-gold/15 border border-gold/30 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-gold shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="font-bold text-xs text-ink uppercase tracking-wider">Notice: Terms Not Published Yet</h3>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Our cancellation terms are not published yet. Please contact us before booking.
+                  </p>
                 </div>
               </div>
 
               <p className="text-xs text-muted leading-relaxed">
-                Because boutique hotels and private wildlife permits in Sri Lanka require advance, non-refundable deposits, our automated refund schedule is governed by calendar days prior to tour commencement in Asia/Colombo time:
+                Because boutique hotels, safari track permits, and dedicated chauffeur allocations require advance booking, cancellation refunds are governed by calendar days prior to tour commencement evaluated in Asia/Colombo time. For TripToLanka-initiated cancellations or force majeure events, 100% of all funds received are refunded.
               </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-5 rounded-2xl bg-pearl border border-muted/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-ink">60+ Days Prior</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-success/15 text-success font-bold text-xs">
-                      95% Refund
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted">
-                    Full tour refund minus a 5% administrative and card payment gateway processing fee.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-pearl border border-muted/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-ink">30 to 59 Days Prior</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-ocean/15 text-ocean font-bold text-xs">
-                      70% Refund
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted">
-                    70% of total tour funds refunded. Accommodations are released back to boutique partner inventory.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-pearl border border-muted/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-ink">15 to 29 Days Prior</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-gold/20 text-ink font-bold text-xs">
-                      40% Refund
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted">
-                    40% of total tour funds refunded. Chauffeur allocation retained.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-pearl border border-muted/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm text-ink">0 to 14 Days Prior</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-danger/15 text-danger font-bold text-xs">
-                      0% Refund
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted">
-                    Non-refundable. All hotel nights, vehicle dispatches, and wildlife sanctuary permits are fully locked.
-                  </p>
-                </div>
-              </div>
             </div>
           )}
 
@@ -134,7 +95,7 @@ export default function PoliciesPage() {
                 <section className="space-y-1">
                   <h3 className="font-bold text-sm text-ink">1. Authoritative Pricing</h3>
                   <p>
-                    All itineraries are priced in USD as the contract currency. While estimates can be displayed in LKR, EUR, GBP, AUD, or INR, the binding checkout total is computed authoritatively on Pearlians servers.
+                    All itineraries are priced in USD as the contract currency. While estimates can be displayed in LKR, EUR, GBP, AUD, or INR, the binding checkout total is computed authoritatively on TripToLanka servers.
                   </p>
                 </section>
                 <section className="space-y-1">
@@ -146,7 +107,7 @@ export default function PoliciesPage() {
                 <section className="space-y-1">
                   <h3 className="font-bold text-sm text-ink">3. Force Majeure</h3>
                   <p>
-                    In the event of severe weather, train track closures, or government sanctuary restrictions, Pearlians reserves the right to reroute legs to equivalent luxury boutique destinations.
+                    In the event of severe weather, train track closures, or government sanctuary restrictions, TripToLanka reserves the right to reroute legs to equivalent luxury boutique destinations.
                   </p>
                 </section>
               </div>
@@ -185,7 +146,7 @@ export default function PoliciesPage() {
       </main>
 
       <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        Pearlians Legal & Compliance &copy; 2026. Sri Lanka DMC Engine.
+        TripToLanka Legal & Compliance &copy; 2026. Sri Lanka DMC Engine.
       </footer>
     </div>
   );

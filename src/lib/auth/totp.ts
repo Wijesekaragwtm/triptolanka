@@ -60,7 +60,7 @@ export function generateTotpSecret(): string {
 /**
  * Generates standard otpauth:// URI for authenticator QR codes (Google Authenticator, 1Password, Authy)
  */
-export function generateOtpAuthUri(email: string, secret: string, issuer = "Pearlians"): string {
+export function generateOtpAuthUri(email: string, secret: string, issuer = "TripToLanka"): string {
   const label = encodeURIComponent(`${issuer}:${email}`);
   const encIssuer = encodeURIComponent(issuer);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encIssuer}&algorithm=SHA1&digits=6&period=30`;

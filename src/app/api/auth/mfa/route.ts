@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
   const user = lookup.user;
 
   const secret = generateTotpSecret();
-  const issuer = "Pearlians Ceylon";
+  const issuer = "TripToLanka Ceylon";
   const otpAuthUri = generateOtpAuthUri(user.email, secret, issuer);
 
   const recoveryCodes = generateRecoveryCodes(8);

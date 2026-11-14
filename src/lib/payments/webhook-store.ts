@@ -29,17 +29,86 @@ export interface WebhookRecordResult {
   provider: string;
 }
 
+export class DatabaseUnavailableError extends Error {
+  constructor(message = "Database is unavailable. Failing closed.") {
+    super(message);
+    this.name = "DatabaseUnavailableError";
+  }
+}
+
 export interface AdminReviewAlert {
   id: string;
   orderId: string;
-  reason: "MERCHANT_MISMATCH" | "CURRENCY_MISMATCH" | "AMOUNT_MISMATCH" | "SIGNATURE_TAMPERED";
+  reason:
+    | "MERCHANT_MISMATCH"
+    | "CURRENCY_MISMATCH"
+    | "AMOUNT_MISMATCH"
+    | "SIGNATURE_TAMPERED"
+    | "OVERPAYMENT_REVIEW";
   details: string;
   timestamp: string;
+}
+
+export interface AdminRefundTask {
+  id: string;
+  bookingRef: string;
+  orderId: string;
+  paymentId: string;
+  overpaidCents: number;
+  reason: "DUPLICATE_BALANCE_PAYMENT" | "OVERPAYMENT" | "WIRE_FIRST_THEN_BALANCE_OVERPAYMENT";
+  status: "PENDING_ADMIN_REVIEW";
+  createdAt: string;
 }
 
 // Bounded fallback in-memory store exclusively for local development and unit tests
 const testEventIds = new Set<string>();
 const adminReviewQueue: AdminReviewAlert[] = [];
+const adminRefundTasks: AdminRefundTask[] = [];
+
+export async function createAdminRefundTask(
+  task: Omit<AdminRefundTask, "id" | "status" | "createdAt">
+): Promise<AdminRefundTask> {
+  const newTask: AdminRefundTask = {
+    id: `ref-task-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`,
+    ...task,
+    status: "PENDING_ADMIN_REVIEW",
+    createdAt: new Date().toISOString(),
+  };
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/refunds`, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          tour_id: newTask.bookingRef,
+          usd_amount: newTask.overpaidCents / 100,
+          charge_amount: newTask.overpaidCents / 100,
+          reason_code: newTask.reason,
+          tier_applied: "OVERPAYMENT_REFUND",
+          status: "REQUESTED",
+        }),
+      });
+    } catch (err) {
+      console.warn("Failed to persist refund task in database:", err);
+    }
+  }
+
+  adminRefundTasks.push(newTask);
+  return newTask;
+}
+
+export function getAdminRefundTasks(): AdminRefundTask[] {
+  return [...adminRefundTasks];
+}
 
 /**
  * Money rule: Parse decimal currency string into integer minor units (e.g. cents)
@@ -258,17 +327,19 @@ export async function executeAtomicWebhookConfirmation(params: {
 
 /**
  * Looks up payment record created at checkout (Shared PostgreSQL `payments` table)
+ * In production: attempts live strictly in PostgreSQL payments table (Item A.2).
+ * Refuses in-memory fallback and fails closed with DatabaseUnavailableError.
  */
 export async function getPaymentForWebhook(orderId: string): Promise<ServerPaymentRecord | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (supabaseUrl && serviceKey) {
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
     try {
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/payments?gateway_ref=eq.${encodeURIComponent(
           orderId
-        )}&select=id,gateway,gateway_ref,charge_currency,charge_amount,status`,
+        )}&select=id,gateway,gateway_ref,charge_currency,charge_amount,status,tour_id,tours(booking_ref)`,
         {
           headers: {
             apikey: serviceKey,
@@ -280,9 +351,10 @@ export async function getPaymentForWebhook(orderId: string): Promise<ServerPayme
         const rows = await resp.json();
         if (rows && rows.length > 0) {
           const row = rows[0];
+          const bRef = row.tours?.booking_ref || row.gateway_ref;
           return {
             orderId: row.gateway_ref,
-            bookingRef: row.gateway_ref,
+            bookingRef: bRef,
             gateway: row.gateway || "PAYHERE",
             merchantId: process.env.PAYHERE_MERCHANT_ID || "1211149",
             expectedCurrency: row.charge_currency || "USD",
@@ -291,36 +363,43 @@ export async function getPaymentForWebhook(orderId: string): Promise<ServerPayme
             createdAt: new Date().toISOString(),
           };
         }
+      } else if (process.env.NODE_ENV === "production") {
+        throw new DatabaseUnavailableError(`Database payment lookup returned HTTP ${resp.status}`);
       }
     } catch (err) {
+      if (process.env.NODE_ENV === "production") {
+        throw err instanceof DatabaseUnavailableError
+          ? err
+          : new DatabaseUnavailableError(`Database payment query failed in production: ${err instanceof Error ? err.message : String(err)}`);
+      }
       console.error("Database payment query error:", err);
     }
+  } else if (process.env.NODE_ENV === "production") {
+    throw new DatabaseUnavailableError("Production database is unconfigured for payment lookup. Failing closed.");
   }
 
   return serverPaymentsStore.get(orderId) || null;
 }
 
 /**
- * Looks up booking record from database or store for payment correlation
+ * Looks up booking record from database or store for payment correlation.
+ * Invariant (Item A.2): Resolves strictly via the stored attempt (order id looked up in payments),
+ * NOT by parsing the order id string.
  */
-export function extractBookingRefFromOrderId(orderId: string): string {
-  const lastBalIndex = orderId.lastIndexOf("-BAL-");
-  if (lastBalIndex !== -1) {
-    return orderId.slice(0, lastBalIndex);
-  }
-  if (orderId.endsWith("-BAL")) {
-    return orderId.slice(0, -4);
-  }
-  return orderId;
-}
-
 export async function getBookingForPayment(orderId: string): Promise<ServerBookingRecord | null> {
   const payment = await getPaymentForWebhook(orderId);
-  const targetBookingRef = (payment && payment.bookingRef) || extractBookingRefFromOrderId(orderId);
+  if (!payment) {
+    if (process.env.NODE_ENV === "production") {
+      throw new DatabaseUnavailableError(`Payment attempt '${orderId}' not found in database payments table.`);
+    }
+    return null;
+  }
+
+  const targetBookingRef = payment.bookingRef;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (supabaseUrl && serviceKey) {
+  if (supabaseUrl && serviceKey && !supabaseUrl.includes("placeholder.supabase.co")) {
     try {
       const resp = await fetch(
         `${supabaseUrl}/rest/v1/tours?booking_ref=eq.${encodeURIComponent(
@@ -356,10 +435,19 @@ export async function getBookingForPayment(orderId: string): Promise<ServerBooki
             createdAt: new Date().toISOString(),
           };
         }
+      } else if (process.env.NODE_ENV === "production") {
+        throw new DatabaseUnavailableError(`Database booking query returned HTTP ${resp.status}`);
       }
     } catch (err) {
+      if (process.env.NODE_ENV === "production") {
+        throw err instanceof DatabaseUnavailableError
+          ? err
+          : new DatabaseUnavailableError(`Database booking query failed in production: ${err instanceof Error ? err.message : String(err)}`);
+      }
       console.error("Database booking query error:", err);
     }
+  } else if (process.env.NODE_ENV === "production") {
+    throw new DatabaseUnavailableError("Production database is unconfigured for booking lookup. Failing closed.");
   }
 
   return (
@@ -375,7 +463,7 @@ export async function getBookingForPayment(orderId: string): Promise<ServerBooki
  */
 export async function logAdminMismatchAlert(alert: {
   orderId: string;
-  reason: "MERCHANT_MISMATCH" | "CURRENCY_MISMATCH" | "AMOUNT_MISMATCH" | "SIGNATURE_TAMPERED";
+  reason: AdminReviewAlert["reason"];
   details: string;
 }): Promise<void> {
   // Cap and rate limit writes to payment_mismatch_alerts to prevent DB flooding (FIND-05)
@@ -445,4 +533,5 @@ export function getAdminReviewQueue(): AdminReviewAlert[] {
 export function resetWebhookStoreForTesting(): void {
   testEventIds.clear();
   adminReviewQueue.length = 0;
+  adminRefundTasks.length = 0;
 }

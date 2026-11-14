@@ -20,7 +20,7 @@ export class EmailService {
   private fromEmail: string;
 
   constructor() {
-    this.fromEmail = process.env.EMAIL_FROM || "hello@pearlians.lk";
+    this.fromEmail = process.env.EMAIL_FROM || "concierge@example.com";
   }
 
   private async dispatchRaw(
@@ -40,7 +40,7 @@ export class EmailService {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: `Pearlians Luxury Safaris <${this.fromEmail}>`,
+            from: `TripToLanka Luxury Safaris <${this.fromEmail}>`,
             to: [to],
             subject,
             html,
@@ -71,7 +71,7 @@ export class EmailService {
    */
   async sendBookingConfirmation(
     booking: SavedTourBooking,
-    siteOrigin = "https://pearlians.lk"
+    siteOrigin = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || ""
   ): Promise<EmailDispatchResult> {
     const safeName = escapeHtml(booking.customerName);
     const safeRef = escapeHtml(booking.bookingRef);
@@ -87,7 +87,7 @@ export class EmailService {
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B130B; color: #F5F0E8; margin: 0; padding: 24px;">
           <div style="max-width: 600px; margin: 0 auto; background: #050C05; border: 1px solid #D4AF37; border-radius: 16px; padding: 32px;">
             <div style="text-align: center; margin-bottom: 24px;">
-              <div style="color: #D4AF37; font-size: 11px; letter-spacing: 3px; font-weight: 800; text-transform: uppercase;">Pearlians Luxury Safaris Sri Lanka</div>
+              <div style="color: #D4AF37; font-size: 11px; letter-spacing: 3px; font-weight: 800; text-transform: uppercase;">TripToLanka Luxury Safaris Sri Lanka</div>
               <h1 style="color: #F5F0E8; font-size: 22px; margin: 8px 0;">Reservation Confirmed</h1>
               <div style="color: #D4AF37; font-size: 14px; font-weight: 700;">Ref: ${safeRef}</div>
             </div>
@@ -109,7 +109,7 @@ export class EmailService {
             </div>
 
             <p style="font-size: 11px; color: rgba(245,240,232,0.5); text-align: center; border-top: 1px solid rgba(212,175,55,0.2); padding-top: 16px;">
-              Pearlians Luxury Safari Operations · Colombo 03, Sri Lanka · WhatsApp: +94 70 177 5656
+              TripToLanka Luxury Safari Operations · Colombo 03, Sri Lanka · WhatsApp: +94 70 177 5656
             </p>
           </div>
         </body>
@@ -118,7 +118,7 @@ export class EmailService {
 
     return this.dispatchRaw(
       booking.customerEmail,
-      `Your Pearlians Tour Voucher & Confirmation (${safeRef})`,
+      `Your TripToLanka Tour Voucher & Confirmation (${safeRef})`,
       html
     );
   }
@@ -139,7 +139,7 @@ export class EmailService {
 
     const html = `
       <div style="font-family: sans-serif; padding: 20px; background: #fafafa;">
-        <h2>Pearlians Luxury Safari - Hotel Booking Dispatch</h2>
+        <h2>TripToLanka Luxury Safari - Hotel Booking Dispatch</h2>
         <p>A new guest reservation has been confirmed for <strong>${safeHotel}</strong>.</p>
         <ul>
           <li><strong>Booking Ref:</strong> ${safeRef}</li>
@@ -147,13 +147,13 @@ export class EmailService {
           <li><strong>Rooms Reserved:</strong> ${roomsBooked}</li>
           <li><strong>Meal Preference:</strong> ${escapeHtml(booking.customerDietaryPref || "None")}</li>
         </ul>
-        <p>Please log in to your Pearlians Partner Portal to confirm allocation.</p>
+        <p>Please log in to your TripToLanka Partner Portal to confirm allocation.</p>
       </div>
     `;
 
     return this.dispatchRaw(
       partnerEmail,
-      `[Pearlians Dispatch] Booking Allocation for ${safeHotel} (${safeRef})`,
+      `[TripToLanka Dispatch] Booking Allocation for ${safeHotel} (${safeRef})`,
       html
     );
   }

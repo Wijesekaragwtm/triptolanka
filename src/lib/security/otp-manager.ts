@@ -88,7 +88,7 @@ export class TwilioSmsAdapter implements MessagingAdapter {
           body: new URLSearchParams({
             To: phone,
             From: this.fromPhone,
-            Body: `Your Pearlians verification code is: ${code}. Valid for 10 minutes. Do not share this code.`,
+            Body: `Your TripToLanka verification code is: ${code}. Valid for 10 minutes. Do not share this code.`,
           }),
         }
       );

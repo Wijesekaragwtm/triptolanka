@@ -58,7 +58,7 @@ export function VehiclesCatalogView() {
     setPlateNumber("");
     setDriverName(isProduction ? "" : "Priyantha Silva");
     setDriverPhone("+94 77 009 0077");
-    setOwnerName("Pearlians Company Fleet");
+    setOwnerName("TripToLanka Company Fleet");
     setRateUsd(95);
     setIsActive(true);
     setIsEditing(true);
@@ -106,7 +106,7 @@ export function VehiclesCatalogView() {
       insurance_expiry_date: "2027-12-31",
       is_active: isActive,
       owner_user_id: "admin-fleet",
-      owner_name: ownerName || "Pearlians Fleet",
+      owner_name: ownerName || "TripToLanka Fleet",
       features: ["A/C", "WiFi", "Leather Seats"],
       daily_rate_usd: rateUsd,
     };

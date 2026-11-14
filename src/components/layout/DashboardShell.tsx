@@ -199,7 +199,7 @@ export function DashboardShell({
       <div className="lg:hidden flex items-center justify-between p-4 bg-surface border-b border-muted/20 sticky top-0 z-40">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-3.5 h-3.5 rounded-full bg-ocean border border-gold" />
-          <span className="font-serif font-bold text-lg text-ink">PEARLIANS</span>
+          <span className="font-serif font-bold text-lg text-ink">TRIPTOLANKA</span>
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -225,7 +225,7 @@ export function DashboardShell({
             <Link href="/" className="flex items-center gap-2.5">
               <div className="w-4 h-4 rounded-full bg-ocean border-2 border-gold shadow-sm" />
               <span className="font-serif text-xl font-bold tracking-tight text-ink">
-                PEARLIANS
+                TRIPTOLANKA
               </span>
             </Link>
             <div className="hidden lg:block">
@@ -294,7 +294,7 @@ export function DashboardShell({
             <span>Switch Role / Sign Out</span>
           </button>
           <div className="text-[10px] text-muted/60">
-            Pearlians DMC ERP v0.1.0 · Protected with Supabase RLS
+            TripToLanka DMC ERP v0.1.0 · Protected with Supabase RLS
           </div>
         </div>
       </aside>

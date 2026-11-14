@@ -121,7 +121,7 @@ export default function SignUpPage() {
           <div className="w-8 h-8 rounded-full bg-ocean flex items-center justify-center text-pearl font-serif font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
             P
           </div>
-          <span className="font-serif text-xl tracking-wide font-normal">Pearlians</span>
+          <span className="font-serif text-xl tracking-wide font-normal">TripToLanka</span>
         </Link>
         <div className="flex items-center gap-4">
           <ThemeToggle />
@@ -139,10 +139,10 @@ export default function SignUpPage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ocean/10 text-ocean text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Pearlians Marketplace Enrollment</span>
+            <span>TripToLanka Marketplace Enrollment</span>
           </div>
           <h1 className="font-serif text-3xl font-bold tracking-tight text-ink">
-            Create Your Pearlians Account
+            Create Your TripToLanka Account
           </h1>
           <p className="text-xs sm:text-sm text-muted max-w-md mx-auto">
             Choose how you would like to participate in Sri Lanka&apos;s bespoke luxury tourism marketplace.
@@ -324,7 +324,7 @@ export default function SignUpPage() {
 
       {/* Footer */}
       <footer className="max-w-4xl mx-auto w-full py-4 text-center text-xs text-muted border-t border-muted/15">
-        <span>Pearlians Sri Lanka DMC ERP &copy; 2026. Zero tolerance for unauthorized role escalation.</span>
+        <span>TripToLanka Sri Lanka DMC ERP &copy; 2026. Zero tolerance for unauthorized role escalation.</span>
       </footer>
     </div>
   );

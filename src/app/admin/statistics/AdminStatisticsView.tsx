@@ -89,7 +89,7 @@ export function AdminStatisticsView() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Pearlians_Audit_Financial_Export_${Date.now()}.csv`);
+    link.setAttribute("download", `TripToLanka_Audit_Financial_Export_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

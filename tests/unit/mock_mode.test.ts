@@ -79,12 +79,12 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
 
   describe("Demo Access Gate (MOCK-02)", () => {
     it("validates demo passphrase correctly and verifies HMAC token", () => {
-      process.env.DEMO_PASSPHRASE = "SuperSecretDemoPass123";
+      process.env.DEMO_PASSPHRASE = "Super<REDACTED_PASSPHRASE>";
 
       const badCheck = validateDemoPassphrase("WrongPassphrase");
       expect(badCheck.success).toBe(false);
 
-      const goodCheck = validateDemoPassphrase("SuperSecretDemoPass123");
+      const goodCheck = validateDemoPassphrase("Super<REDACTED_PASSPHRASE>");
       expect(goodCheck.success).toBe(true);
       expect(goodCheck.token).toBeDefined();
 
@@ -100,7 +100,7 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
       // 1. mock-pay without demo gate returns 403
       const reqNoGate = new NextRequest("http://localhost:3000/api/checkout/mock-pay", {
         method: "POST",
-        body: JSON.stringify({ orderId: "PL-TEST-01", amountCents: 50000 }),
+        body: JSON.stringify({ orderId: "TL-TEST-01", amountCents: 50000 }),
       });
       const resNoGate = await mockPayHandler(reqNoGate);
       expect(resNoGate.status).toBe(403);
@@ -185,7 +185,7 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
       process.env.MOCK_MODE = "true";
 
       expect(isSeededMockAccount("traveler@example.com")).toBe(true);
-      expect(isSeededMockAccount("sarah@pearlians.demo")).toBe(true);
+      expect(isSeededMockAccount("sarah@triptolanka.demo")).toBe(true);
       expect(isSeededMockAccount("realcustomer@gmail.com")).toBe(false);
 
       await expect(
@@ -241,18 +241,18 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
   });
 
   describe("Mock Webhook Cryptographic Token & Attack Refusal (MOCK-05)", () => {
-    it("verifies, rejects, and prevents replay of mock payment tokens", () => {
+    it("verifies, rejects, and prevents replay of mock payment tokens", async () => {
       const injectedSecret = crypto.randomBytes(32).toString("hex");
       const token = createMockPaymentToken({
-        orderId: "PL-ORDER-MOCK-1",
+        orderId: "TL-ORDER-MOCK-1",
         amountCents: 150000,
         currency: "USD",
         mockSecret: injectedSecret,
       });
 
       // 1. Valid token passes
-      const validCheck = verifyAndConsumeMockPaymentToken(token, {
-        orderId: "PL-ORDER-MOCK-1",
+      const validCheck = await verifyAndConsumeMockPaymentToken(token, {
+        orderId: "TL-ORDER-MOCK-1",
         amountCents: 150000,
         currency: "USD",
         mockSecret: injectedSecret,
@@ -260,8 +260,8 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
       expect(validCheck.valid).toBe(true);
 
       // 2. Replay of same token is rejected
-      const replayCheck = verifyAndConsumeMockPaymentToken(token, {
-        orderId: "PL-ORDER-MOCK-1",
+      const replayCheck = await verifyAndConsumeMockPaymentToken(token, {
+        orderId: "TL-ORDER-MOCK-1",
         amountCents: 150000,
         currency: "USD",
         mockSecret: injectedSecret,
@@ -271,19 +271,52 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
 
       // 3. Attacker with wrong secret is rejected
       const attackerToken = createMockPaymentToken({
-        orderId: "PL-ORDER-MOCK-2",
+        orderId: "TL-ORDER-MOCK-2",
         amountCents: 50000,
         currency: "USD",
         mockSecret: "attacker-random-secret",
       });
-      const wrongSecretCheck = verifyAndConsumeMockPaymentToken(attackerToken, {
-        orderId: "PL-ORDER-MOCK-2",
+      const wrongSecretCheck = await verifyAndConsumeMockPaymentToken(attackerToken, {
+        orderId: "TL-ORDER-MOCK-2",
         amountCents: 50000,
         currency: "USD",
         mockSecret: injectedSecret,
       });
       expect(wrongSecretCheck.valid).toBe(false);
       expect(wrongSecretCheck.reason).toBe("INVALID_TOKEN_SIGNATURE");
+    });
+
+    it("concurrency: two parallel uses of one token allows exactly one to succeed (Item 3)", async () => {
+      const injectedSecret = crypto.randomBytes(32).toString("hex");
+      const token = createMockPaymentToken({
+        orderId: "TL-ORDER-CONCURRENCY-1",
+        amountCents: 200000,
+        currency: "USD",
+        mockSecret: injectedSecret,
+      });
+
+      // Execute two simultaneous consumptions in parallel
+      const [res1, res2] = await Promise.all([
+        verifyAndConsumeMockPaymentToken(token, {
+          orderId: "TL-ORDER-CONCURRENCY-1",
+          amountCents: 200000,
+          currency: "USD",
+          mockSecret: injectedSecret,
+        }),
+        verifyAndConsumeMockPaymentToken(token, {
+          orderId: "TL-ORDER-CONCURRENCY-1",
+          amountCents: 200000,
+          currency: "USD",
+          mockSecret: injectedSecret,
+        }),
+      ]);
+
+      const successCount = (res1.valid ? 1 : 0) + (res2.valid ? 1 : 0);
+      const replayCount = (!res1.valid && res1.reason?.includes("REPLAY") ? 1 : 0) +
+        (!res2.valid && res2.reason?.includes("REPLAY") ? 1 : 0);
+
+      expect(successCount).toBe(1);
+      expect(replayCount).toBe(1);
     });
 
     it("production webhook strictly rejects any payload carrying MOCK_MERCHANT or mock_token", async () => {

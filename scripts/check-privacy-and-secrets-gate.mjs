@@ -3,10 +3,10 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 const FORBIDDEN_PATTERNS = [
-  { name: 'Windows username pattern (G.W.Thushan Menaka)', regex: /G\.W\.Thushan Menaka/i },
-  { name: 'Windows username pattern (Thushan)', regex: /\bThushan\b/i },
+  { name: 'Windows username pattern', regex: /G\.W\.Thushan Menaka/i },
+  { name: 'Windows username pattern', regex: /\bThushan\b/i },
   { name: 'Windows user directory path (C:\\Users\\ or C:/Users/)', regex: /(?:[A-Za-z]:[\\\/]Users[\\\/]|[A-Za-z]:\\\\Users\\\\)/i },
-  { name: 'Hardcoded secret demo passphrase (SecretDemoPass123)', regex: /SecretDemoPass123/i }
+  { name: 'Hardcoded secret demo passphrase literal', regex: /SecretDemoPass123/i }
 ];
 
 // Files allowed to mention patterns for detection/scrubbing purposes

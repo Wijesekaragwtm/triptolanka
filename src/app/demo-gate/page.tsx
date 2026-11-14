@@ -90,7 +90,7 @@ export default function DemoGatePage() {
         <div className="pt-2 text-center border-t border-muted/10">
           <span className="text-[11px] text-muted flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-gold" />
-            <span>Pearlians Sandbox Access Control</span>
+            <span>TripToLanka Sandbox Access Control</span>
           </span>
         </div>
       </div>

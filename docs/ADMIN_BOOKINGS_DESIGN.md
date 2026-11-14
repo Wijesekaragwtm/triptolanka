@@ -21,7 +21,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
   - Train Legs Entering 30-Day Window (Linked to `/admin/railway`)
   - Active On-Island Tours (In-Transit today)
 - **Search & Filter Controls**:
-  - Text search: Booking reference (`PL-2026-XXXX`), chauffeur name, and lead guest name (unmasked for Admin; blind index search for Manager).
+  - Text search: Booking reference (`PL-2026-XXXX`), chauffeur name, or booking ref + last 4 digits of phone number (blind index is NOT built; avoids dedicated secret key rotation/backfill).
   - Status filter: `ALL`, `DRAFT`, `PAID_LOCKED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`.
   - Payment filter: `ALL`, `UNPAID`, `DEPOSIT_PAID`, `FULLY_PAID`, `PARTIALLY_REFUNDED`, `REFUNDED`.
   - Date filter: Arrival / Departure date range selector.
@@ -70,7 +70,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
     - Threshold & Hold Rule: Amount must meet or exceed deposit threshold ($\ge 30\%$) to transition booking from `DRAFT` to `PAID_LOCKED`. Below deposit threshold, booking stays unconfirmed in `"awaiting bank transfer"` state (`status = 'DRAFT'`) with hold duration configured in `app_settings` (default: 72 hours; ASSUMPTION).
     - High-Value Wire Rule: Above an `app_settings` amount (`wire_manual_threshold_cents`, default: `$5,000.00` USD), a wire requires a fresh MFA code, a typed reason ($\ge 20$ characters), proof, and an alert email to `ADMIN_ALERT_EMAIL`. An optional second-approver setting activates *only if* more than one ADMIN exists in `users` (since the owner is currently the sole administrator, no blocking dual-approval state is created).
 - **Section F: Cancellation & Refund Processing (ADMIN only)**:
-  - Dynamic cancellation tiers loaded from `public.cancellation_policy` by Asia/Colombo calendar days.
+  - Dynamic cancellation tiers loaded from the database (`public.cancellation_policies` and `public.cancellation_policy_tiers`), editable by ADMIN at any time. Numbers are never hardcoded in client or server logic (DB seed defaults: $\ge 30$d: 100%, 15–29d: 50%, 7–14d: 25%, 0–6d: 0%). Whole calendar days in `Asia/Colombo`.
   - Golden vectors: Day 0 (day of arrival), tier edges (14, 15, 29, 30, 59, 60 days prior), and one day either side.
   - Non-refundable pass-through deduction (THE SPEC §6.5 & §8.5): Non-refundable pass-through costs (wildlife statutory permits and purchased SLR railway tickets) are strictly deducted from the refund pool before applying percentage.
   - Refund Execution Methods:
@@ -134,12 +134,7 @@ ALTER TABLE public.tours
 CREATE INDEX IF NOT EXISTS idx_tours_status_start_date ON public.tours(status, start_date);
 CREATE INDEX IF NOT EXISTS idx_tours_assigned_chauffeur ON public.tours(assigned_chauffeur_id) WHERE assigned_chauffeur_id IS NOT NULL;
 
--- 3. Blind Index for Traveler Name Search (Privacy-Preserving Search)
-ALTER TABLE public.tours
-  ADD COLUMN IF NOT EXISTS lead_guest_name_blind_index TEXT;
-CREATE INDEX IF NOT EXISTS idx_tours_guest_name_blind ON public.tours(lead_guest_name_blind_index);
-
--- 4. Supplier Confirmations (INSERT-ONLY table)
+-- 3. Supplier Confirmations (INSERT-ONLY table)
 CREATE TABLE IF NOT EXISTS public.tour_partner_confirmations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tour_id UUID NOT NULL REFERENCES public.tours(id) ON DELETE RESTRICT,
@@ -291,4 +286,4 @@ All staff mutations execute via dedicated PostgreSQL RPC functions:
 | **Q2** | **Refund & Wire Verification** | Single admin with fresh MFA, typed reason ($\ge 20$ chars), proof, and alert email to `ADMIN_ALERT_EMAIL` above `app_settings` threshold. Second-approver is an optional setting activating only when multiple admins exist. |
 | **Q3** | **Unconfirmed Wire State** | Wire below deposit threshold stays unconfirmed in `"awaiting bank transfer"` (`status = 'DRAFT'`) with 72-hour hold duration setting in `app_settings` (ASSUMPTION). |
 | **Q4** | **Chauffeur Batta** | Accrues in ledger at $15/night only when driver stays overnight away from home base, editable in `app_settings`. |
-| **Q5** | **Lead Name Search** | Uses blind index (`lead_guest_name_blind_index`) to enable privacy-preserving fast search without storing plain text in index. |
+| **Q5** | **Lead Name Search** | Blind index is **NOT BUILT**. Dedicated secret (`BLIND_INDEX_SECRET_KEY`) with key rotation/backfill presents operational overhead without customer benefit. Operational search uses Booking Ref (`PL-2026-XXXX`) or Booking Ref + last 4 digits of phone number. |

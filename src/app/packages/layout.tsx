@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: "/packages",
   },
   openGraph: {
-    title: "Curated Sri Lanka Tour Packages | Pearlians",
+    title: "Curated Sri Lanka Tour Packages | TripToLanka",
     description:
       "Explore bespoke multi-day Sri Lanka itineraries with transparent instant pricing and private chauffeur transport.",
     url: "/packages",

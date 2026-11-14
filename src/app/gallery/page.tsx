@@ -226,7 +226,7 @@ export default function GalleryPage() {
       </main>
 
       <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        Pearlians (Pvt) Ltd &copy; 2026. Sri Lanka DMC Engine · SLTDA Registered Operator.
+        TripToLanka (Pvt) Ltd &copy; 2026. Sri Lanka DMC Engine · SLTDA Registered Operator.
       </footer>
     </div>
   );

@@ -271,7 +271,7 @@ export function PartnerHotelView() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-semibold text-muted block">
-                    Select Reason for Declining (Sent to Pearlians Ops Dispatch):
+                    Select Reason for Declining (Sent to TripToLanka Ops Dispatch):
                   </label>
                   <select
                     value={rejectionReason}
@@ -427,7 +427,7 @@ export function PartnerHotelView() {
                 Allotment Calendar & Blackout Manager
               </h3>
               <p className="text-xs text-muted max-w-xl">
-                Manage room allotments for Pearlians guests. Click any date to toggle a blackout (e.g. for private resort buyouts or severe weather).
+                Manage room allotments for TripToLanka guests. Click any date to toggle a blackout (e.g. for private resort buyouts or severe weather).
               </p>
             </div>
 

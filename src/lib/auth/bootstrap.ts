@@ -180,16 +180,16 @@ export async function sendBootstrapOtp(params: {
     try {
       await getEmailAdapter().send({
         to: normalizedDest,
-        subject: "Pearlians Owner Admin Bootstrap Verification Code",
+        subject: "TripToLanka Owner Admin Bootstrap Verification Code",
         html: `
           <div style="font-family: sans-serif; color: #0F2329; max-width: 500px; margin: 0 auto; border: 1px solid #0B6E7F; border-radius: 8px; padding: 20px;">
-            <h2 style="color: #0B6E7F; margin-top: 0;">Pearlians Admin Bootstrap</h2>
+            <h2 style="color: #0B6E7F; margin-top: 0;">TripToLanka Admin Bootstrap</h2>
             <p>Your one-time bootstrap verification code is:</p>
             <div style="font-size: 28px; font-weight: bold; letter-spacing: 4px; color: #0B6E7F; padding: 12px 0;">${rawCode}</div>
             <p style="color: #64748B; font-size: 13px;">This code will expire in 10 minutes. If you did not initiate this bootstrap, examine your server environment immediately.</p>
           </div>
         `.trim(),
-        text: `Pearlians Admin Bootstrap Verification Code: ${rawCode} (Expires in 10 minutes)`,
+        text: `TripToLanka Admin Bootstrap Verification Code: ${rawCode} (Expires in 10 minutes)`,
       });
     } catch (emailErr) {
       console.error("Failed to send bootstrap email OTP:", emailErr);
@@ -308,7 +308,7 @@ export async function claimAdminBootstrap(params: {
               password: params.password,
               email_confirm: true,
               user_metadata: {
-                full_name: params.fullName || "Pearlians Administrator",
+                full_name: params.fullName || "TripToLanka Administrator",
               },
             }),
           });
@@ -340,7 +340,7 @@ export async function claimAdminBootstrap(params: {
         body: JSON.stringify({
           p_email: normalizedEmail,
           p_phone: params.phone,
-          p_full_name: params.fullName || "Pearlians Administrator",
+          p_full_name: params.fullName || "TripToLanka Administrator",
           p_email_code: emailCode,
           p_phone_code: params.phoneOtpCode || null,
         }),
@@ -355,7 +355,7 @@ export async function claimAdminBootstrap(params: {
           adminUser: {
             userId: data.user_id,
             email: normalizedEmail,
-            name: params.fullName || "Pearlians Administrator",
+            name: params.fullName || "TripToLanka Administrator",
             role: "ADMIN",
             mfaEnrolled: false,
           },
@@ -451,7 +451,7 @@ export async function claimAdminBootstrap(params: {
     }
 
     const adminUserId = "usr-admin-" + crypto.randomUUID().slice(0, 8);
-    const adminName = params.fullName || "Pearlians System Administrator";
+    const adminName = params.fullName || "TripToLanka System Administrator";
     const hasMfa = !!(params.mfaSecret && typeof params.mfaSecret === "string" && params.mfaSecret.length >= 16);
 
     DEV_SEEDED_USERS[normalizedEmail] = {

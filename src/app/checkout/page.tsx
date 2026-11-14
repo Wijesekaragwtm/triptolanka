@@ -11,6 +11,7 @@ import {
   Building2,
   Users,
   ShieldCheck,
+  ShieldAlert,
   CheckCircle2,
   Clock,
   ChevronLeft,
@@ -495,77 +496,102 @@ export default function CheckoutPage() {
           </div>
         </section>
 
-        {/* Payment Methods */}
-        <section className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
-          <h2 className="font-serif text-xl font-bold">Payment Method</h2>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { id: "CARD", label: "Credit/Debit Card", icon: CreditCard },
-              { id: "WIRE", label: "SWIFT Wire Transfer", icon: Building2 },
-              { id: "SPLIT", label: "Split With Friends", icon: Users },
-            ].map((m) => {
-              const Icon = m.icon;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(m.id as "CARD" | "WIRE" | "SPLIT")}
-                  className={`p-4 rounded-2xl border flex flex-col items-center text-center gap-2 transition-all ${
-                    paymentMethod === m.id
-                      ? "border-ocean bg-ocean/5 shadow-sm font-semibold text-ocean"
-                      : "border-muted/20 hover:border-muted/50 bg-surface text-muted"
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="text-xs">{m.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        {/* Payment Methods & Consent Guard (User Review Item 9) */}
+        {process.env.NEXT_PUBLIC_APP_ENV === "production" ? (
+          <section className="p-8 rounded-3xl bg-surface border border-gold/40 text-center space-y-4 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-gold/15 text-gold flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-serif text-xl font-bold text-ink">Bookings Are Not Open Yet</h2>
+              <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
+                Our cancellation terms and commercial booking conditions are not published yet. Please contact us before booking. The payment form and legal consent checkbox are withheld until finalized terms exist.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-ocean text-white text-xs font-semibold shadow-sm hover:opacity-90"
+              >
+                Return to Homepage
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <>
+            {/* Payment Methods */}
+            <section className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
+              <h2 className="font-serif text-xl font-bold">Payment Method</h2>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { id: "CARD", label: "Credit/Debit Card", icon: CreditCard },
+                  { id: "WIRE", label: "SWIFT Wire Transfer", icon: Building2 },
+                  { id: "SPLIT", label: "Split With Friends", icon: Users },
+                ].map((m) => {
+                  const Icon = m.icon;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(m.id as "CARD" | "WIRE" | "SPLIT")}
+                      className={`p-4 rounded-2xl border flex flex-col items-center text-center gap-2 transition-all ${
+                        paymentMethod === m.id
+                          ? "border-ocean bg-ocean/5 shadow-sm font-semibold text-ocean"
+                          : "border-muted/20 hover:border-muted/50 bg-surface text-muted"
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="text-xs">{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-        {/* Consent Checkbox & Pay Action (OI-A Progressive Enhancement) */}
-        <section className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
-          <label className="flex items-start gap-3 cursor-pointer text-xs text-muted select-none">
-            <input
-              type="checkbox"
-              checked={consentAccepted}
-              onChange={(e) => setConsentAccepted(e.target.checked)}
-              className="mt-0.5 rounded border-muted/40 text-ocean focus:ring-ocean"
-            />
-            <span>
-              I accept the{" "}
-              <Link href="/policies" className="text-ink font-bold underline">
-                Terms of Service
-              </Link>
-              ,{" "}
-              <Link href="/policies" className="text-ink font-bold underline">
-                Privacy Policy
-              </Link>
-              , and the active{" "}
-              <Link href="/policies" className="text-ink font-bold underline">
-                Tiered Cancellation Policy
-              </Link>
-              .
-            </span>
-          </label>
+            {/* Consent Checkbox & Pay Action (OI-A Progressive Enhancement) */}
+            <section className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
+              <label className="flex items-start gap-3 cursor-pointer text-xs text-muted select-none">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 rounded border-muted/40 text-ocean focus:ring-ocean"
+                />
+                <span>
+                  I accept the{" "}
+                  <Link href="/policies" className="text-ink font-bold underline">
+                    Terms of Service
+                  </Link>
+                  ,{" "}
+                  <Link href="/policies" className="text-ink font-bold underline">
+                    Privacy Policy
+                  </Link>
+                  , and the active{" "}
+                  <Link href="/policies" className="text-ink font-bold underline">
+                    Tiered Cancellation Policy
+                  </Link>
+                  .
+                </span>
+              </label>
 
-          <button
-            type="button"
-            disabled={!isHydrated || !consentAccepted || isProcessing}
-            onClick={handlePay}
-            className="w-full py-3.5 rounded-full bg-ocean text-pearl dark:text-ink font-semibold text-base shadow-md hover:opacity-95 disabled:opacity-40 transition-all flex items-center justify-center gap-2"
-          >
-            <ShieldCheck className="w-5 h-5" />
-            <span>
-              {!isHydrated
-                ? "Initializing Secure Payment Gateway..."
-                : isProcessing
-                ? "Recomputing Server Totals & Locking Inventory..."
-                : `Pay ${formatMoney(convertedDueNow, activeCurrency, "en-US", fx.decimals)} Now ($${pricing.amountDueNow.toLocaleString()} USD)`}
-            </span>
-          </button>
-        </section>
+              <button
+                type="button"
+                disabled={!isHydrated || !consentAccepted || isProcessing}
+                onClick={handlePay}
+                className="w-full py-3.5 rounded-full bg-ocean text-pearl dark:text-ink font-semibold text-base shadow-md hover:opacity-95 disabled:opacity-40 transition-all flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-5 h-5" />
+                <span>
+                  {!isHydrated
+                    ? "Initializing Secure Payment Gateway..."
+                    : isProcessing
+                    ? "Recomputing Server Totals & Locking Inventory..."
+                    : `Pay ${formatMoney(convertedDueNow, activeCurrency, "en-US", fx.decimals)} Now ($${pricing.amountDueNow.toLocaleString()} USD)`}
+                </span>
+              </button>
+            </section>
+          </>
+        )}
       </main>
     </div>
   );

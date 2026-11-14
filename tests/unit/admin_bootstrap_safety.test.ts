@@ -526,7 +526,7 @@ describe("Admin Bootstrap Safety, Concurrency, and MFA Lifecycle (SEC-08, OSC-2,
       process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
       process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
       process.env.RESEND_API_KEY = "re_test_live_key";
-      process.env.EMAIL_FROM = "bookings@pearlians.com";
+      process.env.EMAIL_FROM = "bookings@triptolanka.lk";
       process.env.SESSION_HMAC_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
       let capturedRpcBody: any = null;

@@ -11,7 +11,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
   const validProductionEnv: NodeJS.ProcessEnv = {
     NODE_ENV: "production",
     APP_ENV: "production",
-    NEXT_PUBLIC_SITE_URL: "https://pearlians.com",
+    NEXT_PUBLIC_SITE_URL: "https://triptolanka.lk",
     ENABLE_LOCAL_PERSISTENCE_FALLBACK: "false",
     NEXT_PUBLIC_SUPABASE_URL: "https://exampleproject.supabase.co",
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key-placeholder-value",
@@ -22,9 +22,9 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     PAYHERE_MERCHANT_ID: "1211149",
     PAYHERE_MERCHANT_SECRET: "payhere-secret-key-value",
     PAYHERE_MODE: "live",
-    ADMIN_ALERT_EMAIL: "alerts@pearlians.com",
+    ADMIN_ALERT_EMAIL: "alerts@triptolanka.lk",
     RESEND_API_KEY: "re_mock_test_key_12345",
-    EMAIL_FROM: "concierge@pearlians.com",
+    EMAIL_FROM: "concierge@triptolanka.lk",
     NEXT_PUBLIC_SUPPORT_EMAIL: "concierge@test-domain.internal",
     NEXT_PUBLIC_SUPPORT_PHONE: "+94771234567",
     NEXT_PUBLIC_CDN_URL: "",
@@ -123,7 +123,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(env.APP_ENV).toBe("production");
     expect(env.ENABLE_LOCAL_PERSISTENCE_FALLBACK).toBe(false);
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe("https://exampleproject.supabase.co");
-    expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@pearlians.com");
+    expect(env.ADMIN_ALERT_EMAIL).toBe("alerts@triptolanka.lk");
   });
 
   it("Item 5: throws FATAL error in production when OSRM_BASE_URL uses demo server without explicit override", () => {
@@ -145,7 +145,7 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     // Permitted with custom dedicated OSRM server
     const dedicatedEnv: NodeJS.ProcessEnv = {
       ...validProductionEnv,
-      OSRM_BASE_URL: "https://osrm.pearlians.internal",
+      OSRM_BASE_URL: "https://osrm.triptolanka.internal",
       ALLOW_OSRM_DEMO_SERVER: "false",
     };
     expect(() => validateEnv(dedicatedEnv)).not.toThrow();
@@ -162,18 +162,18 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
 
     // 2. Search engine indexing allowed ONLY when APP_ENV=production AND request host matches canonical SITE_URL
     process.env.APP_ENV = "production";
-    process.env.SITE_URL = "https://pearlians.com";
-    expect(isSearchEngineIndexingAllowed("pearlians.com")).toBe(true);
-    expect(isSearchEngineIndexingAllowed("pearlians.com:443")).toBe(true);
+    process.env.SITE_URL = "https://triptolanka.lk";
+    expect(isSearchEngineIndexingAllowed("triptolanka.lk")).toBe(true);
+    expect(isSearchEngineIndexingAllowed("triptolanka.lk:443")).toBe(true);
 
     // Staging deployment with --prod on Netlify still has APP_ENV=staging -> MUST NOT index
     process.env.APP_ENV = "staging";
-    expect(isSearchEngineIndexingAllowed("pearlians-staging.netlify.app")).toBe(false);
-    expect(isSearchEngineIndexingAllowed("pearlians.com")).toBe(false);
+    expect(isSearchEngineIndexingAllowed("staging.triptolanka.lk")).toBe(false);
+    expect(isSearchEngineIndexingAllowed("triptolanka.lk")).toBe(false);
 
     // Mismatched host in production -> MUST NOT index
     process.env.APP_ENV = "production";
-    expect(isSearchEngineIndexingAllowed("preview.pearlians.com")).toBe(false);
+    expect(isSearchEngineIndexingAllowed("preview.triptolanka.lk")).toBe(false);
     expect(isSearchEngineIndexingAllowed(null)).toBe(false);
   });
 
@@ -288,8 +288,8 @@ describe("Environment Validation & SYS-06 / SEC-07 Invariants", () => {
     expect(
       validateStagingTarget({
         NODE_ENV: "test",
-        STAGING_CONFIRM: "pearlians-prod-ref",
-        DATABASE_URL: "postgresql://postgres.pearlians-prod-ref:secret@db.pearlians-prod-ref.supabase.co:5432/postgres",
+        STAGING_CONFIRM: "triptolanka-prod-ref",
+        DATABASE_URL: "postgresql://postgres.triptolanka-prod-ref:secret@db.triptolanka-prod-ref.supabase.co:5432/postgres",
       }).ok
     ).toBe(false);
 

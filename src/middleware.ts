@@ -58,7 +58,7 @@ function render503UnavailableHtml(pathname: string): string {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Service Temporarily Unavailable | Pearlians</title>
+  <title>Service Temporarily Unavailable | TripToLanka</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <style>

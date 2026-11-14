@@ -23,7 +23,7 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
 
   beforeEach(() => {
     process.env.APP_ENV = "production";
-    process.env.SITE_URL = "https://staging.pearlians.com";
+    process.env.SITE_URL = "https://staging.triptolanka.lk";
   });
 
   afterEach(() => {
@@ -36,9 +36,9 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
     const org = generateOrganizationJsonLd();
     expect(org["@context"]).toBe("https://schema.org");
     expect(org["@type"]).toBe("TravelAgency");
-    expect(org.name).toBe("Pearlians");
-    expect(org.url).toBe("https://staging.pearlians.com");
-    expect(org.logo).toBe("https://staging.pearlians.com/images/logo.png");
+    expect(org.name).toBe("TripToLanka");
+    expect(org.url).toBe("https://staging.triptolanka.lk");
+    expect(org.logo).toBe("https://staging.triptolanka.lk/images/logo.png");
     expect(org.address.addressCountry).toBe("LK");
   });
 
@@ -75,28 +75,28 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
     const urls = s.map((entry) => entry.url);
     expect(urls.some((u) => u.endsWith("/plan"))).toBe(true);
     expect(urls.some((u) => u.startsWith("http"))).toBe(true);
-    expect(urls).toContain("https://staging.pearlians.com");
-    expect(urls).toContain("https://staging.pearlians.com/plan");
+    expect(urls).toContain("https://staging.triptolanka.lk");
+    expect(urls).toContain("https://staging.triptolanka.lk/plan");
   });
 
   describe("Item 2: getSiteUrl & getCanonicalUrl", () => {
     it("derives origin strictly from SITE_URL", () => {
-      expect(getSiteUrl()).toBe("https://staging.pearlians.com");
-      expect(getCanonicalUrl("/packages")).toBe("https://staging.pearlians.com/packages");
-      expect(getCanonicalUrl("plan")).toBe("https://staging.pearlians.com/plan");
+      expect(getSiteUrl()).toBe("https://staging.triptolanka.lk");
+      expect(getCanonicalUrl("/packages")).toBe("https://staging.triptolanka.lk/packages");
+      expect(getCanonicalUrl("plan")).toBe("https://staging.triptolanka.lk/plan");
     });
 
     it("strips trailing slashes cleanly", () => {
-      process.env.SITE_URL = "https://pearlians.com/";
-      expect(getSiteUrl()).toBe("https://pearlians.com");
-      expect(getCanonicalUrl("/gallery")).toBe("https://pearlians.com/gallery");
+      process.env.SITE_URL = "https://triptolanka.lk/";
+      expect(getSiteUrl()).toBe("https://triptolanka.lk");
+      expect(getCanonicalUrl("/gallery")).toBe("https://triptolanka.lk/gallery");
     });
 
     it("falls back to NEXT_PUBLIC_SITE_URL when SITE_URL is not set", () => {
       delete process.env.SITE_URL;
-      process.env.NEXT_PUBLIC_SITE_URL = "https://public.pearlians.com";
-      expect(getSiteUrl()).toBe("https://public.pearlians.com");
-      expect(getCanonicalUrl("/policies")).toBe("https://public.pearlians.com/policies");
+      process.env.NEXT_PUBLIC_SITE_URL = "https://public.triptolanka.lk";
+      expect(getSiteUrl()).toBe("https://public.triptolanka.lk");
+      expect(getCanonicalUrl("/policies")).toBe("https://public.triptolanka.lk/policies");
     });
   });
 
@@ -111,7 +111,7 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
 
     it("disallows all sensitive private portals, auth, vouchers, checkout, and apis", () => {
       const result = robots();
-      expect(result.sitemap).toBe("https://staging.pearlians.com/sitemap.xml");
+      expect(result.sitemap).toBe("https://staging.triptolanka.lk/sitemap.xml");
 
       const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
       expect(rules.userAgent).toBe("*");
@@ -153,16 +153,16 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
       const map = sitemap();
       const urls = map.map((entry) => entry.url);
 
-      expect(urls).toContain("https://staging.pearlians.com");
-      expect(urls).toContain("https://staging.pearlians.com/packages");
-      expect(urls).toContain("https://staging.pearlians.com/plan");
-      expect(urls).toContain("https://staging.pearlians.com/gallery");
-      expect(urls).toContain("https://staging.pearlians.com/policies");
-      expect(urls).toContain("https://staging.pearlians.com/places/sigiriya");
-      expect(urls).toContain("https://staging.pearlians.com/places/kandy");
-      expect(urls).toContain("https://staging.pearlians.com/places/nuwara-eliya");
-      expect(urls).toContain("https://staging.pearlians.com/places/yala");
-      expect(urls).toContain("https://staging.pearlians.com/places/galle");
+      expect(urls).toContain("https://staging.triptolanka.lk");
+      expect(urls).toContain("https://staging.triptolanka.lk/packages");
+      expect(urls).toContain("https://staging.triptolanka.lk/plan");
+      expect(urls).toContain("https://staging.triptolanka.lk/gallery");
+      expect(urls).toContain("https://staging.triptolanka.lk/policies");
+      expect(urls).toContain("https://staging.triptolanka.lk/places/sigiriya");
+      expect(urls).toContain("https://staging.triptolanka.lk/places/kandy");
+      expect(urls).toContain("https://staging.triptolanka.lk/places/nuwara-eliya");
+      expect(urls).toContain("https://staging.triptolanka.lk/places/yala");
+      expect(urls).toContain("https://staging.triptolanka.lk/places/galle");
     });
 
     it("contains zero private, admin, partner, auth, or voucher routes", () => {
@@ -237,7 +237,7 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
       const meta = await generatePlaceMetadata({
         params: Promise.resolve({ slug: "sigiriya" }),
       });
-      expect(meta.alternates?.canonical).toBe("https://staging.pearlians.com/places/sigiriya");
+      expect(meta.alternates?.canonical).toBe("https://staging.triptolanka.lk/places/sigiriya");
       expect(meta.title).toContain("Sigiriya");
       expect(meta.description).toBeTruthy();
     });
@@ -246,7 +246,7 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
       const meta = await generatePlaceMetadata({
         params: Promise.resolve({ slug: "unknown-place" }),
       });
-      expect(meta.title).toBe("Destination Not Found | Pearlians Sri Lanka");
+      expect(meta.title).toBe("Destination Not Found | TripToLanka Sri Lanka");
     });
   });
 });

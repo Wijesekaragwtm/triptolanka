@@ -18,7 +18,7 @@ const MAX_MESSAGES = 50;
 export function isSeededMockAccount(destination: string): boolean {
   if (!destination) return false;
   const clean = destination.trim().toLowerCase();
-  return clean.endsWith("@example.com") || clean.endsWith("@pearlians.demo");
+  return clean.endsWith("@example.com") || clean.endsWith("@triptolanka.demo");
 }
 
 /**

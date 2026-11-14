@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: "/plan",
   },
   openGraph: {
-    title: "Bespoke Sri Lanka Tour Builder | Pearlians",
+    title: "Bespoke Sri Lanka Tour Builder | TripToLanka",
     description:
       "Design your custom multi-stop Sri Lanka journey with fatigue-aware routing and instant guaranteed pricing.",
     url: "/plan",

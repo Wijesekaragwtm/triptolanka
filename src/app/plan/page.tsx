@@ -255,7 +255,7 @@ export default function JourneyPlanBuilderPage() {
       <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-muted/20 px-6 py-3 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-3.5 h-3.5 rounded-full bg-ocean border border-gold" />
-          <span className="font-serif font-bold text-lg text-ink">PEARLIANS</span>
+          <span className="font-serif font-bold text-lg text-ink">TRIPTOLANKA</span>
         </Link>
 
         {/* Step Indicator */}
@@ -1245,7 +1245,7 @@ export default function JourneyPlanBuilderPage() {
       </main>
 
       <footer className="border-t border-muted/20 p-4 text-center text-xs text-muted">
-        Pearlians Journey Builder &copy; 2026. Sri Lanka DMC Engine.
+        TripToLanka Journey Builder &copy; 2026. Sri Lanka DMC Engine.
       </footer>
     </div>
   );

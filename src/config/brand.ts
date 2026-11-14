@@ -1,0 +1,74 @@
+/**
+ * Brand Configuration Source of Truth (TripToLanka)
+ *
+ * Provides centralized brand names, placeholders, support contacts,
+ * and domain derivation. All user-visible surfaces consume this configuration.
+ */
+
+export interface BrandConfig {
+  displayName: string;
+  shortName: string;
+  legalNamePlaceholder: string;
+  taglinePlaceholder: string;
+  bookingRefPrefix: string;
+  supportEmail: string;
+  supportPhone: string;
+  domain: string;
+  siteUrl: string;
+}
+
+export function getSiteUrl(): string {
+  const envUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.SITE_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "");
+
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, "");
+  }
+
+  // Fallback for development/testing if unset
+  return "https://triptolanka.lk";
+}
+
+export function getDomain(): string {
+  try {
+    const url = new URL(getSiteUrl());
+    return url.hostname;
+  } catch {
+    return "triptolanka.lk";
+  }
+}
+
+export const BRAND: BrandConfig = {
+  displayName: "TripToLanka",
+  shortName: "TripToLanka",
+  legalNamePlaceholder: "TripToLanka (Pvt) Ltd [PLACEHOLDER - NEEDS OWNER INPUT]",
+  taglinePlaceholder: "Authentic Sri Lanka journeys, thoughtfully curated.",
+  bookingRefPrefix: process.env.BOOKING_REF_PREFIX || "TL",
+  supportEmail:
+    process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@triptolanka.lk",
+  supportPhone:
+    process.env.NEXT_PUBLIC_SUPPORT_PHONE || "+94 11 234 5678",
+  domain: getDomain(),
+  siteUrl: getSiteUrl(),
+};
+
+/**
+ * Format a tour reference with the brand's configured prefix
+ */
+export function formatBookingRef(id: string | number, year = new Date().getFullYear()): string {
+  const prefix = BRAND.bookingRefPrefix;
+  const cleanId = String(id).replace(/^(PL|TL)-/i, "").replace(/^20\d\d-/, "");
+  return `${prefix}-${year}-${cleanId}`;
+}
+
+/**
+ * Validates whether a given string is a valid booking reference matching the brand prefix
+ */
+export function isValidBookingRef(ref: string): boolean {
+  if (!ref || typeof ref !== "string") return false;
+  // Accepts TL-YYYY-XXXX (current) or legacy PL-YYYY-XXXX during migration window
+  const pattern = /^(TL|PL)-\d{4}-[A-Za-z0-9_-]{3,32}$/i;
+  return pattern.test(ref.trim());
+}

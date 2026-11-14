@@ -96,7 +96,7 @@ describe("Page Error Status & Outage Guards (Item 3)", () => {
   it("Suspended account status page renders clear explanation and support contact", () => {
     const html = renderToString(React.createElement(SuspendedPage));
     expect(html).toContain("Account Suspended");
-    expect(html).toContain("concierge@pearlians.com");
+    expect(html).toContain(process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "concierge@example.com");
     expect(html).toContain("Return to Homepage");
   });
 

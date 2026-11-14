@@ -1,6 +1,6 @@
 # PEARLIANS: MASTER BUILD BLUEPRINT FOR GOOGLE ANTIGRAVITY
 
-Brand-new build of the Pearlians DMC ERP and tourism booking website (Sri Lanka).
+Brand-new build of the TripToLanka DMC ERP and tourism booking website (Sri Lanka).
 Status of this file: build instructions for an AI coding agent. Read fully before writing code.
 
 ---

@@ -1,9 +1,9 @@
 [
   {
     "id": "brand-logo",
-    "url": "/assets/brand/pearlians-logo.svg",
+    "url": "/assets/brand/triptolanka-logo.svg",
     "isSample": false,
-    "label": "Pearlians Official Brand Logo"
+    "label": "TripToLanka Official Brand Logo (MOCK LOGO)"
   },
   {
     "id": "hero-video-fallback",
@@ -13,7 +13,7 @@
   },
   {
     "id": "sigiriya-primary-cdn",
-    "url": "https://cdn.pearlians.com/destinations/sigiriya-fortress-master.webp",
+    "url": "/images/destinations/sigiriya.webp",
     "isSample": false,
     "label": "Sigiriya Ancient Citadel Production Image"
   }

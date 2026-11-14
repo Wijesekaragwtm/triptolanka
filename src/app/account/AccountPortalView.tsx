@@ -68,13 +68,13 @@ export function AccountPortalView({
       >
         <div className="space-y-6">
           <div className="p-3 bg-ocean/5 border border-ocean/20 rounded-2xl flex items-center justify-between text-xs text-ocean">
-            <span className="font-semibold">Dev Mode: Showing seeded sample tour PL-2026-8812 for UI testing. Production renders honest empty state.</span>
+            <span className="font-semibold">Dev Mode: Showing seeded sample tour TL-2026-8812 for UI testing. Production renders honest empty state.</span>
             <span className="font-mono text-[11px] bg-ocean/10 px-2 py-0.5 rounded-full">DEV_ONLY</span>
           </div>
           <div id="bookings" className="rounded-3xl bg-surface border border-muted/20 shadow-sm p-6 space-y-4">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-bold text-ocean bg-ocean/10 px-2.5 py-0.5 rounded-full">
-                PL-2026-8812
+                TL-2026-8812
               </span>
               <StatusChip label="Confirmed" variant="success" size="md" />
             </div>
@@ -425,7 +425,7 @@ export function AccountPortalView({
             </div>
             <h2 className="font-serif font-bold text-2xl text-ink">You have no active tour bookings yet</h2>
             <p className="text-sm text-muted max-w-lg mx-auto">
-              When you book a tour with Pearlians, your live itinerary, chauffeur guide assignment, official travel documents, and passenger manifest will appear here.
+              When you book a tour with TripToLanka, your live itinerary, chauffeur guide assignment, official travel documents, and passenger manifest will appear here.
             </p>
             <div className="pt-4 flex flex-wrap justify-center gap-3">
               <Link

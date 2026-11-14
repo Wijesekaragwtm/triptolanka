@@ -1,4 +1,4 @@
-# 🐘 Pearlians — Luxury Sri Lanka Safaris & Ceylon Expeditions
+# 🐘 TripToLanka — Luxury Sri Lanka Safaris & Ceylon Expeditions
 
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?style=flat&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3-61dafb?style=flat&logo=react)](https://react.dev/)
@@ -36,7 +36,7 @@ A production-ready, full-stack luxury safari exploration, dynamic route-building
 
 ## 🌟 Overview
 
-**Pearlians** bridges discerning international wildlife enthusiasts with bespoke, naturalist-guided game drives and five-star heritage lodges across Sri Lanka (Udawalawe, Yala, Sigiriya, Ella, Mirissa, and Sinharaja).
+**TripToLanka** bridges discerning international wildlife enthusiasts with bespoke, naturalist-guided game drives and five-star heritage lodges across Sri Lanka (Udawalawe, Yala, Sigiriya, Ella, Mirissa, and Sinharaja).
 
 The platform features:
 - **10-Second Curated Booking Funnel**: 1-tap route presets ("3-Day Big Cats", "5-Day Wildlife & Coast", "7-Day Ceylon Loop") with instant state hydration.
@@ -347,7 +347,7 @@ PayHere sandbox mode is pre-configured with the default test merchant ID `121111
 
 ## 📧 Transactional Email Setup
 
-Pearlians uses a modular email service (`src/services/emailService.ts`) supporting **Resend**, **SendGrid**, and a development console fallback:
+TripToLanka uses a modular email service (`src/services/emailService.ts`) supporting **Resend**, **SendGrid**, and a development console fallback:
 
 - **Resend**: Add `RESEND_API_KEY=re_xxxxxxxxxxxx` in `frontend/.env.local`.
 - **SendGrid**: Add `SENDGRID_API_KEY=SG.xxxxxxxxxxxx` in `frontend/.env.local`.
@@ -361,11 +361,11 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
 
 | Role | Email | Password | Primary Permissions & Workspace |
 | :--- | :--- | :--- | :--- |
-| **ADMIN** | `admin@pearlians.lk` | `Pearlians@2026` | Master admin dashboard: financial audit logs, booking manifests, catalog editing, user directories |
-| **WEBSITE_MANAGER** | `operations@pearlians.lk` | `Pearlians@2026` | Operations desk: booking approvals, guest review moderation, partner inventory oversight |
-| **CUSTOMER** | `guest@pearlians.lk` | `Pearlians@2026` | Customer portal: active bookings, voucher PDF/QR, Stage 4 Pre-Arrival Concierge, profile editing |
-| **HOTEL_OWNER** | `gm@grandudawalawe.lk` | `Pearlians@2026` | Hotel partner portal: Grand Udawalawe room manifests, arrival times, dietary alerts, blackout dates |
-| **VEHICLE_OWNER** | `dispatch@safarijeeps.lk` | `Pearlians@2026` | Transport fleet portal: Safari Jeep fleet manifests, chauffeur assignments, plate tracking |
+| **ADMIN** | `admin@pearlians.lk` | `TripToLanka@2026` | Master admin dashboard: financial audit logs, booking manifests, catalog editing, user directories |
+| **WEBSITE_MANAGER** | `operations@pearlians.lk` | `TripToLanka@2026` | Operations desk: booking approvals, guest review moderation, partner inventory oversight |
+| **CUSTOMER** | `guest@pearlians.lk` | `TripToLanka@2026` | Customer portal: active bookings, voucher PDF/QR, Stage 4 Pre-Arrival Concierge, profile editing |
+| **HOTEL_OWNER** | `gm@grandudawalawe.lk` | `TripToLanka@2026` | Hotel partner portal: Grand Udawalawe room manifests, arrival times, dietary alerts, blackout dates |
+| **VEHICLE_OWNER** | `dispatch@safarijeeps.lk` | `TripToLanka@2026` | Transport fleet portal: Safari Jeep fleet manifests, chauffeur assignments, plate tracking |
 
 > 💡 **Quick Switcher**: Click the **User / Portal** icon in the navigation bar to open the authentication modal, then click any role badge to auto-fill the login credentials.
 

@@ -48,7 +48,7 @@ export function generateOrganizationJsonLd(): OrganizationSchema {
   return {
     '@context': 'https://schema.org',
     '@type': 'TravelAgency',
-    name: 'Pearlians',
+    name: 'TripToLanka',
     url: siteUrl,
     logo: `${siteUrl}/images/logo.png`,
     description: 'Premier Destination Management Company (DMC) crafting bespoke private chauffeur journeys across Sri Lanka.',

@@ -82,7 +82,11 @@ export function InfluencerPortalView() {
   const [payoutRequested, setPayoutRequested] = useState(false);
 
   const referralCode = isProduction ? "CREATOR2026" : "SARAH2026";
-  const referralUrl = `https://pearlians.com/r/${referralCode}`;
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : (process.env.NEXT_PUBLIC_SITE_URL || "");
+  const referralUrl = `${origin}/r/${referralCode}`;
 
   const handleCopyLink = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -97,7 +101,7 @@ export function InfluencerPortalView() {
     setTimeout(() => {
       setIsRequestingPayout(false);
       setPayoutRequested(true);
-      setActionNotice("✓ Payout request of $252.00 USD submitted to Pearlians Finance. Processed within 2 business days via SWIFT/Wise.");
+      setActionNotice("✓ Payout request of $252.00 USD submitted to TripToLanka Finance. Processed within 2 business days via SWIFT/Wise.");
       setTimeout(() => setActionNotice(null), 5000);
     }, 600);
   };

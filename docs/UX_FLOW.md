@@ -102,7 +102,7 @@ Flows F1 to F15 follow. Each is complete on its own.
 
 ## F1. DISCOVERY AND LANDING
 
-**Goal:** a first-time visitor understands what Pearlians offers within 5 seconds and starts building a journey.
+**Goal:** a first-time visitor understands what TripToLanka offers within 5 seconds and starts building a journey.
 **Entry points:** search engines (destination, guide, itinerary pages), social links, WhatsApp shared drafts, referral links, direct.
 **Steps**
 1. Visitor lands on Home or any content page.
@@ -288,7 +288,7 @@ flowchart TD
   Method --> Wire["Bank wire transfer"]
   Method --> Split["Split with friends"]
   Card --> Gw["Secure gateway page"]
-  Gw --> Back["Return to Pearlians"]
+  Gw --> Back["Return to TripToLanka"]
   Back --> Wait["We are confirming your booking"]
   Wait --> Hook{"Verified webhook?"}
   Hook -- "Paid" --> Done["Booking confirmed"]
@@ -416,7 +416,7 @@ flowchart TD
   Tap["Tap SOS"] --> Sure["Press and hold to confirm"]
   Sure --> Gps["Capture location"]
   Gps --> Net{"Connection?"}
-  Net -- "Yes" --> Send["Alert Pearlians team and your driver"]
+  Net -- "Yes" --> Send["Alert TripToLanka team and your driver"]
   Net -- "No" --> Queue["Save alert, send when signal returns"]
   Send --> Show["Show call buttons: Tourist Police 1912, Ambulance 1990"]
   Queue --> Show

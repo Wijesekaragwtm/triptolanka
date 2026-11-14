@@ -292,7 +292,7 @@ export function FeedbackView({ bookingId }: FeedbackViewProps) {
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <span className="text-xs font-bold uppercase tracking-wider text-gold">
-                Pearlians Circle Referral
+                TripToLanka Circle Referral
               </span>
               <h2 className="font-serif text-xl font-bold text-ink">
                 Share With Fellow Travelers

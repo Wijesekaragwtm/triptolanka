@@ -491,7 +491,7 @@ describe("Booking Ownership & IDOR Protection (Item 2, PR-G7)", () => {
     const crypto = require("crypto");
     const { MIGRATION_LEDGER } = require("../../scripts/verify-staging-postgres.mjs");
 
-    expect(MIGRATION_LEDGER.length).toBe(13);
+    expect(MIGRATION_LEDGER.length).toBeGreaterThanOrEqual(14);
 
     for (const entry of MIGRATION_LEDGER) {
       const fullPath = path.resolve(entry.file);

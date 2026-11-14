@@ -20,7 +20,7 @@ import type { SessionPayload } from "@/lib/auth/session";
 describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6)", () => {
   const merchantId = "1211111";
   const merchantSecret = "4Xxxxxxxxxxxxxxx";
-  const orderId = "PL-2026-TEST";
+  const orderId = "TL-2026-TEST";
   const amount = 510.0;
   const currency = "USD";
 
@@ -264,7 +264,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
   });
 
   it("Payment Types: partial split-share payment under 30% threshold leaves booking in DRAFT", async () => {
-    const splitOrderId = "PL-2026-SPLIT";
+    const splitOrderId = "TL-2026-SPLIT";
     serverBookingsStore.set(splitOrderId, {
       bookingRef: splitOrderId,
       status: "DRAFT",
@@ -320,7 +320,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
   });
 
   it("Payment Types: balance payment on already PAID_LOCKED booking updates balance without downgrade or error", async () => {
-    const balanceOrderId = "PL-2026-BALANCE";
+    const balanceOrderId = "TL-2026-BALANCE";
     serverBookingsStore.set(balanceOrderId, {
       bookingRef: balanceOrderId,
       status: "PAID_LOCKED", // Already locked from previous deposit
@@ -407,7 +407,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
 
   // REQUIREMENT 8: LKR payment on USD booking with locked exchange rate (SPEC §6.2, §12)
   it("Payment Types: handles LKR payment on USD booking using locked FX rate to verify deposit threshold (SPEC §6.2, §12)", async () => {
-    const lkrOrderId = "PL-2026-LKR-FX";
+    const lkrOrderId = "TL-2026-LKR-FX";
     // Total tour: $1,700 USD. 30% deposit threshold: $510 USD.
     serverBookingsStore.set(lkrOrderId, {
       bookingRef: lkrOrderId,
@@ -472,7 +472,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
 
   // ITEM H / FIX 8: Exact-amount mismatch tests + LKR boundary
   it("Fix 8 (Item H): keeps exact-amount mismatch tests (-1 cent and +1 cent mismatch rejected with MISMATCH_ALERTED) and confirms exact LKR match", async () => {
-    const boundaryOrderId = "PL-2026-BOUNDARY-TEST";
+    const boundaryOrderId = "TL-2026-BOUNDARY-TEST";
 
     const realPricing = calculateTourPricing(
       {
@@ -698,7 +698,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     // --- Scenario A: Legitimate SPLIT_SHARE 1 leaves cumulative paid at 1 cent BELOW threshold,
     //     followed by legitimate SPLIT_SHARE 2 (1 cent) bringing cumulative paid to EXACT threshold,
     //     followed by legitimate BALANCE payment bringing cumulative paid to 100%.
-    const bookingExactRef = "PL-2026-LEGIT-EXACT";
+    const bookingExactRef = "TL-2026-LEGIT-EXACT";
     serverBookingsStore.set(bookingExactRef, {
       bookingRef: bookingExactRef,
       status: "DRAFT",
@@ -828,7 +828,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     expect(serverBookingsStore.get(bookingExactRef)?.paidAmountCents).toBe(totalTourCents);
 
     // --- Scenario B: Legitimate SPLIT_SHARE payment crossing threshold at +1 cent above threshold
-    const bookingPlusOneRef = "PL-2026-LEGIT-PLUS-1C";
+    const bookingPlusOneRef = "TL-2026-LEGIT-PLUS-1C";
     const plusOneCents = thresholdCents + 1;
     const plusOneStr = formatCents(plusOneCents);
     serverBookingsStore.set(bookingPlusOneRef, {
@@ -976,7 +976,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     }
 
     it("generates unique orderId per balance attempt (<bookingRef>-BAL-<attemptId>) and records in serverPaymentsStore before redirect", async () => {
-      const bRef = "PL-2026-BAL-ATTEMPT";
+      const bRef = "TL-2026-BAL-ATTEMPT";
       serverBookingsStore.set(bRef, {
         bookingRef: bRef,
         status: "PAID_LOCKED",
@@ -995,7 +995,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       });
 
       const prep1 = await prepareBalancePaymentSession(customerUserSession, bRef);
-      expect(prep1.payhereCheckout.orderId).toMatch(/^PL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
+      expect(prep1.payhereCheckout.orderId).toMatch(/^TL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
       expect(prep1.remainingBalanceUsd).toBe(700.0);
 
       // Verify recorded in payments store before user is redirected
@@ -1007,11 +1007,11 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       // Second attempt generates a distinct unique orderId
       const prep2 = await prepareBalancePaymentSession(customerUserSession, bRef);
       expect(prep2.payhereCheckout.orderId).not.toBe(prep1.payhereCheckout.orderId);
-      expect(prep2.payhereCheckout.orderId).toMatch(/^PL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
+      expect(prep2.payhereCheckout.orderId).toMatch(/^TL-2026-BAL-ATTEMPT-BAL-\d+-[a-f0-9]+$/);
     });
 
     it("handles a failed balance attempt followed by a successful retry", async () => {
-      const bRef = "PL-2026-BAL-RETRY";
+      const bRef = "TL-2026-BAL-RETRY";
       serverBookingsStore.set(bRef, {
         bookingRef: bRef,
         status: "PAID_LOCKED",
@@ -1084,7 +1084,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     });
 
     it("tolerates duplicate IPNs and retries idempotently for balance payment", async () => {
-      const bRef = "PL-2026-BAL-IDEMPOTENT";
+      const bRef = "TL-2026-BAL-IDEMPOTENT";
       serverBookingsStore.set(bRef, {
         bookingRef: bRef,
         status: "PAID_LOCKED",
@@ -1138,7 +1138,7 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
     });
 
     it("strictly rejects a second balance attempt arriving after a first one already succeeded", async () => {
-      const bRef = "PL-2026-BAL-SECOND-ATTEMPT";
+      const bRef = "TL-2026-BAL-SECOND-ATTEMPT";
       serverBookingsStore.set(bRef, {
         bookingRef: bRef,
         status: "PAID_LOCKED",
@@ -1176,7 +1176,9 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       expect(res1.status).toBe(200);
       expect((await res1.json()).status).toBe("CONFIRMED");
 
-      // Attempt 2 arrives after Attempt 1 already made it FULLY_PAID
+      // Attempt 2 arrives after Attempt 1 already made it FULLY_PAID.
+      // Under Item A.1 (money must never be lost), the payment is CAPTURED, marked OVERPAID,
+      // and an admin refund task is created rather than dropping it as a mismatch.
       const payload2 = createPayHereSignedPayload({
         orderId: prep2.payhereCheckout.orderId,
         paymentId: "PH-TAB2-ARRIVES-LATE",
@@ -1191,16 +1193,18 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
       );
       expect(res2.status).toBe(200);
       const data2 = await res2.json();
-      expect(data2.status).toBe("BALANCE_ALREADY_SATISFIED");
-      expect(data2.error).toBe("ALREADY_FULLY_PAID");
+      expect(data2.status).toBe("CONFIRMED");
+      expect(data2.paymentStatus).toBe("OVERPAID");
+      expect(data2.overpaidCents).toBe(50000);
+      expect(data2.refundTaskCreated).toBe(true);
 
-      // Paid amount stays 100000 cents
       const b = serverBookingsStore.get(bRef);
-      expect(b?.paidAmountCents).toBe(100000);
+      expect(b?.paidAmountCents).toBe(150000);
+      expect((b as any).paymentStatus).toBe("OVERPAID");
     });
 
     it("rejects balance payment webhook if staff recorded a bank wire beforehand reducing remaining balance", async () => {
-      const bRef = "PL-2026-BAL-WIRE-CONFLICT";
+      const bRef = "TL-2026-BAL-WIRE-CONFLICT";
       serverBookingsStore.set(bRef, {
         bookingRef: bRef,
         status: "PAID_LOCKED",
@@ -1241,15 +1245,18 @@ describe("PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01
         })
       );
 
-      // Rejected with AMOUNT_MISMATCH / MISMATCH_ALERTED because $700 > $200 current balance
+      // Under Item A.1 (money must never be lost), a valid signed attempt for $700 that exceeds
+      // the remaining $200 balance is CAPTURED, marked OVERPAID ($500 over), and creates an admin refund task.
       expect(res.status).toBe(200);
       const data = await res.json();
-      expect(data.status).toBe("MISMATCH_ALERTED");
-      expect(data.error).toBe("AMOUNT_MISMATCH");
+      expect(data.status).toBe("CONFIRMED");
+      expect(data.paymentStatus).toBe("OVERPAID");
+      expect(data.overpaidCents).toBe(50000);
+      expect(data.refundTaskCreated).toBe(true);
 
-      // Admin review queue alerted
-      const alertQueue = getAdminReviewQueue();
-      expect(alertQueue.some((a) => a.orderId === prep.payhereCheckout.orderId)).toBe(true);
+      const b = serverBookingsStore.get(bRef);
+      expect(b?.paidAmountCents).toBe(150000);
+      expect((b as any).paymentStatus).toBe("OVERPAID");
     });
   });
 });

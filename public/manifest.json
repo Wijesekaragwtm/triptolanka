@@ -1,6 +1,6 @@
 {
-  "name": "Pearlians Sri Lanka Journeys",
-  "short_name": "Pearlians",
+  "name": "TripToLanka",
+  "short_name": "TripToLanka",
   "description": "Bespoke private chauffeur tours across Sri Lanka with offline manifest and emergency access",
   "start_url": "/",
   "display": "standalone",

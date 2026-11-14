@@ -33,7 +33,7 @@ export function PublicHeader() {
         <Link href="/" className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-ocean rounded-lg">
           <div className="w-4 h-4 rounded-full bg-ocean border-2 border-gold shadow-sm" />
           <span className="font-serif text-2xl font-bold tracking-tight text-ink">
-            PEARLIANS
+            TRIPTOLANKA
           </span>
         </Link>
 
@@ -134,7 +134,7 @@ export function PublicHeader() {
               <span>Sign In / Portals</span>
             </Link>
             <p className="text-[11px] text-center text-muted">
-              Pearlians (Pvt) Ltd · SLTDA Registered DMC
+              TripToLanka (Pvt) Ltd · SLTDA Registered DMC
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
 {
-  "name": "pearlians",
+  "name": "triptolanka",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -13,7 +13,8 @@
     "test:db": "vitest run supabase/tests",
     "test:e2e": "playwright test",
     "pre-deploy": "node scripts/pre-deploy-check.mjs",
-    "pre-deploy:staging": "node scripts/pre-deploy-check.mjs --target staging"
+    "pre-deploy:staging": "node scripts/pre-deploy-check.mjs --target staging",
+    "check:env": "node scripts/check-env.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.2",
@@ -46,6 +47,7 @@
     "zustand": "5.0.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "1.64.1",
     "@tailwindcss/typography": "0.5.16",
     "@testing-library/react": "16.3.3",
@@ -59,6 +61,7 @@
     "eslint": "8.57.1",
     "eslint-config-next": "15.5.28",
     "eslint-config-prettier": "10.0.1",
+    "lighthouse": "^12.3.0",
     "pg": "8.23.1",
     "pg-mem": "3.0.14",
     "postcss": "8.5.32",
@@ -77,5 +80,6 @@
     "postcss-selector-parser": "7.1.7",
     "glob": "14.0.3",
     "minimatch": "11.0.3"
-  }
+  },
+  "description": "TripToLanka - Sri Lanka DMC ERP and luxury tourism platform"
 }

@@ -66,7 +66,7 @@ export function sanitizeReturnUrl(
 
   // Double check with URL parser against dummy host
   try {
-    const dummyOrigin = "https://safe-origin.pearlians.internal";
+    const dummyOrigin = "https://safe-origin.example.internal";
     const parsed = new URL(trimmed, dummyOrigin);
     if (parsed.origin !== dummyOrigin) {
       return fallback;

@@ -12,7 +12,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="min-h-screen bg-pearl text-ink flex items-center justify-center p-6">
         <div className="max-w-md w-full p-8 rounded-3xl bg-surface border border-muted/20 shadow-sm text-center space-y-4">
-          <h1 className="font-serif text-2xl font-bold">Pearlians Service Recovery</h1>
+          <h1 className="font-serif text-2xl font-bold">TripToLanka Service Recovery</h1>
           <p className="text-xs text-muted">
             An unexpected application error occurred. Please reload to resume your Sri Lanka tour planning.
           </p>

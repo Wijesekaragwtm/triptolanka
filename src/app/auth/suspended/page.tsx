@@ -4,7 +4,7 @@ import { ShieldAlert, ArrowLeft, Mail } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Account Status | Pearlians Sri Lanka",
+  title: "Account Status | TripToLanka Sri Lanka",
   robots: {
     index: false,
     follow: false,
@@ -30,7 +30,7 @@ export default function AccountSuspendedPage() {
 
         <div className="p-4 rounded-2xl bg-pearl border border-muted/15 flex items-center justify-center gap-2 text-xs font-medium text-ink">
           <Mail className="w-4 h-4 text-ocean" />
-          <span>concierge@pearlians.com</span>
+          <span>{process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "concierge@example.com"}</span>
         </div>
 
         <div className="pt-2">

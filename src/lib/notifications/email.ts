@@ -33,6 +33,15 @@ export class ConsoleMockEmailAdapter implements EmailAdapter {
       throw new Error("FATAL SECURITY VIOLATION: Mock email adapter cannot execute in production.");
     }
     this.sentMessages.push(message);
+    try {
+      const { recordMockOutboxMessage } = await import("./mock-outbox");
+      await recordMockOutboxMessage({
+        channel: "EMAIL",
+        recipient: message.to,
+        subject: message.subject,
+        body_text: message.text || message.html,
+      });
+    } catch {}
     return {
       id: `mock-email-${Date.now()}`,
       status: "MOCKED",
@@ -44,7 +53,7 @@ export class ResendEmailAdapter implements EmailAdapter {
   private apiKey: string;
   private from: string;
 
-  constructor(apiKey: string, from = "Pearlians Concierge <concierge@pearlians.com>") {
+  constructor(apiKey: string, from = process.env.EMAIL_FROM || "TripToLanka Concierge <concierge@example.com>") {
     this.apiKey = apiKey;
     this.from = from;
   }
@@ -84,7 +93,7 @@ export function getEmailAdapter(): EmailAdapter {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (apiKey && apiKey.trim().length > 0) {
-    return new ResendEmailAdapter(apiKey, from || "Pearlians <noreply@pearlians.com>");
+    return new ResendEmailAdapter(apiKey, from || "TripToLanka <noreply@example.com>");
   }
 
   if (
@@ -111,17 +120,17 @@ export async function sendBookingConfirmationEmail(params: {
   const safeRef = escapeHtml(params.bookingRef);
   const safeDate = escapeHtml(params.startDate);
 
-  const subject = `Pearlians Booking Confirmed — ${safeRef}`;
+  const subject = `TripToLanka Booking Confirmed — ${safeRef}`;
   const html = `
     <div style="font-family: sans-serif; color: #0F2329; max-width: 600px; margin: 0 auto;">
       <h1 style="color: #0B6E7F;">Ayubowan, ${safeName}!</h1>
       <p>Your bespoke Sri Lanka journey (<strong>${safeRef}</strong>) starting on <strong>${safeDate}</strong> is confirmed and locked.</p>
       <p><strong>Amount Paid:</strong> $${params.amountPaidUsd.toFixed(2)} USD<br/>
          <strong>Balance Due:</strong> $${params.balanceDueUsd.toFixed(2)} USD</p>
-      <p>View your live itinerary, QR voucher, and passenger manifest in your Pearlians account portal.</p>
+      <p>View your live itinerary, QR voucher, and passenger manifest in your TripToLanka account portal.</p>
     </div>
   `.trim();
-  const text = `Ayubowan, ${params.customerName}! Your Pearlians journey (${params.bookingRef}) starting on ${params.startDate} is confirmed. Paid: $${params.amountPaidUsd.toFixed(2)} USD. Balance Due: $${params.balanceDueUsd.toFixed(2)} USD.`;
+  const text = `Ayubowan, ${params.customerName}! Your TripToLanka journey (${params.bookingRef}) starting on ${params.startDate} is confirmed. Paid: $${params.amountPaidUsd.toFixed(2)} USD. Balance Due: $${params.balanceDueUsd.toFixed(2)} USD.`;
 
   return getEmailAdapter().send({
     to: params.to,

@@ -25,7 +25,7 @@ export default function VoucherVerificationPage() {
   const params = useParams<{ ref: string }>();
   const [selectedRole, setSelectedRole] = useState<ScanRole>("PUBLIC");
 
-  const bookingRef = params?.ref || "PL-2026-8812";
+  const bookingRef = params?.ref || "TL-2026-8812";
 
   // Mock structured booking data for WS6 confirmation letter
   const confirmationInput: ConfirmationLetterInput = {
@@ -325,7 +325,7 @@ export default function VoucherVerificationPage() {
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-ocean" />
               <span className="font-serif font-black tracking-widest text-xl text-ocean uppercase">
-                Pearlians
+                TripToLanka
               </span>
               <span className="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 bg-gold/20 text-gold-800 rounded-full">
                 Luxury Travel DMC
@@ -584,7 +584,7 @@ export default function VoucherVerificationPage() {
           <div className="space-y-1">
             <span className="font-bold text-pearl-charcoal flex items-center gap-1">
               <PhoneCall className="w-3.5 h-3.5 text-ocean" />
-              Pearlians 24/7 Concierge Hotline
+              TripToLanka 24/7 Concierge Hotline
             </span>
             <p className="text-pearl-muted">Direct Phone: {letter.dmc.hotline}</p>
             <p className="text-pearl-muted">Concierge WhatsApp: {letter.dmc.conciergeWhatsApp}</p>

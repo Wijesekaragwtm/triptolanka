@@ -4,7 +4,7 @@ import { AlertCircle, RefreshCw, ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Service Temporarily Unavailable | Pearlians Sri Lanka",
+  title: "Service Temporarily Unavailable | TripToLanka Sri Lanka",
   robots: {
     index: false,
     follow: false,

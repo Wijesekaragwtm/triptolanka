@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: "/policies",
   },
   openGraph: {
-    title: "Pearlians Policies & Legal Terms",
+    title: "TripToLanka Policies & Legal Terms",
     description:
       "Review transparent booking guarantees and deterministic cancellation fee schedules.",
     url: "/policies",

@@ -35,7 +35,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
           <div className="flex items-center gap-2.5">
             <div className="w-4 h-4 rounded-full bg-ocean border border-gold" />
             <div>
-              <h2 className="font-serif font-bold text-lg text-ink tracking-tight">Pearlians</h2>
+              <h2 className="font-serif font-bold text-lg text-ink tracking-tight">TripToLanka</h2>
               <span className="text-xs text-gold font-semibold uppercase tracking-wider">{role}</span>
             </div>
           </div>
@@ -75,7 +75,7 @@ export const AdminNav: React.FC<AdminNavProps> = ({ role, activeTab }) => {
           <span>Sign Out</span>
         </button>
         <div className="text-[10px] text-muted/60">
-          Pearlians DMC ERP v0.1.0 · RLS Active
+          TripToLanka DMC ERP v0.1.0 · RLS Active
         </div>
       </div>
     </aside>

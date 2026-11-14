@@ -176,7 +176,7 @@ export default function PackagesPage() {
       </main>
 
       <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        Pearlians (Pvt) Ltd &copy; 2026. SLTDA Registered Destination Management Operator.
+        TripToLanka (Pvt) Ltd &copy; 2026. SLTDA Registered Destination Management Operator.
       </footer>
     </div>
   );

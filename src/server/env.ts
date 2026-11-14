@@ -502,6 +502,20 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
     );
   }
 
+  // Refuse mock/demo environment settings in production runtime or build
+  if (env.APP_ENV === "production" || env.NODE_ENV === "production") {
+    if (rawEnv.DEMO_PASSPHRASE && rawEnv.DEMO_PASSPHRASE.trim().length > 0) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (MOCK-02): DEMO_PASSPHRASE cannot be configured in production environment."
+      );
+    }
+    if (rawEnv.MOCK_PAYHERE_SECRET && rawEnv.MOCK_PAYHERE_SECRET.trim().length > 0) {
+      throw new Error(
+        "FATAL SECURITY VIOLATION (MOCK-03): MOCK_PAYHERE_SECRET cannot be configured in production environment."
+      );
+    }
+  }
+
   // SEC-07 & SYS-06: Refuse to boot in production runtime if any required secret or config is missing
   const isBuildPhase = rawEnv.NEXT_PHASE === "phase-production-build";
   if (env.NODE_ENV === "production" && !isBuildPhase) {
@@ -564,7 +578,7 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
         );
       }
       // Must not default to placeholder unconfirmed domains
-      if (env.EMAIL_FROM.includes("concierge@pearlians.com") && !rawEnv.EMAIL_FROM) {
+      if (env.EMAIL_FROM.includes("concierge@triptolanka.lk") && !rawEnv.EMAIL_FROM) {
         throw new Error(
           "FATAL SECURITY VIOLATION (SYS-11): EMAIL_FROM must be explicitly configured with an owner-confirmed sending domain."
         );

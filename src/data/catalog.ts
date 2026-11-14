@@ -55,7 +55,7 @@ const initialMode = getInitialThemeMode();
 export let NIGHT: boolean = initialMode === "NIGHT";
 export const WA = "94701775656";
 export const ADMIN_WA = "94782549500";
-export const ADMIN_EMAIL = "admin@pearlians.lk";
+export const ADMIN_EMAIL = process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@example.com";
 export const BIA = { lat: 7.1801, lng: 79.8841, n: "Colombo BIA Airport" };
 
 export const G: ThemePalette = { ...THEMES[initialMode] };
