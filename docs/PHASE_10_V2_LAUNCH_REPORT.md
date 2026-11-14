@@ -34,7 +34,7 @@
 - **Hotel Extranet (`/partner/hotel`):** Added Room Types, Bed Configurations, Single/Double rates, extra bed supplements, compulsory holiday gala dinner fees, and chauffeur quarters indicator.
 
 ### 1.5 Creator & Influencer Affiliate Program (`OSC-7`, `WS7`)
-- **Attribution Router (`/r/[code]`):** Edge router sets 30-day first-party cookie (`pearlians_ref_code`) and redirects to target landing page.
+- **Attribution Router (`/r/[code]`):** Edge router sets 30-day first-party cookie (`tl_ref_code`) and redirects to target landing page.
 - **Creator Dashboard (`/influencer`):** Unique referral link sharing, QR card, real-time KPI metrics (Clicks, Conversions, Commission, Balance), and 1-tap payout request.
 - **Admin Influencer Manager (`/admin/influencers`):** Creator roster, link performance, attributed booking ledger, and 1-tap payout approvals.
 

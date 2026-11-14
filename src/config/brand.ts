@@ -43,7 +43,7 @@ export function getDomain(): string {
 export const BRAND: BrandConfig = {
   displayName: "TripToLanka",
   shortName: "TripToLanka",
-  legalNamePlaceholder: "TripToLanka (Pvt) Ltd [PLACEHOLDER - NEEDS OWNER INPUT]",
+  legalNamePlaceholder: "[LEGAL NAME PLACEHOLDER]",
   taglinePlaceholder: "Authentic Sri Lanka journeys, thoughtfully curated.",
   bookingRefPrefix: process.env.BOOKING_REF_PREFIX || "TL",
   supportEmail:

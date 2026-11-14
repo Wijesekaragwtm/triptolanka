@@ -10,7 +10,7 @@
  *
  * Guest Checkout Token Invariants (Hotfix-3 Item 7):
  * - Signed with a dedicated secret (`GUEST_CHECKOUT_HMAC_SECRET`) or a domain-separated HMAC-SHA256 derivation
- *   (`computeHmacHex("pearlians:guest-checkout-token:v1", SESSION_HMAC_SECRET)`), NEVER a raw reuse of `SESSION_HMAC_SECRET`.
+ *   (`computeHmacHex("triptolanka:guest-checkout-token:v1", SESSION_HMAC_SECRET)`), NEVER a raw reuse of `SESSION_HMAC_SECRET`.
  * - Short-lived: 15 minutes (900 seconds) default TTL, matching the 15-minute inventory soft-hold window.
  * - Single-use for draft creation: bound to a unique `guestId`; once a draft booking is created by `guestId`,
  *   that `guestId` is marked consumed for creation and bound exclusively to that `bookingRef`.
@@ -41,9 +41,9 @@ export interface SessionPayload {
   exp: number; // Unix timestamp in seconds
 }
 
-export const SESSION_COOKIE_NAME = "pearlians_session";
-export const GUEST_CHECKOUT_COOKIE_NAME = "pearlians_guest_checkout";
-export const GUEST_CHECKOUT_DOMAIN_LABEL = "pearlians:guest-checkout-token:v1";
+export const SESSION_COOKIE_NAME = "tl_session";
+export const GUEST_CHECKOUT_COOKIE_NAME = "tl_guest_checkout";
+export const GUEST_CHECKOUT_DOMAIN_LABEL = "triptolanka:guest-checkout-token:v1";
 export const DEFAULT_GUEST_CHECKOUT_TTL_SECONDS = 15 * 60; // 15 minutes (900 seconds)
 
 function getSessionSecret(): string {
@@ -66,7 +66,7 @@ function getSessionSecret(): string {
 
 /**
  * Derives a domain-separated signing key for Guest Checkout Tokens (Hotfix-3 Item 7).
- * Uses `GUEST_CHECKOUT_HMAC_SECRET` if explicitly configured, or `HMAC-SHA256("pearlians:guest-checkout-token:v1", SESSION_HMAC_SECRET)`
+ * Uses `GUEST_CHECKOUT_HMAC_SECRET` if explicitly configured, or `HMAC-SHA256("triptolanka:guest-checkout-token:v1", SESSION_HMAC_SECRET)`
  * so raw `SESSION_HMAC_SECRET` signatures can never be confused across token types.
  */
 export async function getGuestCheckoutSigningKey(): Promise<string> {

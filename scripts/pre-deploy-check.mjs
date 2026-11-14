@@ -167,7 +167,7 @@ export function main(argv = process.argv.slice(2), executor = execSync, env = pr
   target = target.toLowerCase().trim();
 
   console.log("\n🚀 ==================================================");
-  console.log(`   PEARLIANS PRE-DEPLOY QUALITY GATES (Target: ${target.toUpperCase()})`);
+  console.log(`   TRIPTOLANKA PRE-DEPLOY QUALITY GATES (Target: ${target.toUpperCase()})`);
   console.log("==================================================\n");
 
   console.log("⏳ [CHECK] Checking active Git branch, working tree cleanliness, and NETLIFY_SITE_ID...");

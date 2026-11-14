@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PEARLIANS READ-ONLY PRODUCTION SCHEMA INVENTORY (Migrations 001 to 010)
+-- TRIPTOLANKA READ-ONLY PRODUCTION SCHEMA INVENTORY (Migrations 001 to 010)
 -- Usage: Run in the Supabase Dashboard SQL Editor (Read-Only: SELECT only).
 -- Performs ZERO writes, DDL, or mutations.
 -- ==============================================================================

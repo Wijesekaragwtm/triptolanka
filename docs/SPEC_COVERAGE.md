@@ -97,7 +97,7 @@ Status definitions:
 |---|---|---|---|---|---|
 | FLOW-01 | 7.1 | Stage 1 anonymous configuration | NOT_STARTED | | |
 | FLOW-02 | 7.1 | Stateless shareable URL ?draft= payload | TESTED | src/lib/route-engine/draft-codec.ts | tests/unit/route_engine.test.ts |
-| FLOW-03 | 7.1 | sessionStorage pearlians_pending_tour survives auth | NOT_STARTED | | |
+| FLOW-03 | 7.1 | sessionStorage tl_pending_tour survives auth | NOT_STARTED | | |
 | FLOW-04 | 7.2 | Auth gate triggers immediately prior to checkout | NOT_STARTED | | |
 | FLOW-05 | 7.2 | Registration password validation policy (8+, upper, number, symbol) | TESTED | src/lib/security/auth-schemas.ts | tests/unit/auth_and_security.test.ts |
 | FLOW-06 | 7.2 | WhatsApp 6-digit OTP verification and phone_verified flag | TESTED | src/lib/security/otp-manager.ts | tests/unit/auth_and_security.test.ts |

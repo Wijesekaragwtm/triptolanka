@@ -9,7 +9,7 @@ async function measurePage(browser, options) {
     isMobile,
     hasTouch: isMobile,
     userAgent,
-    extraHTTPHeaders: sessionCookie ? { Cookie: `pearlians_session=${sessionCookie}` } : {},
+    extraHTTPHeaders: sessionCookie ? { Cookie: `tl_session=${sessionCookie}` } : {},
   });
 
   const page = await context.newPage();
@@ -129,7 +129,7 @@ async function main() {
     if (tokenRes.ok) {
       const setCookie = tokenRes.headers.get("set-cookie");
       if (setCookie) {
-        const match = setCookie.match(/pearlians_session=([^;]+)/);
+        const match = setCookie.match(/tl_session=([^;]+)/);
         if (match) adminCookie = match[1];
       }
     }

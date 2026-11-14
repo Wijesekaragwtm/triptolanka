@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { checkPrivacyAndSecrets } from '../../scripts/check-privacy-and-secrets-gate.mjs';
-import fs from 'node:fs';
-import path from 'node:path';
 
 describe('Privacy and Secrets Gate', () => {
   it('passes cleanly when no forbidden paths, usernames or passphrases exist in tracked files', () => {
@@ -10,7 +8,6 @@ describe('Privacy and Secrets Gate', () => {
   });
 
   it('fails when a planted violation exists', () => {
-    // We test that our regex logic catches planted strings
     const testPattern = /(?:[A-Za-z]:[/\\]Users[/\\]|<REDACTED_USER>|G\.W\.<REDACTED_USER> Menaka|<REDACTED_PASSPHRASE>)/i;
     expect(testPattern.test('<USER_HOME>\\Documents')).toBe(true);
     expect(testPattern.test('<USER_HOME>/project')).toBe(true);

@@ -41,7 +41,7 @@ test.describe("Genesis Living Styleguide Evidence Suite (Build Step 1)", () => {
       // Set light theme cookie
       await page.context().addCookies([
         {
-          name: "pearlians_theme",
+          name: "tl_theme",
           value: "light",
           domain: "localhost",
           path: "/",
@@ -63,7 +63,7 @@ test.describe("Genesis Living Styleguide Evidence Suite (Build Step 1)", () => {
       // Set dark theme cookie
       await page.context().addCookies([
         {
-          name: "pearlians_theme",
+          name: "tl_theme",
           value: "dark",
           domain: "localhost",
           path: "/",
@@ -88,7 +88,7 @@ test.describe("Genesis Living Styleguide Evidence Suite (Build Step 1)", () => {
     await signInAsAdmin(page);
 
     // 1. Audit Light Mode
-    await page.context().addCookies([{ name: "pearlians_theme", value: "light", domain: "localhost", path: "/" }]);
+    await page.context().addCookies([{ name: "tl_theme", value: "light", domain: "localhost", path: "/" }]);
     await page.goto("/admin/styleguide", { waitUntil: "networkidle" });
     const lightAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -97,7 +97,7 @@ test.describe("Genesis Living Styleguide Evidence Suite (Build Step 1)", () => {
     expect(lightSeriousOrCritical).toEqual([]);
 
     // 2. Audit Dark Mode
-    await page.context().addCookies([{ name: "pearlians_theme", value: "dark", domain: "localhost", path: "/" }]);
+    await page.context().addCookies([{ name: "tl_theme", value: "dark", domain: "localhost", path: "/" }]);
     await page.goto("/admin/styleguide", { waitUntil: "networkidle" });
     const darkAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

@@ -125,11 +125,11 @@ export function AdminReadinessView({
     {
       id: "FONT_LICENSING",
       category: "LEGAL",
-      title: "General Sans & Web Typography Licensing",
-      description: "Commercial webfont license verification for production brand typography.",
-      status: "READY",
-      currentValue: "DM Sans & Fraunces open-source licenses bundled in public/fonts/",
-      remedyAction: "Keep license documentation bundled with web assets.",
+      title: "General Sans Commercial Webfont Licensing",
+      description: "General Sans requires commercial webfont licensing verification before production use. Production falls back to open-source OFL fonts (DM Sans) until owner confirms license.",
+      status: "BLOCKER",
+      currentValue: "UNCONFIRMED LICENSE (BLOCKER - Fallback DM Sans active)",
+      remedyAction: "Owner review and confirm General Sans license agreement, or maintain OFL DM Sans as production font.",
     },
     {
       id: "ROUTING_OSRM_MATRIX",

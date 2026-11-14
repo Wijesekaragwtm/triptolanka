@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
-function signToken(payload, secret = "dev_session_hmac_secret_32bytes_pearlians!") {
+function signToken(payload, secret = "dev_session_hmac_secret_32bytes_triptolanka!") {
   const full = { ...payload, exp: Math.floor(Date.now() / 1000) + 7 * 86400 };
   const b64 = Buffer.from(JSON.stringify(full)).toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(b64).digest("hex");
@@ -94,7 +94,7 @@ async function run() {
         if (route.role && ROLES[route.role]) {
           await context.addCookies([
             {
-              name: "pearlians_session",
+              name: "tl_session",
               value: ROLES[route.role],
               domain: "localhost",
               path: "/",

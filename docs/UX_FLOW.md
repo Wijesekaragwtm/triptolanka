@@ -202,7 +202,7 @@ flowchart TD
 ## F4. AUTH GATE (SIGN UP, SIGN IN, OTP, GUEST LOOKUP)
 
 **Goal:** get the visitor signed in at checkout without losing anything and with the fewest steps.
-**Trigger:** "Continue to checkout" while `currentUser` is null [FLOW-04]. The pending tour is saved to `sessionStorage` key `pearlians_pending_tour` first [FLOW-03].
+**Trigger:** "Continue to checkout" while `currentUser` is null [FLOW-04]. The pending tour is saved to `sessionStorage` key `tl_pending_tour` first [FLOW-03].
 
 ```mermaid
 flowchart TD

@@ -16,7 +16,7 @@
 - **Display Brand Name:** `TripToLanka` *(ASSUMPTION: standard PascalCase display branding; awaiting final owner confirmation)*.
 - **Short Name:** `TripToLanka`
 - **Tagline Placeholder:** `"Authentic Sri Lanka journeys, thoughtfully curated."` *(Flagged as MOCK / PLACEHOLDER until owner supplies production marketing copy)*.
-- **Legal Business Entity Name:** `TripToLanka (Pvt) Ltd [PLACEHOLDER - NEEDS OWNER INPUT]`.
+- **Legal Business Entity Name:** `[LEGAL NAME PLACEHOLDER]`.
 - **Company Registration (BRN), TIN, SLTDA Tourism License:** Strictly hidden from public footers and legal notices in production until verified registration documents and numbers are supplied by owner.
 - **Booking Reference Prefix:** `TL` (`setting booking_ref_prefix`, default `"TL"`, replacing historical `"PL"`). Format: `TL-YYYY-XXXX`.
 
@@ -42,8 +42,8 @@ The following internal, technical, cryptographic, or historical artifacts are ex
 | **Database Tables & Views** | `tours`, `tour_stops`, `audit_logs`, `hotel_partner_arrivals`, `vehicle_partner_assignments` | PostgreSQL schema names must remain stable across codebases and backups. |
 | **Database Columns** | `booking_ref`, `customer_id`, `gross_total_usd` | Relational table columns and foreign key references. |
 | **Database Roles & Enums** | `ADMIN`, `TRAVELER`, `DRIVER`, `HOTEL_OWNER`, `VEHICLE_OWNER` | PostgREST RBAC roles and database ENUM types. |
-| **Authentication Cookies** | `pearlians_session`, `pearlians_demo_pass` | **Cookie Rename Policy Decision:** Retaining cookie names prevents immediate mass sign-out of active operational sessions during deployment cutover. |
-| **Local Storage Keys** | `pearlians_theme`, `pearlians_cart` | Preserves traveler UI preferences without client-side state corruption. |
+| **Authentication Cookies** | `tl_session`, `tl_demo_pass` | **Cookie Rename Policy Decision:** Retaining cookie names prevents immediate mass sign-out of active operational sessions during deployment cutover. |
+| **Local Storage Keys** | `tl_theme`, `tl_cart` | Preserves traveler UI preferences without client-side state corruption. |
 | **Cryptographic Contexts** | Domain-separation strings in HMAC signatures | Modifying domain salt strings would immediately invalidate all issued QR verification codes and vouchers. |
 | **Test Fixture IDs** | `PEARL-MASK-TEST`, `test-fixture-id` | Internal test database seeds and unit test mocks. |
 

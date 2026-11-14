@@ -141,7 +141,7 @@ export const useBuilderStore = create<BuilderState>()(
       resetBuilder: () => set(DEFAULT_STATE),
     }),
     {
-      name: "pearlians_builder_state",
+      name: "tl_builder_state",
       storage: createJSONStorage(() => sessionStorage),
     }
   )

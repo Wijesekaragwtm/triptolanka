@@ -303,7 +303,7 @@ describe("Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR
       expect(res.ok).toBe(true);
       expect(res.refundPercent).toBe(100);
       expect(res.refundAmountUsd).toBe(2500);
-      expect(res.cancellationTierLabel).toContain("Pearlians Force Majeure / Partner Failure (100% Refund)");
+      expect(res.cancellationTierLabel).toContain("TripToLanka Force Majeure / Partner Failure (100% Refund)");
     });
   });
 

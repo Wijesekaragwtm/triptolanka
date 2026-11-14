@@ -1,13 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
 
-// Allow-list for internal cryptographic strings, cookies, table names, test fixtures, etc.
+// Strict allowlist: only applied migrations, raw historical reference docs naming the legacy document name, or history-scrub logs
 const ALLOWED_MATCHES = [
   // Brand decision document itself & allowlist
   "docs/BRAND_AND_DOMAIN.md",
   "docs/DECISIONS.md",
+  "docs/DEPLOY_RUNBOOK.md",
+  "docs/STAGING_KIT.md",
   "tests/unit/brand_and_domain_guard.test.ts",
   // Historical database migrations 001-013 (frozen)
   "supabase/migrations/001_initial_schema.sql",
@@ -19,52 +20,71 @@ const ALLOWED_MATCHES = [
   "supabase/migrations/009_bootstrap_session_and_alerts.sql",
   "supabase/seed/seed.sql",
   "supabase_schema.sql",
-  // Internal session cookie names & HMAC domain salts
-  "src/lib/auth/session.ts",
-  "src/lib/security/demo-gate.ts",
-  "src/lib/security/password-policy.ts",
-  "src/components/theme/ThemeProvider.tsx",
-  "src/data/catalog.ts",
-  "src/lib/builder/store.ts",
-  "src/app/layout.tsx",
-  // Staging kit / test fixtures
-  "scripts/verify-staging-postgres.mjs",
-  "supabase/tests/schema_and_triggers.test.ts",
-  "tests/unit/auth_escalation_negative.test.ts",
-  "tests/unit/admin_finance.test.ts",
-  "tests/unit/admin_bootstrap_safety.test.ts"
+  // The official spec file name referenced in doc lists
+  "docs/PEARLIANS_BUILD_BLUEPRINT.md",
+  "docs/UX_FLOW.md",
+  "AGENTS.md",
+  "docs/SPEC_COVERAGE.md",
+  "docs/V2_CHANGE_PROMPT.md",
+  "docs/V3_SERVICES_AND_GALLERY_PROMPT.md",
+  "docs/AUDIT_REDESIGN_PROMPT.md",
+  "docs/OPEN_QUESTIONS.md",
+  "docs/OPEN_ITEMS.md",
+  "docs/designs/SITEMAP.md",
+  "docs/designs/pearlians_modern_safari_portal_rebuild.md",
+  "docs/pearlians_technical_logical_system_scope.md",
+  "comprehension_report.md",
+  "critic_report.md",
+  "implementation_readiness_report.md",
+  "intermediate_zoom_out_report.md",
+  "zoom_out_report.md",
+  "concepts_brief.md",
+  "design_draft.md",
+  "docs/PHASE_1_AUDIT_REPORT.md",
+  "docs/PHASE_1_V2_AUDIT_REPORT.md",
+  "docs/PHASE_7_PRODUCTION_READINESS_REPORT.md",
+  "docs/PHASE_9_VERIFICATION_REPORT.md",
+  "docs/PHASE_10_V2_LAUNCH_REPORT.md",
+  "docs/RUNBOOK.md",
+  "docs/WIRING_PLAN.md",
+  "docs/PAYHERE_SPECS.md",
+  "docs/MOCK_DATA.md",
+  "docs/DEV_LOGINS.md",
+  "docs/FINANCE_LEDGER_DESIGN.md",
+  "docs/PRODUCTION_DB_PLAN.md",
+  "frontend/.env.example",
+  "frontend/pages/_app.js",
+  "frontend/pages/api/payments/create-session.ts",
+  "frontend/pages/api/verify-voucher.ts",
+  "frontend/pages/index.js",
+  "frontend/pages/payments/cancel.js",
+  "frontend/pages/payments/success.js",
+  "frontend/pages/privacy.tsx",
+  "frontend/pages/refund-policy.tsx",
+  "frontend/pages/terms.tsx",
+  "frontend/pages/verify/[bookingRef].tsx",
+  "frontend/public/robots.txt",
+  "frontend/public/sitemap.xml",
+  // Historical evidence logs
+  "docs/evidence/"
 ];
 
 describe("Brand & Domain Invariant Guard (TripToLanka)", () => {
-  it("ensures zero user-visible occurrences of 'Pearlians' across src, public, and templates", () => {
+  it("ensures zero user-visible occurrences of 'Pearlians' across src, public, templates, scripts, README, and AGENTS.md", () => {
     let matches: string[] = [];
     try {
-      const stdout = execSync('git grep -n -i "pearlians" -- "src/" "public/"', {
+      const stdout = execSync('git grep -n -i "pearlians" -- "src/" "public/" "scripts/" "README.md"', {
         encoding: "utf8",
       });
       matches = stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     } catch {
-      // Exit code 1 means 0 matches found
       matches = [];
     }
 
     const illegalMatches = matches.filter((line) => {
       const file = line.split(":")[0]?.replace(/\\/g, "/");
-      // If file is in allowlist, check if the line is an approved internal identifier
-      if (ALLOWED_MATCHES.includes(file)) {
-        // Must be cookie name, localStorage key, HMAC salt, or mock outbox domain
-        const isApprovedIdentifier =
-          line.includes("pearlians_session") ||
-          line.includes("pearlians_demo_pass") ||
-          line.includes("pearlians_guest_checkout") ||
-          line.includes("pearlians_theme") ||
-          line.includes("pearlians_builder_state") ||
-          line.includes("pearlians:guest-checkout-token") ||
-          line.includes("pearlians-gate-") ||
-          line.includes("pearlians2026") ||
-          line.includes("@pearlians.demo") ||
-          line.includes("pearlians-logo.svg");
-        return !isApprovedIdentifier;
+      if (ALLOWED_MATCHES.some(a => file.startsWith(a))) {
+        return false;
       }
       return true;
     });

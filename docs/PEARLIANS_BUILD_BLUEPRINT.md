@@ -132,10 +132,10 @@ Column "Spec" is the section number in THE SPEC (3.1.n means role number n insid
 |---|---|---|---|
 | FLOW-01 | 7.1 | Stage 1 anonymous config collects only: Adults, Children with individual ages, Infants, ResidencyTier, Stops, AttractionPackages with safari time slots, VehicleType and Quantity, Hotel, RoomType, RoomQuantity, MealPlan | No login needed to configure and see price |
 | FLOW-02 | 7.1 | Stateless shareable URL `?draft=<base64_compressed_json>` reproduces the exact itinerary on another device before login | Round-trip test; invalid or oversized payload is rejected safely |
-| FLOW-03 | 7.1 | On "Proceed to Checkout" while logged out, state is saved to `sessionStorage` key `pearlians_pending_tour`; nothing lost through sign-in or sign-up | E2E test |
+| FLOW-03 | 7.1 | On "Proceed to Checkout" while logged out, state is saved to `sessionStorage` key `tl_pending_tour`; nothing lost through sign-in or sign-up | E2E test |
 | FLOW-04 | 7.2 | Auth gate triggers immediately before checkout when `currentUser === null` | Test |
 | FLOW-05 | 7.2 | Registration: FullName, Email, WhatsAppPhone (international code), Password, ConfirmPassword; must match; 8+ chars with uppercase, number, symbol | Validator tests |
-| FLOW-06 | 7.2 | WhatsApp 6-digit OTP, time-bound; valid entry sets `phone_verified = true` and restores `pearlians_pending_tour` bound to `user.id` | E2E with mocked provider; expiry and attempt-limit tests |
+| FLOW-06 | 7.2 | WhatsApp 6-digit OTP, time-bound; valid entry sets `phone_verified = true` and restores `tl_pending_tour` bound to `user.id` | E2E with mocked provider; expiry and attempt-limit tests |
 | FLOW-07 | 7.2 | One-click OAuth: Google and Apple | Both sign in; Apple requires owner credentials |
 | FLOW-08 | 7.2 | Guest Magic-Link lookup by BookingRef + Email to view or pay balance without password | Link single-use and expiring; no account enumeration |
 | FLOW-09 | 7.3 | Stage 3 collects only logistics: TourStartDate; PickupMode (BIA_AIRPORT or LOCAL_COLOMBO_NEGOMBO_HOTEL with address) and DropoffMode; LargeSuitcasesCount, CabinBagsCount, OversizedGearFlags (SURFBOARDS, CAMERA_TRIPODS, GOLF_BAGS); BeddingPreference (KING, TWIN, TRIPLE, INTERCONNECTING), ChildCotRequest, SpecialOccasionFlag (HONEYMOON, ANNIVERSARY, BIRTHDAY, BABYMOON), DietaryFlags (VEGAN, VEGETARIAN, HALAL, KOSHER, GLUTEN_FREE, NUT_ALLERGY, SEAFOOD_ALLERGY, LACTOSE_INTOLERANT), MobilityNotes, GuideLanguagePreference | All fields persisted to `tours` |
@@ -408,7 +408,7 @@ Also resolve three schema gaps in THE SPEC:
 
 - `otp_codes(id, user_id, phone, code_hash, channel, expires_at, attempts, max_attempts, consumed_at, created_at)`. Store only an HMAC of the code. Default expiry 10 minutes, 5 attempts, resend cooldown 60 seconds, at most 5 sends per phone per hour and per IP. Compare in constant time. Never log codes.
 - Send through the WhatsApp Business Cloud API using an approved authentication template. The owner must register and approve the template (NEEDS OWNER INPUT). Provide an SMS fallback adapter when WhatsApp delivery fails or the user chooses SMS.
-- On success set `phone_verified = true`, restore `pearlians_pending_tour`, and bind it to `user.id`.
+- On success set `phone_verified = true`, restore `tl_pending_tour`, and bind it to `user.id`.
 - Test mode with a fixed code is allowed only when `NODE_ENV` is not production.
 
 ### 4.10 Notification catalogue
@@ -663,7 +663,7 @@ Prompt: "Build the ADMIN and WEBSITE_MANAGER dashboards (8.5) with catalog CRUD 
 Show me: screen recordings or screenshots per page, and role restriction tests. IDs: RBAC-02..06, ROUTE-03..04, DB seed content workflows.
 
 ### Phase 5: Public website and journey builder
-Prompt: "Implement the design system (Section 8) and the public site (8.4), following flows F1 to F4 in `docs/UX_FLOW.md`: home, destinations, attractions, curated packages, guides, about, contact, policies rendered from the database, and the Plan builder with the map, stop timeline, traveler counters with child ages, residency tier, packages with time slots, vehicle and room selection, live price chip and breakdown drawer, currency switcher, inline warnings with one-tap fixes, save draft, shareable `?draft=` link, and `pearlians_pending_tour` restore. The builder uses the shared engines from Phase 2. Public pages are statically generated with revalidation. Add SEO metadata, sitemap, robots, structured data. Meet the performance budgets in 6.1."
+Prompt: "Implement the design system (Section 8) and the public site (8.4), following flows F1 to F4 in `docs/UX_FLOW.md`: home, destinations, attractions, curated packages, guides, about, contact, policies rendered from the database, and the Plan builder with the map, stop timeline, traveler counters with child ages, residency tier, packages with time slots, vehicle and room selection, live price chip and breakdown drawer, currency switcher, inline warnings with one-tap fixes, save draft, shareable `?draft=` link, and `tl_pending_tour` restore. The builder uses the shared engines from Phase 2. Public pages are statically generated with revalidation. Add SEO metadata, sitemap, robots, structured data. Meet the performance budgets in 6.1."
 Show me: Lighthouse mobile results, accessibility scan, a recorded builder session. IDs: FLOW-01..03, SYS-07, plus UI parts of ROUTE and CAP.
 
 ### Phase 6: Checkout, holds, payments, invoices

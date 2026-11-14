@@ -26,7 +26,7 @@ describe("Theme Script CSP Nonce & Server-Side HTML Invariant (Item 10, 11, 13 &
       return "";
     }
 
-    // Proves that when pearlians_theme=dark cookie is present, class="dark theme-dark" is set in initial SSR HTML
+    // Proves that when tl_theme=dark cookie is present, class="dark theme-dark" is set in initial SSR HTML
     expect(computeInitialThemeClass("dark")).toBe("dark theme-dark");
     expect(computeInitialThemeClass("light")).toBe("theme-light");
     expect(computeInitialThemeClass(undefined)).toBe("");

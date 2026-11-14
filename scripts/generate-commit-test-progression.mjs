@@ -63,7 +63,7 @@ function getTestCountAtCommit(commitHash) {
 export function generateProgression() {
   const lines = [];
   lines.push('========================================================================================');
-  lines.push('                  PEARLIANS TEST SUITE PROGRESSION HISTORY LEDGER                       ');
+  lines.push('                  TRIPTOLANKA TEST SUITE PROGRESSION HISTORY LEDGER                       ');
   lines.push('========================================================================================');
   lines.push(`Generated: ${new Date().toISOString()}`);
   lines.push(`Baseline Tag: ${BASELINE_TAG}`);

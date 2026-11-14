@@ -16,7 +16,7 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
 });
 
-export const THEME_COOKIE_NAME = "pearlians_theme";
+export const THEME_COOKIE_NAME = "tl_theme";
 
 export function ThemeProvider({
   children,

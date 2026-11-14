@@ -1,4 +1,4 @@
-export const DEMO_PASS_COOKIE_NAME = "pearlians_demo_pass";
+export const DEMO_PASS_COOKIE_NAME = "tl_demo_pass";
 
 /**
  * Derives a deterministic auth token from the shared DEMO_PASSPHRASE using Web Crypto SHA-256.
@@ -7,7 +7,7 @@ export const DEMO_PASS_COOKIE_NAME = "pearlians_demo_pass";
 function deriveDemoToken(passphrase: string): string {
   // Simple deterministic FNV/DJB or hex representation of string for fast synchronous edge comparison
   let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  const str = `pearlians-gate-${passphrase}`;
+  const str = `triptolanka-gate-${passphrase}`;
   for (let i = 0, ch; i < str.length; i++) {
     ch = str.charCodeAt(i);
     h1 = Math.imul(h1 ^ ch, 2654435761);

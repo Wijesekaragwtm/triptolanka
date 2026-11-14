@@ -5,7 +5,7 @@
  * 1. Refuses to run unless `STAGING_CONFIRM` is set to the non-empty staging project ref (minimum 6 chars)
  *    AND `DATABASE_URL` (or `STAGING_DATABASE_URL`) contains that exact `STAGING_CONFIRM` ref.
  * 2. Refuses unconditionally if the connection hostname, username, database name, or `STAGING_CONFIRM`
- *    matches any production pattern (`prod`, `production`, `live`, `main-db`, `pearlians-prod`).
+ *    matches any production pattern (`prod`, `production`, `live`, `main-db`, `triptolanka-prod`).
  * 3. Prints ONLY the target hostname, port, database name, and matched `STAGING_CONFIRM` ref —
  *    NEVER logs the connection string, username credentials, or password.
  * 4. Records applied migrations in `public.schema_migrations_ledger` (filename + SHA-256 checksum)
@@ -36,32 +36,32 @@ export const MIGRATION_LEDGER = [
   {
     file: "supabase/migrations/001_initial_schema.sql",
     sha256: "3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde",
-    summary: "PEARLIANS DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES",
+    summary: "TRIPTOLANKA DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES",
   },
   {
     file: "supabase/migrations/002_blueprint_tables.sql",
     sha256: "3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae",
-    summary: "PEARLIANS DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES",
+    summary: "TRIPTOLANKA DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES",
   },
   {
     file: "supabase/migrations/003_triggers_views_procedures.sql",
     sha256: "a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4",
-    summary: "PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES",
+    summary: "TRIPTOLANKA DMC ERP: VIEWS, TRIGGERS & PROCEDURES",
   },
   {
     file: "supabase/migrations/004_rls_policies.sql",
     sha256: "4e36beab692a83ee968fd6d8d9f707ceeeee5902da50c92fefc7092184459a5f",
-    summary: "PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES",
+    summary: "TRIPTOLANKA DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES",
   },
   {
     file: "supabase/migrations/005_security_hardening.sql",
     sha256: "9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392",
-    summary: "PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING",
+    summary: "TRIPTOLANKA DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING",
   },
   {
     file: "supabase/migrations/006_v2_marketplace.sql",
     sha256: "61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe",
-    summary: "Migration 006: Pearlians V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)",
+    summary: "Migration 006: TripToLanka V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)",
   },
   {
     file: "supabase/migrations/007_processed_webhook_events.sql",
@@ -117,7 +117,7 @@ export const MIGRATION_LEDGER = [
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);
 
-const PRODUCTION_REF_OR_HOST_PATTERN = /(^|[-_./])(prod|production|live|main-db|pearlians-prod)([-_./]|$)/i;
+const PRODUCTION_REF_OR_HOST_PATTERN = /(^|[-_./])(prod|production|live|main-db|triptolanka-prod)([-_./]|$)/i;
 
 /**
  * Validates staging safety guards without ever logging credentials or raw connection strings.
@@ -208,7 +208,7 @@ async function runStagingVerification() {
     process.exit(1);
   }
 
-  console.log("=== PEARLIANS REAL POSTGRESQL STAGING VERIFICATION SUITE ===");
+  console.log("=== TRIPTOLANKA REAL POSTGRESQL STAGING VERIFICATION SUITE ===");
   console.log(
     `[TARGET] host=${guard.targetSummary.host}:${guard.targetSummary.port} database=${guard.targetSummary.database} projectRef=${guard.targetSummary.projectRef} (password redacted)`
   );
@@ -220,8 +220,8 @@ async function runStagingVerification() {
 
   const setupClient = await pool.connect();
   const runTag = `stg-verify-${Date.now()}`;
-  const bootstrapEmail = `bootstrap-${runTag}@staging-test.pearlians.com`;
-  const customerEmail = `cust-${runTag}@staging-test.pearlians.com`;
+  const bootstrapEmail = `bootstrap-${runTag}@staging-test.triptolanka.lk`;
+  const customerEmail = `cust-${runTag}@staging-test.triptolanka.lk`;
   const customerId = crypto.randomUUID();
   const tourId = crypto.randomUUID();
   const paymentId = crypto.randomUUID();

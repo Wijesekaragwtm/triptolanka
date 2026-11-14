@@ -114,7 +114,7 @@ Running 12 tests using 2 workers
 
 ### Journey 2: Creator Attribution to Payout
 1. **Referral:** Creator shares link `https://pearlians.com/r/CEYLON2026`.
-2. **Attribution:** Traveler clicks link; Edge router sets 30-day first-party cookie (`pearlians_ref_code`).
+2. **Attribution:** Traveler clicks link; Edge router sets 30-day first-party cookie (`tl_ref_code`).
 3. **Conversion:** Traveler books and completes tour. Platform realized margin is $300.
 4. **Commission Accrual (`OSC-7`):** Creator dashboard (`/influencer`) credits 30% margin commission ($90.00 USD).
 5. **Payout Request:** Creator requests bank payout; Admin reviews in `/admin/influencers` and approves settlement with transaction reference.

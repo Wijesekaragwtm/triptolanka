@@ -407,10 +407,10 @@ export async function processAdminCancellationAndRefund(params: {
   let cancellationTierLabel = "";
 
   if (forceMajeure) {
-    // Pearlians-Initiated / Force Majeure: 100% refund of all funds received (DEC-014, Blueprint §4.3 item 7)
+    // TripToLanka-Initiated / Force Majeure: 100% refund of all funds received (DEC-014, Blueprint §4.3 item 7)
     refundPercent = 100;
     refundAmountUsd = amountPaidUsd;
-    cancellationTierLabel = "Pearlians Force Majeure / Partner Failure (100% Refund)";
+    cancellationTierLabel = "TripToLanka Force Majeure / Partner Failure (100% Refund)";
   } else {
     if (!activeTiers || activeTiers.length === 0) {
       throw new Error("CANCELLATION_POLICY_UNAVAILABLE: Cancellation policy tiers must be configured in the database before calculating refunds.");

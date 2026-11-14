@@ -27,7 +27,7 @@ export function sanitizeContent(content, repoRoot = process.cwd()) {
   result = result.replace(/Thushan/g, '<REDACTED_USER>');
 
   // Replace known secrets / passphrases if accidentally printed
-  result = result.replace(/SecretDemoPass123/g, '<REDACTED_PASSPHRASE>');
+  result = result.replace(/DEMO_TEST_LITERAL_SECRET/g, '<REDACTED_PASSPHRASE>');
   result = result.replace(/DEMO_PASSPHRASE=([^\s\r\n]+)/g, 'DEMO_PASSPHRASE=<REDACTED>');
   result = result.replace(/MOCK_PAYHERE_SECRET=([^\s\r\n]+)/g, 'MOCK_PAYHERE_SECRET=<REDACTED>');
 

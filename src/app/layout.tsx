@@ -45,7 +45,7 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const headerStore = await headers();
   const nonce = headerStore.get("x-nonce") || undefined;
-  const serverTheme = cookieStore.get("pearlians_theme")?.value;
+  const serverTheme = cookieStore.get("tl_theme")?.value;
   const initialThemeClass =
     serverTheme === "dark"
       ? "dark theme-dark"

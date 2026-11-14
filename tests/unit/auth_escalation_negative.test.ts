@@ -275,7 +275,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(res.status).toBe(401);
     const data = await res.json();
     expect(data.error).toBe("INVALID_CREDENTIALS");
-    expect(res.cookies.get("pearlians_session")).toBeUndefined();
+    expect(res.cookies.get("tl_session")).toBeUndefined();
   });
 
   // 8. Unknown email gets no session (HTTP 401 and no session cookie)
@@ -294,7 +294,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(res.status).toBe(401);
     const data = await res.json();
     expect(data.error).toBe("INVALID_CREDENTIALS");
-    expect(res.cookies.get("pearlians_session")).toBeUndefined();
+    expect(res.cookies.get("tl_session")).toBeUndefined();
   });
 
   // 9. Mandatory MFA for ADMIN and WEBSITE_MANAGER
@@ -313,7 +313,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     const adminDataNoMfa = await adminResNoMfa.json();
     expect(adminDataNoMfa.mfaRequired).toBe(true);
     expect(adminDataNoMfa.authenticated).toBe(false);
-    expect(adminResNoMfa.cookies.get("pearlians_session")).toBeUndefined();
+    expect(adminResNoMfa.cookies.get("tl_session")).toBeUndefined();
 
     const adminReqBadMfa = new NextRequest("http://localhost:3000/api/auth/session", {
       method: "POST",
@@ -327,7 +327,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     });
     const adminResBadMfa = await sessionPost(adminReqBadMfa);
     expect(adminResBadMfa.status).toBe(401);
-    expect(adminResBadMfa.cookies.get("pearlians_session")).toBeUndefined();
+    expect(adminResBadMfa.cookies.get("tl_session")).toBeUndefined();
 
     const validMfaCode = computeTotpCode(TEST_TOTP_SECRET);
     const adminReqGoodMfa = new NextRequest("http://localhost:3000/api/auth/session", {
@@ -345,7 +345,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     const adminDataGood = await adminResGoodMfa.json();
     expect(adminDataGood.authenticated).toBe(true);
     expect(adminDataGood.session.role).toBe("ADMIN");
-    expect(adminResGoodMfa.cookies.get("pearlians_session")).toBeDefined();
+    expect(adminResGoodMfa.cookies.get("tl_session")).toBeDefined();
 
     const managerReqNoMfa = new NextRequest("http://localhost:3000/api/auth/session", {
       method: "POST",
@@ -360,7 +360,7 @@ describe("Phase 2: Auth, Escalation Prevention & Bootstrap Security", () => {
     expect(managerResNoMfa.status).toBe(200);
     const managerDataNoMfa = await managerResNoMfa.json();
     expect(managerDataNoMfa.mfaRequired).toBe(true);
-    expect(managerResNoMfa.cookies.get("pearlians_session")).toBeUndefined();
+    expect(managerResNoMfa.cookies.get("tl_session")).toBeUndefined();
   });
 
   // 10. Rate limiting with lockout after repeated failed attempts

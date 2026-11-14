@@ -51,7 +51,7 @@ All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`)
 In staging or preview deployments running in `MOCK_MODE`:
 1. **Application Demo Passphrase Gate (`DEMO_PASSPHRASE`):**
    - When `MOCK_MODE=true` and `DEMO_PASSPHRASE` is set in the environment (never committed), middleware intercepts visitor requests to pages and returns a redirect to `/demo-gate`.
-   - Entering the correct shared passphrase sets the HTTP-only cookie `pearlians_demo_pass`, unlocking the application for demo testing.
+   - Entering the correct shared passphrase sets the HTTP-only cookie `tl_demo_pass`, unlocking the application for demo testing.
    - All mock payment and mock outbox actions strictly require both a signed-in active user session AND this demo gate cookie.
 2. **Netlify Site-Protection Password (Optional Platform Layer):**
    - In Netlify Dashboard: Go to **Site Configuration** > **Access Management** > **Site Protection**.

@@ -248,8 +248,8 @@ The default values in `.env.example` allow the entire application to boot immedi
 ```ini
 # Application domain
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPPORT_EMAIL=hello@pearlians.lk
-NEXT_PUBLIC_ADMIN_EMAIL=admin@pearlians.lk
+NEXT_PUBLIC_SUPPORT_EMAIL=hello@triptolanka.lk
+NEXT_PUBLIC_ADMIN_EMAIL=admin@triptolanka.lk
 NEXT_PUBLIC_ADMIN_PHONE=+94701775656
 
 # Supabase (Leave empty for automatic local storage fallback)
@@ -268,7 +268,7 @@ PAYHERE_SECRET=sandbox_secret
 PAYHERE_MODE=sandbox
 
 # Transactional Email (Leave empty to log emails to console)
-EMAIL_FROM=hello@pearlians.lk
+EMAIL_FROM=hello@triptolanka.lk
 RESEND_API_KEY=
 # SENDGRID_API_KEY=
 ```
@@ -361,9 +361,9 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
 
 | Role | Email | Password | Primary Permissions & Workspace |
 | :--- | :--- | :--- | :--- |
-| **ADMIN** | `admin@pearlians.lk` | `TripToLanka@2026` | Master admin dashboard: financial audit logs, booking manifests, catalog editing, user directories |
-| **WEBSITE_MANAGER** | `operations@pearlians.lk` | `TripToLanka@2026` | Operations desk: booking approvals, guest review moderation, partner inventory oversight |
-| **CUSTOMER** | `guest@pearlians.lk` | `TripToLanka@2026` | Customer portal: active bookings, voucher PDF/QR, Stage 4 Pre-Arrival Concierge, profile editing |
+| **ADMIN** | `admin@triptolanka.lk` | `TripToLanka@2026` | Master admin dashboard: financial audit logs, booking manifests, catalog editing, user directories |
+| **WEBSITE_MANAGER** | `operations@triptolanka.lk` | `TripToLanka@2026` | Operations desk: booking approvals, guest review moderation, partner inventory oversight |
+| **CUSTOMER** | `guest@triptolanka.lk` | `TripToLanka@2026` | Customer portal: active bookings, voucher PDF/QR, Stage 4 Pre-Arrival Concierge, profile editing |
 | **HOTEL_OWNER** | `gm@grandudawalawe.lk` | `TripToLanka@2026` | Hotel partner portal: Grand Udawalawe room manifests, arrival times, dietary alerts, blackout dates |
 | **VEHICLE_OWNER** | `dispatch@safarijeeps.lk` | `TripToLanka@2026` | Transport fleet portal: Safari Jeep fleet manifests, chauffeur assignments, plate tracking |
 
@@ -386,7 +386,7 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
     "currency": "USD",
     "gateway": "STRIPE",
     "customerName": "Lady Kensington",
-    "customerEmail": "guest@pearlians.lk",
+    "customerEmail": "guest@triptolanka.lk",
     "customerPhone": "+447700900412",
     "paymentOption": "FULL_100"
   }
@@ -407,7 +407,7 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
 
 #### 4. System Health Check
 - **Endpoint**: `GET /api/health`
-- **Response**: `{ "status": "healthy", "service": "pearlians-luxury-safaris-api", "timestamp": "...", "gateways": { ... } }`
+- **Response**: `{ "status": "healthy", "service": "triptolanka-api", "timestamp": "...", "gateways": { ... } }`
 
 ---
 
@@ -456,7 +456,7 @@ Make sure you ran `npm --prefix frontend install` first to install the Next.js d
 **No.** The application is built with zero-configuration development fallbacks. If credentials are empty, `dbService.ts` automatically switches to in-memory/LocalStorage mode, allowing full route planning, pricing calculations, and portal switching.
 
 #### 3. How do I clear or reset local test bookings?
-Open your browser Developer Tools (F12) -> Application -> Local Storage -> `http://localhost:3000`, and delete keys starting with `pearlians_db_`. Reloading the page will re-initialize the default demo data.
+Open your browser Developer Tools (F12) -> Application -> Local Storage -> `http://localhost:3000`, and delete keys starting with `tl_db_`. Reloading the page will re-initialize the default demo data.
 
 #### 4. How do I test the Stripe Webhook locally?
 Use the Stripe CLI:

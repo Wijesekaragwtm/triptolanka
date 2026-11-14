@@ -4,9 +4,9 @@
 export const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var match = document.cookie.match(/(?:^|; )pearlians_theme=([^;]*)/);
+    var match = document.cookie.match(/(?:^|; )tl_theme=([^;]*)/);
     var cookieTheme = match ? decodeURIComponent(match[1]) : null;
-    var stored = cookieTheme || localStorage.getItem('pearlians_theme');
+    var stored = cookieTheme || localStorage.getItem('tl_theme');
     var isDark = stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (isDark) {
       document.documentElement.classList.add('dark', 'theme-dark');
@@ -23,4 +23,4 @@ export const THEME_INIT_SCRIPT = `
 
 // SHA-256 base64 digest of THEME_INIT_SCRIPT (normalized \\r\\n -> \\n).
 // Unit test tests/unit/theme_csp_hash.test.ts strictly verifies this against Node crypto at test time.
-export const THEME_SCRIPT_CSP_HASH = "'sha256-CyB13BH5PBrfY4UHaM/2klgjbPpoydQOoj3cBBWO1j0='";
+export const THEME_SCRIPT_CSP_HASH = "'sha256-aT1hwLXSmkTFET6Q29dm5bKmATUlEYkHBAlJhx+lF2k='";

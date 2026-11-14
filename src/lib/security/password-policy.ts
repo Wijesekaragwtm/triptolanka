@@ -12,7 +12,7 @@ const COMMON_PASSWORD_BLACKLIST = new Set([
   "password12345",
   "admin12345678",
   "administrator1",
-  "pearlians2026",
+  "triptolanka2026",
   "123456789012",
   "qwertyuiop12",
   "welcome123456",

@@ -13,7 +13,7 @@ import {
 export function getInitialThemeMode(): ThemeMode {
   if (typeof window !== "undefined") {
     try {
-      const saved = localStorage.getItem("pearlians_theme_pref");
+      const saved = localStorage.getItem("tl_theme_pref");
       if (saved === "NIGHT" || saved === "DAY") return saved;
     } catch {
       /* ignore storage error */
@@ -69,7 +69,7 @@ export function setActiveThemePalette(mode: ThemeMode): ThemePalette {
   Object.assign(G, THEMES[mode]);
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem("pearlians_theme_pref", mode);
+      localStorage.setItem("tl_theme_pref", mode);
     } catch {
       /* ignore */
     }

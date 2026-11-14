@@ -16,7 +16,7 @@ export async function runMockDataSeed() {
   }
 
   const dbUrl = process.env.DATABASE_URL || "";
-  if (dbUrl.includes("pearlians.com") || dbUrl.includes("prod")) {
+  if (dbUrl.includes("triptolanka.lk") || dbUrl.includes("prod")) {
     console.error("❌ FATAL: DATABASE_URL appears to target a production database! Refusing to run.");
     process.exit(1);
   }
@@ -35,35 +35,35 @@ export async function runMockDataSeed() {
     users: [
       {
         id: "a0000000-0000-0000-0000-000000000001",
-        email: "mock.admin@pearlians.demo",
+        email: "mock.admin@triptolanka.demo",
         role: "ADMIN",
         full_name: "Mock Admin Operator",
         phone: "+94770000001",
       },
       {
         id: "a0000000-0000-0000-0000-000000000002",
-        email: "mock.traveler@pearlians.demo",
+        email: "mock.traveler@triptolanka.demo",
         role: "CUSTOMER",
         full_name: "Sarah Mock-Traveler",
         phone: "+447700900001",
       },
       {
         id: "a0000000-0000-0000-0000-000000000003",
-        email: "mock.partner.hotel@pearlians.demo",
+        email: "mock.partner.hotel@triptolanka.demo",
         role: "PARTNER",
         full_name: "Mock Hotelier Ceylon",
         phone: "+94770000003",
       },
       {
         id: "a0000000-0000-0000-0000-000000000004",
-        email: "mock.driver@pearlians.demo",
+        email: "mock.driver@triptolanka.demo",
         role: "DRIVER",
         full_name: "Kamal Mock-Chauffeur",
         phone: "+94770000004",
       },
       {
         id: "a0000000-0000-0000-0000-000000000005",
-        email: "mock.influencer@pearlians.demo",
+        email: "mock.influencer@triptolanka.demo",
         role: "INFLUENCER",
         full_name: "Elena Island Wanderer",
         phone: "+15550000005",
