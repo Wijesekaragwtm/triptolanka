@@ -50,6 +50,8 @@ In Step 2 (Migration 014), exactly **two new routes** were added to the applicat
 | `/admin/bookings` | UI Page | `src/app/admin/bookings/page.tsx` | **Admin Operations Console Overview:** 4 KPI cards (active tours, pending suppliers, train queue, on-island active), status filters, search, quick views, responsive paginated table. RBAC: `ADMIN`, `WEBSITE_MANAGER`. | **BUILT (Step 2)** |
 | `/admin/bookings/[id]` | UI Page | `src/app/admin/bookings/[id]/page.tsx` | **Admin Booking Detail & Operations Action View:** Journey milestones, driver dispatch panel, supplier confirmation checklists, high-value bank wire modal, cancellation/refund modal, WhatsApp reveal modal, print dispatch sheet. RBAC: `ADMIN`, `WEBSITE_MANAGER`. | **BUILT (Step 2)** |
 
+| `/admin/readiness` | UI Page | `src/app/admin/readiness/page.tsx` | **Launch Readiness Console:** Evaluates launch blockers against live DB and env vars. *Note: Uses legacy Blueprint tokens (`font-serif`, `bg-ocean`, `bg-pearl`) and is queued for Step 3 Genesis migration.* | **QUEUED (Step 3)** |
+
 ### Comprehensive Route Breakdown (45 Total Routes in `next build`):
 - **31 UI Pages:**
   1. `/` (Home)
@@ -70,31 +72,36 @@ In Step 2 (Migration 014), exactly **two new routes** were added to the applicat
   16. `/auth/sign-up` (User sign-up)
   17. `/auth/suspended` (Suspended account landing)
   18. `/unavailable` (503 service unavailable)
-  19. `/demo-gate` *(NEW in Mock Mode: shared demo gate screen)*
+  19. `/demo-gate` *(Mock Mode page: shared demo gate screen)*
   20. `/admin` (Admin dashboard)
   21. `/admin/bookings` (Admin Operations Console)
   22. `/admin/bookings/[id]` (Admin Booking Detail)
-  23. `/admin/mock-outbox` *(NEW in Mock Mode: simulated email/SMS console)*
-  24. `/admin/finance` (Admin financial ledger)
-  25. `/admin/statistics` (Admin analytics)
-  26. `/admin/railway` (Railway queue console)
-  27. `/admin/influencers` (Influencer management)
-  28. `/admin/catalog/destinations` (Catalog destinations)
-  29. `/admin/catalog/vehicles` (Catalog vehicles)
-  30. `/admin/settings/cancellation-policy` (Cancellation policy editor)
-  31. `/admin/styleguide` (Genesis design tokens living style guide)
+  23. `/admin/readiness` (Launch Readiness Console - uses legacy classes queued for Step 3)
+  24. `/admin/mock-outbox` *(Mock Mode page: simulated email/SMS console)*
+  25. `/admin/finance` (Admin financial ledger)
+  26. `/admin/statistics` (Admin analytics)
+  27. `/admin/railway` (Railway queue console)
+  28. `/admin/influencers` (Influencer management)
+  29. `/admin/catalog/destinations` (Catalog destinations)
+  30. `/admin/catalog/vehicles` (Catalog vehicles)
+  31. `/admin/settings/cancellation-policy` (Cancellation policy editor)
 - **14 API Route Handlers:**
   32. `/api/health`
   33. `/api/checkout`
-  34. `/api/checkout/mock-pay` *(NEW in Mock Mode: authentic payment attempt & signed IPN)*
-  35. `/api/demo-gate` *(NEW in Mock Mode: validates shared passphrase & sets gate cookie)*
+  34. `/api/checkout/mock-pay` *(Mock Mode API: authentic payment attempt & signed IPN)*
+  35. `/api/demo-gate` *(Mock Mode API: validates shared passphrase & sets gate cookie)*
   36. `/api/auth/session`
   37. `/api/auth/bootstrap`
   38. `/api/auth/mfa`
   39. `/api/vehicles`
   40. `/api/admin/alerts`
-  41. `/api/admin/mock-outbox` *(NEW in Mock Mode: outbox list & purge API)*
+  41. `/api/admin/mock-outbox` *(Mock Mode API: outbox list & purge API)*
   42. `/api/admin/finance/ledger`
   43. `/api/admin/finance/export`
   44. `/api/account/manifest`
   45. `/api/webhooks/payhere`
+
+*Route Arithmetic Note:*
+- Total: 45 routes = 31 Pages + 14 API Routes.
+- Core Application: 29 Pages + 11 API Routes = 40 Routes.
+- Mock Mode Routes: Exactly 5 routes = 2 Pages (`/demo-gate`, `/admin/mock-outbox`) + 3 API routes (`/api/demo-gate`, `/api/checkout/mock-pay`, `/api/admin/mock-outbox`). (Corrects an earlier typo labeling 5 items as "4").

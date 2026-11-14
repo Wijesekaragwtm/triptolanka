@@ -2,12 +2,12 @@
 VITEST TEST RUNNER JSON RECONCILIATION SUMMARY
 ===================================================================
 Baseline Tag (staging-prep-merged): 169 tests across 22 files
-Current HEAD                      : 431 tests across 34 files
-Net Change                        : +262 tests
+Current HEAD                      : 488 tests across 38 files
+Net Change                        : +319 tests
 Exact Matches                     : 169
 Renamed Tests                     : 0
 Truly Removed Tests               : 0
-Added Tests                       : 262
+Added Tests                       : 319
 ===================================================================
 
 -------------------------------------------------------------------
@@ -37,12 +37,13 @@ tests/unit/session_latency_benchmark.test.ts           : 2
 tests/unit/voucher_and_operations.test.ts              : 4
 
 -------------------------------------------------------------------
-2. HEAD PER-FILE COUNT (Current HEAD, Total: 431)
+2. HEAD PER-FILE COUNT (Current HEAD, Total: 488)
 -------------------------------------------------------------------
-src/server/env.test.ts                                 : 10
-supabase/tests/schema_and_triggers.test.ts             : 11
+src/server/env.test.ts                                 : 12
+supabase/tests/schema_and_triggers.test.ts             : 12
 supabase/tests/trigger_logic.test.ts                   : 4
 tests/unit/admin_alerts.test.ts                        : 3
+tests/unit/admin_bookings_console.test.ts              : 21
 tests/unit/admin_bootstrap_safety.test.ts              : 15
 tests/unit/admin_finance.test.ts                       : 7
 tests/unit/api_and_middleware.test.ts                  : 8
@@ -50,7 +51,7 @@ tests/unit/auth_and_security.test.ts                   : 8
 tests/unit/auth_escalation_negative.test.ts            : 15
 tests/unit/booking_ownership_idor.test.ts              : 30
 tests/unit/cancellation_policy.test.ts                 : 6
-tests/unit/confirmation_letter.test.ts                 : 6
+tests/unit/confirmation_letter.test.ts                 : 7
 tests/unit/demo_data_production_invariant.test.ts      : 15
 tests/unit/dispatch_reassignment.test.ts               : 4
 tests/unit/dynamic_vehicles_and_stays.test.ts          : 6
@@ -60,8 +61,9 @@ tests/unit/navigation_and_progressive_enhancement.test.ts : 18
 tests/unit/no_raw_colors_lint.test.ts                  : 4
 tests/unit/page_error_status_guards.test.ts            : 6
 tests/unit/page_guard_cache_policy.test.ts             : 4
-tests/unit/page_guard_coverage.test.ts                 : 101
+tests/unit/page_guard_coverage.test.ts                 : 119
 tests/unit/payhere_webhook.test.ts                     : 22
+tests/unit/placeholder_checkout_override.test.ts       : 6
 tests/unit/post_tour_settlement.test.ts                : 7
 tests/unit/pre_deploy_check.test.ts                    : 7
 tests/unit/pricing_engine.test.ts                      : 2
@@ -71,8 +73,10 @@ tests/unit/route_engine.test.ts                        : 5
 tests/unit/seo_and_hardening.test.ts                   : 25
 tests/unit/server_page_authorization.test.ts           : 20
 tests/unit/session_latency_benchmark.test.ts           : 2
+tests/unit/theme_csp_hash.test.ts                      : 4
 tests/unit/url_sanitization.test.ts                    : 9
 tests/unit/voucher_and_operations.test.ts              : 4
+tests/unit/wcag_contrast.test.ts                       : 4
 
 -------------------------------------------------------------------
 3. RENAMED TESTS (Total: 0)
@@ -84,9 +88,33 @@ tests/unit/voucher_and_operations.test.ts              : 4
 (None - zero tests were removed)
 
 -------------------------------------------------------------------
-5. ADDED TESTS (Total: 262)
+5. ADDED TESTS (Total: 319)
 -------------------------------------------------------------------
++ src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item 11: throws FATAL error in production when NEXT_PUBLIC_SUPPORT_EMAIL uses an example.com default
++ src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item 5: throws FATAL error in production when OSRM_BASE_URL uses demo server without explicit override
 + src/server/env.test.ts > Environment Validation & SYS-06 / SEC-07 Invariants > Item H: enforces explicit APP_ENV in production and search engine indexing boundaries
++ supabase/tests/schema_and_triggers.test.ts > Phase 1: PostgreSQL Schema, Views & Constraints Verification > Step 2: verifies migration 014 schema, tour operational columns, partner confirmations, and chauffeur history
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 1. RBAC Access Control & Role Segregation > allows ADMIN and WEBSITE_MANAGER to access bookings console data
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 1. RBAC Access Control & Role Segregation > blocks CUSTOMER, HOTEL_OWNER, and VEHICLE_OWNER from accessing console data
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 2. Chauffeur Guide Allocation & Immutable Audit Log > assigns chauffeur guide with valid reason and records history
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 2. Chauffeur Guide Allocation & Immutable Audit Log > rejects chauffeur assignment when reason is missing or shorter than 5 characters
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 3. Supplier Partner Confirmations (tour_partner_confirmations) > records partner confirmation and returns generated confirmationId
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 3. Supplier Partner Confirmations (tour_partner_confirmations) > rejects partner confirmation when confirmation notes are shorter than 5 characters
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 4. High-Value Bank Wire Recording (Admin Only, Decision Q2 & Q3) > blocks WEBSITE_MANAGER from recording bank wire payments
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 4. High-Value Bank Wire Recording (Admin Only, Decision Q2 & Q3) > for high-value wires (>= $5000), rejects if fresh 6-digit MFA code is missing
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 4. High-Value Bank Wire Recording (Admin Only, Decision Q2 & Q3) > for high-value wires (>= $5000), rejects if typed reason is shorter than 20 characters
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 4. High-Value Bank Wire Recording (Admin Only, Decision Q2 & Q3) > records high-value wire successfully when valid MFA and >= 20 char reason are provided
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > blocks WEBSITE_MANAGER from processing cancellations or financial refunds
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > rejects cancellation refund if fresh 6-digit MFA code is missing
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > rejects cancellation refund if typed reason is shorter than 20 characters
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > fails closed: rejects cancellation refund if active cancellation tiers are not configured (Item 6)
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > computes dynamic tier refund based on Asia/Colombo calendar days
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 5. Cancellation & Financial Refund Processing (Admin Only, Decision Q2, DEC-014) > refunds 100% of all funds received on Pearlians-initiated force majeure / partner failure (DEC-014, Blueprint §4.3 item 7)
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 6. Website Manager PII Protection & One-Tap Contact Channel (Decision Q1) > allows Website Manager to reveal WhatsApp with a valid one-tap reason
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 6. Website Manager PII Protection & One-Tap Contact Channel (Decision Q1) > requires typed explanation (>= 10 chars) when contact reason is OTHER
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 6. Website Manager PII Protection & One-Tap Contact Channel (Decision Q1) > Item 7: writes audit log row FIRST and fails without returning phone number if audit insert fails
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 7. Website Manager Permission Hardening (Item 5) > strictly blocks WEBSITE_MANAGER from recording bank wire payments or modifying payment amounts
++ tests/unit/admin_bookings_console.test.ts > Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR-G7) > 7. Website Manager Permission Hardening (Item 5) > strictly blocks WEBSITE_MANAGER from executing cancellations and refunds
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 401 when unauthenticated
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 403 when authenticated as WEBSITE_MANAGER
 + tests/unit/admin_finance.test.ts > Item 1 & Item 2: Admin Finance Ledger and CSV Export Security & Authorization > GET /api/admin/finance/ledger > returns 403 when authenticated as CUSTOMER or PARTNER roles
@@ -124,6 +152,7 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > accepts exact remaining balance ($1,750.00 USD)
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > rejects balance payment if booking is already fully paid (balance = $0)
 + tests/unit/booking_ownership_idor.test.ts > Booking Ownership & IDOR Protection (Item 2, PR-G7) > User Review Item 5: Balance Payment Determination & Underpayment Defense > strictly protects balance checkout against IDOR (Customer B cannot pay Customer A's booking)
++ tests/unit/confirmation_letter.test.ts > WS6: Branded A4 Tour Confirmation Letter (Blueprint & V2 Change Prompt) > Item 4: fails closed in production with alert task if policy is placeholder or missing tiers
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AccountPortalView > AccountPortalView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for TourDetailView > TourDetailView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
 + tests/unit/demo_data_production_invariant.test.ts > Demo Data Production Invariant (Item F, Item 1) > Production Invariant for AdminOverviewView > AdminOverviewView renders honest empty state, zero demo names, and zero hardcoded dollar amounts
@@ -190,6 +219,18 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin > role HOTEL_OWNER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin > role VEHICLE_OWNER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin > role INFLUENCER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role ADMIN permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role WEBSITE_MANAGER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role CUSTOMER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role HOTEL_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role VEHICLE_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings > role INFLUENCER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role ADMIN permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role WEBSITE_MANAGER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role CUSTOMER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role HOTEL_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role VEHICLE_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/bookings/[id] > role INFLUENCER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/catalog/destinations > role ADMIN permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/catalog/destinations > role WEBSITE_MANAGER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/catalog/destinations > role CUSTOMER permission check
@@ -214,6 +255,12 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/influencers > role HOTEL_OWNER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/influencers > role VEHICLE_OWNER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/influencers > role INFLUENCER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role ADMIN permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role WEBSITE_MANAGER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role CUSTOMER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role HOTEL_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role VEHICLE_OWNER permission check
++ tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/readiness > role INFLUENCER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/finance > role ADMIN permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/finance > role WEBSITE_MANAGER permission check
 + tests/unit/page_guard_coverage.test.ts > Table-Driven Role Authorization Matrix (Item E, Item 5) > Route: /admin/finance > role CUSTOMER permission check
@@ -288,6 +335,12 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > tolerates duplicate IPNs and retries idempotently for balance payment
 + tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > strictly rejects a second balance attempt arriving after a first one already succeeded
 + tests/unit/payhere_webhook.test.ts > PayHere Integration & Cryptographic Webhook Validation (SYS-08, OPS-01, FIND-02, FIND-03, FIND-05, Hotfix-3 Item 6) > User Review Item 5: Balance Payments Lifecycle, Attempts, Retries & Idempotency > rejects balance payment webhook if staff recorded a bank wire beforehand reducing remaining balance
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > defaults to FALSE (blocked) when unconfigured
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > strictly rejects non-ADMIN actors (FORBIDDEN)
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > strictly rejects missing or invalid 6-digit MFA code
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > strictly rejects typed reason under 20 characters
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > allows ADMIN with valid MFA and typed reason to enable override with auto-expiration
++ tests/unit/placeholder_checkout_override.test.ts > Placeholder Checkout Safety Override (User Review Fix 6) > automatically expires and fails closed when expiration timestamp is in the past
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Public Routes (Open to all roles and unauthenticated guests) > identifies all public routes correctly in middleware
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Admin-Exclusive Routes (ADMIN only) > allows ADMIN access to all admin-exclusive routes
 + tests/unit/route_access_matrix.test.ts > Item 6: Comprehensive Route Access Matrix (Role-by-Route) > Admin-Exclusive Routes (ADMIN only) > strictly blocks WEBSITE_MANAGER from admin-exclusive routes
@@ -339,6 +392,10 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/server_page_authorization.test.ts > Item 3: API Route Handler Authorization for Forbidden Roles > POST /api/account/manifest returns 403 for forbidden role (e.g. VEHICLE_OWNER)
 + tests/unit/server_page_authorization.test.ts > Item 6: Demo Data Invariant in Production > renders honest empty state and NEVER renders demo booking (PL-2026-8812) under NODE_ENV=production
 + tests/unit/server_page_authorization.test.ts > Item 6: Demo Data Invariant in Production > renders seeded demo tour card with explicit DEV_ONLY badge in development mode
++ tests/unit/theme_csp_hash.test.ts > Theme Script CSP Nonce & Server-Side HTML Invariant (Item 10, 11, 13 & 17) > computes the exact SHA-256 base64 CSP hash from the theme script source and verifies match
++ tests/unit/theme_csp_hash.test.ts > Theme Script CSP Nonce & Server-Side HTML Invariant (Item 10, 11, 13 & 17) > verifies server-side theme class logic for <html> element on first request (Item 10 & 17)
++ tests/unit/theme_csp_hash.test.ts > Theme Script CSP Nonce & Server-Side HTML Invariant (Item 10, 11, 13 & 17) > prints and verifies the exact production Content-Security-Policy header (Item 13)
++ tests/unit/theme_csp_hash.test.ts > Theme Script CSP Nonce & Server-Side HTML Invariant (Item 10, 11, 13 & 17) > verifies development CSP allows sandbox gateway and fast-refresh unsafe-eval
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > allows legitimate same-origin relative paths
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > falls back to default fallback when passed empty or non-string inputs
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > blocks scheme-relative open redirect payloads (//evil.com)
@@ -348,3 +405,7 @@ tests/unit/voucher_and_operations.test.ts              : 4
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > blocks URL-encoded bypasses (%2f%2f, %5c, %252f)
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > blocks control characters, CRLF injection, and null bytes
 + tests/unit/url_sanitization.test.ts > URL Sanitization & Open-Redirect Defense (SEC-01, Item D) > blocks unencoded whitespace or angle brackets / injection chars
++ tests/unit/wcag_contrast.test.ts > WCAG 2.2 Relative Luminance & Contrast Formula Verification (SC 1.4.3 & 1.4.11) > verifies known mathematical reference values: White on Black is exactly 21:1
++ tests/unit/wcag_contrast.test.ts > WCAG 2.2 Relative Luminance & Contrast Formula Verification (SC 1.4.3 & 1.4.11) > verifies White on #5B5DE8 is exactly 5.03:1 (disproving unlinearized 4.97:1)
++ tests/unit/wcag_contrast.test.ts > WCAG 2.2 Relative Luminance & Contrast Formula Verification (SC 1.4.3 & 1.4.11) > verifies Dark Hover token #6264EF passes WCAG AA on white text (>= 4.5:1)
++ tests/unit/wcag_contrast.test.ts > WCAG 2.2 Relative Luminance & Contrast Formula Verification (SC 1.4.3 & 1.4.11) > verifies Dark Hover token #6264EF on Dark Surface #141418 passes UI Component requirement (>= 3.0:1)

@@ -114,21 +114,33 @@ export function evaluatePreDeploySafety(params) {
 }
 
 export function runQualityGates(steps, executor = execSync, env = process.env) {
+  const failedSteps = [];
   for (const step of steps) {
     console.log(`\n⏳ [CHECK] ${step.label}...`);
     try {
       executor(step.cmd, { stdio: "inherit", shell: true, env });
       console.log(`✅ [PASS] ${step.label}`);
     } catch {
-      console.error(`\n❌ [FAIL] ${step.label} failed! Halting pre-deploy.`);
-      return { ok: false, failedStep: step.label };
+      console.error(`\n❌ [FAIL] ${step.label} failed!`);
+      failedSteps.push(step.label);
     }
   }
-  return { ok: true, failedStep: null };
+
+  if (failedSteps.length > 0) {
+    console.error(`\n❌ [HALT] Pre-deploy verification failed on ${failedSteps.length} gate(s):`);
+    for (const f of failedSteps) {
+      console.error(`  - ${f}`);
+    }
+    return { ok: false, failedSteps, failedStep: failedSteps[0] };
+  }
+  return { ok: true, failedSteps: [], failedStep: null };
 }
 
 export const DEFAULT_QUALITY_GATE_STEPS = [
+  { label: "Environment & boot configuration gate (MOCK-01, MOCK-02, MOCK-03)", cmd: "node scripts/check-env.mjs" },
+  { label: "Privacy & secrets gate (Windows user/paths & plaintext passphrases)", cmd: "node scripts/check-privacy-and-secrets-gate.mjs" },
   { label: "Production media gate (SAMPLE & Unsplash blocking)", cmd: "node scripts/check-media-gate.mjs" },
+  { label: "Mock leakage gate (zero SAMPLE watermark & zero mock banner in output)", cmd: "node scripts/check-mock-leakage-gate.mjs" },
   { label: "ESLint (max-warnings=0)", cmd: "npm run lint" },
   { label: "TypeScript strict typecheck", cmd: "npm run typecheck" },
   { label: "Vitest unit test suite", cmd: "npm test" },

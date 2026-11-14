@@ -1,0 +1,19 @@
+=== DEV / STAGING RUN (APP_ENV unset or development) ===
+$ node scripts/check-media-gate.mjs
+⏳ [CHECK] Running Production Media Release Gate (Item C)...
+ℹ️ [BYPASS] APP_ENV is '(unset)'. Media gate only enforces when APP_ENV=production. Skipping checks.
+Exit Code: 0 (PASSED)
+
+=== PRODUCTION RUN (APP_ENV=production) ===
+$ $env:APP_ENV = 'production'; node scripts/check-media-gate.mjs
+⏳ [CHECK] Running Production Media Release Gate (Item C)...
+
+❌ [FAIL] Production media gate rejection:
+CATALOG_MEDIA_VIOLATION: <REPO_ROOT>/src/data/catalog.ts contains unapproved host 'images.unsplash.com'.
+SRC_CODE_MEDIA_VIOLATION: Literal unapproved media URL in src/data/catalog.ts:97: img: ci("https://images.unsplash.com/photo-1564760055775-d63b17a55c44"),
+... (64 Unsplash placeholder references detected in catalog.ts) ...
+SRC_CODE_MEDIA_VIOLATION: Literal unapproved media URL in src/middleware.ts:197: const nonProdImg = isProd ? "" : " https://images.unsplash.com";
+NEXT_CONFIG_VIOLATION: next.config.mjs allowlists placeholder host 'images.unsplash.com'.
+
+Exit Code: 1 (REJECTED)
+Summary: Proves that in development and staging, working placeholder images are active and allowlisted in next/image and CSP; while in production (APP_ENV=production), the media release gate strictly halts build/release until real production assets from verified storage are configured.

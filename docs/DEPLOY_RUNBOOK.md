@@ -21,7 +21,7 @@ All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`)
 | Site Name | Site ID | Primary URL | Repo Link / Commit URL | `deploy_source` | Latest Deploy ID |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`pearlians`** *(Target)* | `a4815b8a-9e18-4ef2-a23f-63552905718a` | `https://pearlians.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6aee09dd121950e485f2b66d` (published `2026-11-06T17:10:26.005Z`) |
-| `thushann` | `ade522b3-137e-44c9-9fbb-59daea3cb6c3` | `https://thushann.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6ae81c636f975cfc969ab0f1` (published `2026-11-02T05:16:45.286Z`) |
+| `thushann` | `ade522b3-137e-44c9-9fbb-59daea3cb6c3` | `https://<STAGING_SITE_SLUG>.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6ae81c636f975cfc969ab0f1` (published `2026-11-02T05:16:45.286Z`) |
 | `resilient-khapse-d08dea` | `eb883096-1980-4682-afc6-cd901a73402d` | `https://resilient-khapse-d08dea.netlify.app` | `https://github.com/Wijesekaragwtm/udawalawe-safari` (branch `main`, commit `7ddedbc...`) | `api` (`has_source_zip: true`) | `6ae81c638ee70136e9f03705` (published `2026-11-02T05:16:07.004Z`) |
 
 ### 0.2 Legacy GitHub Repository & Key Rotation Audit (`Hotfix-5 Item 8`)
@@ -30,10 +30,19 @@ All Netlify projects visible to the account (`teamId: 6ae811b4c5e1f3742683c78a`)
   2. **Committed Secrets / `.env` History:** Inspect its commit history for any committed `.env` files, Supabase keys, PayHere secrets, or API tokens.
   3. **Strict Non-Reuse & Rotation:** **Never reuse** any cryptographic secret, API key, or database credential from the old prototype repository. Rotate any key found in that repository immediately.
 
-### 0.3 Git History Hygiene Before Adding Any Remote (`Hotfix-5 Item 9`)
-- This local repository currently has **no git remote** configured (`git remote -v` is empty), and the current working tree has **zero** occurrences of the local Windows username.
-- However, three earlier local commits (`036a6c5`, `5bee1e8`, `4b24ffe`) contain the Windows account name in file path strings inside historical report/log files.
-- **Mandatory Pre-Remote Gate (`NEEDS OWNER INPUT`):** Before adding any `git remote` or pushing this repository to GitHub/GitLab, the owner must decide whether to leave local history as-is (for a private repo) or scrub the Windows username from git history using `git filter-repo --replace-text`.
+### 0.3 Git History Hygiene Before Adding Any Remote (`Hotfix-5 Item 9`, `Prod-Readiness Review`)
+- This local repository currently has **no git remote** configured (`git remote -v` is empty), and the current working tree has **zero** occurrences of the local Windows username or user paths (enforced by `scripts/check-privacy-and-secrets-gate.mjs` and `tests/unit/evidence_privacy_gate.test.ts`).
+- However, nine earlier local commits contain the Windows account name or user paths in file path strings inside historical reports, evidence, and logs:
+  - `70d4e71`: `feat(prod-readiness): address review items 1-8`
+  - `ea6a8d3`: `fix(readiness): address user review fixes 1-8`
+  - `3536116`: `feat(account): PR-G7 real traveler bookings`
+  - `81cc38e`: `feat(navigation): implement central role RBAC navigation`
+  - `085b8e8`: `fix(security): append-only migration 010`
+  - `4b24ffe`: `fix(security): complete hotfix-3 security`
+  - `5bee1e8`: `fix(security): enforce fail-closed session lookup`
+  - `f993830`: `chore: remove orphaned prototype files`
+  - `036a6c5`: `chore: baseline repository state`
+- **Mandatory Pre-Remote Gate (`NEEDS OWNER INPUT`):** Per owner instruction, local history is preserved as-is on local branches without rewriting history. Before adding any `git remote` or pushing this repository to GitHub/GitLab, the owner must decide whether to leave local history as-is (for a private repo) or scrub the Windows username and paths from git history using `git filter-repo --replace-text`. Never push to a public remote without running `git filter-repo`.
 
 ---
 

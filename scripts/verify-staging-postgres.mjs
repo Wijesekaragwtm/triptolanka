@@ -108,6 +108,11 @@ export const MIGRATION_LEDGER = [
     sha256: "51963007589084ae3f4f366a417af55a28231b94ac55f13f4add37da6480c687",
     summary: "Migration 015: Mock Mode Outbox Store (simulated communications store in MOCK_MODE)",
   },
+  {
+    file: "supabase/migrations/016_mock_tokens_store.sql",
+    sha256: "b4a3e30256cfc2efa65fb75639cc2b29ab5233d5e47a3092fbb61f186a171fe6",
+    summary: "Migration 016: Mock Payment Token Id Replay Store (database-backed replay store with expiry cleanup in MOCK_MODE)",
+  },
 ];
 
 export const MIGRATION_FILES = MIGRATION_LEDGER.map((m) => m.file);

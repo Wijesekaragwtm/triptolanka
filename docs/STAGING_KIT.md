@@ -1,0 +1,160 @@
+# Pearlians Staging Verification Kit (docs/STAGING_KIT.md)
+
+> **Audience:** System Owner & Lead Database Administrator  
+> **Target:** Real Staging Supabase PostgreSQL Instance (IPv4 Session Pooler Port 5432)  
+> **Migration Status:**  
+> - **MIGRATIONS 001 TO 013 FROZEN** (Applied or about to be applied; never edit).  
+> - **MIGRATION 014 IS CANDIDATE / PROVISIONAL** (May be refined based on staging run; once applied to staging/production, any subsequent schema change becomes `015_*.sql` onward).  
+> **Safety Guarantees:** Zero destructive operations on production. Script aborts unconditionally if hostname, database name, or `STAGING_CONFIRM` contains production keywords (`prod`, `production`, `live`, `main-db`, `pearlians-prod`).
+
+---
+
+## 1. Prerequisites & Staging Environment Setup (Step Order)
+
+Follow this exact step order when configuring and testing the staging environment:
+
+1. **Step 1A: Configure Netlify Staging Site Settings (Names Only - Do not paste secrets into source control):**
+   Set the following environment variables in the Netlify Staging Site UI (**Site configuration** -> **Environment variables**) with scopes set to **Builds** and **Functions**:
+   ```powershell
+   # Variable Names to Configure in Netlify Staging Site Settings:
+   # Core:
+   NODE_ENV                       # 'production'
+   APP_ENV                        # 'staging'
+   SITE_URL                       # Netlify staging preview URL
+   NEXT_PUBLIC_SITE_URL           # Netlify staging preview URL
+   ENABLE_LOCAL_PERSISTENCE_FALLBACK # 'false'
+   NEXT_PUBLIC_SUPPORT_EMAIL      # Staging support email
+   NEXT_PUBLIC_SUPPORT_PHONE      # Staging support phone
+   
+   # Supabase:
+   NEXT_PUBLIC_SUPABASE_URL       # Staging Supabase project URL
+   NEXT_PUBLIC_SUPABASE_ANON_KEY  # Staging Supabase anon key
+   SUPABASE_SERVICE_ROLE_KEY      # Staging Supabase service role key (Never commit)
+   DATABASE_URL                   # Staging Supabase pooler URL (Functions only)
+   
+   # Security:
+   PII_ENCRYPTION_KEY             # 32+ byte AES-256-GCM staging key (Never commit)
+   SESSION_HMAC_SECRET            # 32+ byte staging session secret (Never commit)
+   QR_HMAC_SECRET_V1              # 32+ byte staging QR secret (Never commit)
+   
+   # Gateways:
+   PAYHERE_MERCHANT_ID            # PayHere Sandbox Merchant ID
+   PAYHERE_MERCHANT_SECRET        # PayHere Sandbox Secret (Never commit)
+   PAYHERE_MODE                   # 'sandbox'
+   ADMIN_ALERT_EMAIL              # Staging admin alert email address
+   ALLOW_OSRM_DEMO_SERVER         # 'true' (if testing routing with OSRM demo server)
+   ```
+
+2. **Step 1B: Local PowerShell Environment Setup for Database Verification:**
+   Run these exact PowerShell commands in your local terminal. Replace `<staging-project-ref>` and `<db-password>` with your staging Supabase database credentials.
+
+   > [!IMPORTANT]
+   > **Use Supabase Session Pooler (Port 5432):**  
+   > Direct database hosts (`db.<project-ref>.supabase.co`) resolve exclusively via IPv6. If your network or Windows host does not have full IPv6 transit, use the Supabase Session Pooler URL (`aws-0-<region>.pooler.supabase.com:5432/postgres`) to connect over IPv4.
+
+   ```powershell
+   # 1. Set Staging Confirmation Ref (Minimum 6 characters matching the project ref in your database URL)
+   $env:STAGING_CONFIRM = "<staging-project-ref>"
+
+   # 2. Set Staging Database Pooler URL (Password will never be logged or printed by the script)
+   $env:DATABASE_URL = "postgresql://postgres.<staging-project-ref>:<db-password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
+   ```
+
+3. **Step 1C: Clean Up Secrets After Staging Run:**
+   Immediately after the staging database check completes, remove `DATABASE_URL` and `STAGING_CONFIRM` from your local PowerShell session:
+   ```powershell
+   Remove-Item Env:\DATABASE_URL
+   Remove-Item Env:\STAGING_CONFIRM
+   ```
+
+---
+
+## 2. Step 1: Apply Migrations 001 to 014 to Staging
+
+If migrations have not yet been applied, apply them in order via Supabase CLI or SQL editor:
+- `supabase/migrations/001_initial_schema.sql` (FROZEN)
+- `supabase/migrations/002_blueprint_tables.sql` (FROZEN)
+- `supabase/migrations/003_triggers_views_procedures.sql` (FROZEN)
+- `supabase/migrations/004_rls_policies.sql` (FROZEN)
+- `supabase/migrations/005_security_hardening.sql` (FROZEN)
+- `supabase/migrations/006_v2_marketplace.sql` (FROZEN)
+- `supabase/migrations/007_processed_webhook_events.sql` (FROZEN)
+- `supabase/migrations/008_atomic_webhook_and_auth_hardening.sql` (FROZEN)
+- `supabase/migrations/009_bootstrap_session_and_alerts.sql` (FROZEN)
+- `supabase/migrations/010_users_column_privileges_and_guest_tokens.sql` (FROZEN)
+- `supabase/migrations/011_tours_performance_indexes.sql` (FROZEN)
+- `supabase/migrations/012_strict_customer_insert_rls.sql` (FROZEN)
+- `supabase/migrations/013_website_manager_pii_policy.sql` (FROZEN)
+- `supabase/migrations/014_admin_bookings_console.sql` (Candidate / Provisional)
+
+---
+
+## 3. Step 2: Execute Authoritative Staging Verification Suite
+
+Run the automated verification suite against real Postgres:
+
+```powershell
+node scripts/verify-staging-postgres.mjs
+```
+
+### Expected Output Summary
+The script will perform 12 rigorous real-Postgres security and concurrency tests:
+```text
+[SAFETY CHECK] Target verified: host=aws-0-ap-south-1.pooler.supabase.com, db=postgres, ref=<staging-project-ref> (PASSED)
+[MIGRATIONS LEDGER] Verified applied migrations integrity (001 - 013 FROZEN; 014 Candidate).
+[TEST 1] Parallel claim_admin_bootstrap_tx race serialization (PASSED)
+[TEST 2] Parallel duplicate webhook delivery idempotency (PASSED)
+[TEST 3] Atomic webhook rollback on amount mismatch / error (PASSED)
+[TEST 4] Forged UPDATE of role, status, mfa_enabled blocked under authenticated (PASSED)
+[TEST 5] Serverless rate limiting check_and_increment_rate_limit & cleanup (PASSED)
+[TEST 6] Guest checkout single-use token claim serialization (PASSED)
+[TEST 7] Two-Customer RLS isolation on public.tours (PASSED)
+[TEST 8] Real-table checkout -> webhook confirmation RPC -> My Bookings query isolation (PASSED)
+[TEST 9] Concurrent balance payments on same booking serialized cleanly (PASSED)
+[TEST 10] Duplicate IPN webhook idempotency (ALREADY_PROCESSED) (PASSED)
+[TEST 11] Overpayment retention (Wire first, then Card balance) in ledger (PASSED)
+[TEST 12] Website Manager permission hardening, atomic functions & two-customer chauffeur isolation (PASSED)
+```
+
+---
+
+## 4. Short Checklist of What to Send Back (Redacted Output Only)
+
+When reporting staging execution results, paste only the following redacted output:
+
+- [ ] **Safety Check Line**: Confirm host verified and production keywords rejected:
+  `[SAFETY CHECK] Target verified: host=aws-0-ap-south-1.pooler.supabase.com, db=postgres, ref=REDACTED`
+- [ ] **Migration Checksum Status**: Confirm 14 migrations verified or list any mismatch:
+  `[MIGRATIONS LEDGER] Verified 14 applied migrations with SHA-256 integrity`
+- [ ] **Tests 1 to 12 Status**: Confirm all 12 staging database tests completed with ZERO errors.
+- [ ] **Mock Seed Verification Status (`scripts/seed-mock-data.mjs`)**:
+  - *Explicit Note:* The mock seed script `scripts/seed-mock-data.mjs` has only been verified via dry-run and has NOT yet been run against a live PostgreSQL instance.
+  - Execute `node scripts/seed-mock-data.mjs` against staging PostgreSQL.
+  - Query and verify exact row counts:
+    - `SELECT count(*) FROM public.users;`
+    - `SELECT count(*) FROM public.tours;`
+    - `SELECT count(*) FROM public.hotels;`
+    - `SELECT count(*) FROM public.tour_stops;`
+    - Confirm all seeded statuses match expected operational states.
+- [ ] **NEEDS STAGING RUN Item - `/admin/styleguide` Authenticated 404 Guard**:
+  Verify via `curl -i` that a signed-in `ADMIN` session requesting `/admin/styleguide` on the deployed staging instance returns an HTTP 404 (via `notFound()`) and not an HTTP 200 or redirect loop.
+- [ ] **Elapsed Execution Time**: e.g., `Total duration: 14.2s`.
+
+> [!NOTE]
+> The verification script **never prints connection strings, passwords, or customer PII**. You do not need to scrub passwords or secret tokens because none are ever output by the script.
+
+---
+
+## 5. What to Do When a Check Fails
+
+If any migration or verification test fails during staging execution:
+
+1. **DO NOT Edit Applied Migrations (001 to 013):**
+   - Migrations `001` through `013` are frozen. Never modify their SQL text or re-order them.
+2. **Capture the Full Error Details:**
+   - **PostgreSQL Error Code:** e.g., `42501` (insufficient_privilege), `42P01` (undefined_table), `23505` (unique_violation), `40001` (serialization_failure), or `P0001` (raise_exception).
+   - **Failing SQL Statement:** Exact query that threw the error.
+   - **PostgreSQL Error Message & Context:** Full error message emitted by Postgres.
+3. **Migration 014 versus Post-Staging Fixes:**
+   - If Migration `014` failed during syntax evaluation or initial apply, the fix can be applied to `014_admin_bookings_console.sql` before final staging sign-off.
+   - Once Migration `014` is applied to staging/production, **any subsequent fix must become `015_*.sql` onward**. Never mutate an already-applied migration in-place.

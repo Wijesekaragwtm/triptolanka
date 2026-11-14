@@ -1,0 +1,20 @@
+=== EXIT CODE: 1 ===
+
+=== STDERR ===
+(node:3244) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<REPO_ROOT>/src/server/env.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\<REPO_ROOT>\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+file:///<REPO_ROOT>/src/server/env.ts:508
+      throw new Error(
+            ^
+
+Error: FATAL SECURITY VIOLATION (MOCK-02): DEMO_PASSPHRASE cannot be configured in production environment.
+    at validateEnv (file:///<REPO_ROOT>/src/server/env.ts:508:13)
+    at file:///<REPO_ROOT>/src/server/env.ts:608:20
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async node:internal/modules/esm/loader:650:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)
+
+Node.js v26.13.0

@@ -1,0 +1,10 @@
+=== PRE-DEPLOY GATE: Mock Leakage Gate ===
+Command: node scripts/check-mock-leakage-gate.mjs
+Env: APP_ENV=production
+Exit Code: 0
+
+--- STDOUT ---
+⏳ [CHECK:MOCK-GATE] Verifying build output contains 0 mock watermarks and 0 mock banners...
+✅ [PASS] Verified 0 mock document watermarks and 0 mock banner strings in build output.
+
+--- STDERR ---

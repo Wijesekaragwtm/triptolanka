@@ -1,0 +1,9 @@
+=== TEST: PRE-DEPLOY / BUILD GATE FAILURE ON MOCK WATERMARK LEAKAGE ===
+Command: node scripts/check-mock-leakage-gate.mjs
+Exit Code: 1
+
+Raw Output:
+⏳ [CHECK:MOCK-GATE] Verifying build output contains 0 mock watermarks and 0 mock banners...
+
+❌ [FAIL] Production build rejected due to mock leakage:
+❌ [MOCK_WATERMARK_LEAK] Found in .next/server/app/sample-leak-doc.html: Mock document watermark leaked into output ("SAMPLE: NOT A REAL BOOKING")

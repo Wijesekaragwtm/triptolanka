@@ -1,0 +1,69 @@
+========================================================================
+          GENESIS DESIGN SYSTEM - WCAG 2.2 AA CONTRAST AUDIT             
+========================================================================
+Generated: 2026-11-10T05:08:59.803Z
+
+Standard Thresholds:
+  - Body & UI Normal Text (SC 1.4.3 AA):  >= 4.5:1
+  - Large Text / Headings (SC 1.4.3 AA):   >= 3.0:1
+  - UI Components & Controls (SC 1.4.11): >= 3.0:1
+
+------------------------------------------------------------------------
+RELATIVE LUMINANCE OF KEY TOKENS
+------------------------------------------------------------------------
+  #FAF9F5   : L = 0.9467
+  #FFFFFF   : L = 1.0000
+  #1A1A1A   : L = 0.0103
+  #5B5DE8   : L = 0.1588
+  #4F46E5   : L = 0.1170
+  #0B0B0F   : L = 0.0034
+  #141418   : L = 0.0071
+  #F3F3F6   : L = 0.8981
+  #6264EF   : L = 0.1794
+  #000000   : L = 0.0000
+
+------------------------------------------------------------------------
+LIGHT THEME AUDIT (Background: #FAF9F5, Surface: #FFFFFF)
+------------------------------------------------------------------------
+  [PASS] Text Primary on BG                                  : 16.52:1 (Req: 4.5:1)
+  [PASS] Text Primary on Surface                             : 17.40:1 (Req: 4.5:1)
+  [PASS] Text Muted on BG                                    :  7.08:1 (Req: 4.5:1)
+  [PASS] Text Muted on Surface                               :  7.46:1 (Req: 4.5:1)
+  [PASS] Button Text (#FFFFFF) on Primary Fill (#5B5DE8)     :  5.03:1 (Req: 4.5:1)
+  [PASS] Button Text (#FFFFFF) on Primary Hover (#4F46E5)    :  6.29:1 (Req: 4.5:1)
+  [PASS] Primary Fill (#5B5DE8) on BG (UI boundary)          :  4.77:1 (Req: 3.0:1)
+  [PASS] Primary Fill (#5B5DE8) on Surface (UI boundary)     :  5.03:1 (Req: 3.0:1)
+  [PASS] Success Text (#047857) on Surface                   :  5.48:1 (Req: 4.5:1)
+  [PASS] Success Text (#047857) on Success BG (#ECFDF5)      :  5.21:1 (Req: 4.5:1)
+  [PASS] Warning Text (#B45309) on Surface                   :  5.02:1 (Req: 4.5:1)
+  [PASS] Warning Text (#B45309) on Warning BG (#FFFBEB)      :  4.84:1 (Req: 4.5:1)
+  [PASS] Error Text (#B91C1C) on Surface                     :  6.47:1 (Req: 4.5:1)
+  [PASS] Error Text (#B91C1C) on Error BG (#FEF2F2)          :  5.91:1 (Req: 4.5:1)
+
+------------------------------------------------------------------------
+DARK THEME AUDIT (Background: #0B0B0F, Surface: #141418)
+------------------------------------------------------------------------
+  [PASS] Text Primary on BG                                  : 17.74:1 (Req: 4.5:1)
+  [PASS] Text Primary on Surface                             : 16.59:1 (Req: 4.5:1)
+  [PASS] Text Muted on BG                                    :  7.37:1 (Req: 4.5:1)
+  [PASS] Text Muted on Surface                               :  6.89:1 (Req: 4.5:1)
+  [PASS] Button Text (#FFFFFF) on Primary Fill (#5B5DE8)     :  5.03:1 (Req: 4.5:1)
+  [PASS] Button Text (#FFFFFF) on Primary Hover (#6264EF)    :  4.58:1 (Req: 4.5:1)
+  [PASS] Primary Fill (#5B5DE8) on Surface (UI boundary)     :  3.65:1 (Req: 3.0:1)
+  [PASS] Primary Fill (#5B5DE8) on BG (UI boundary)          :  3.91:1 (Req: 3.0:1)
+  [PASS] Primary Hover (#6264EF) on Surface (UI boundary)    :  4.01:1 (Req: 3.0:1)
+  [PASS] Primary Hover (#6264EF) on BG (UI boundary)         :  4.29:1 (Req: 3.0:1)
+  [PASS] Success Text (#34D399) on Surface                   :  9.56:1 (Req: 4.5:1)
+  [PASS] Success Text (#34D399) on Dark BG                   : 10.22:1 (Req: 4.5:1)
+  [PASS] Warning Text (#FBBF24) on Surface                   : 11.01:1 (Req: 4.5:1)
+  [PASS] Warning Text (#FBBF24) on Dark BG                   : 11.77:1 (Req: 4.5:1)
+  [PASS] Error Text (#F87171) on Surface                     :  6.64:1 (Req: 4.5:1)
+  [PASS] Error Text (#F87171) on Dark BG                     :  7.10:1 (Req: 4.5:1)
+
+------------------------------------------------------------------------
+KEY VERIFIED INVARIANTS:
+  - Dark hover token #6264EF against white text (#FFFFFF): 4.58:1 (PASSES WCAG AA normal text >= 4.5:1)
+  - Dark hover token #6264EF against dark surface (#141418): 4.01:1 (PASSES WCAG SC 1.4.11 UI control >= 3.0:1)
+  - Primary fill #5B5DE8 is identical across light and dark themes.
+  - Rejected Option B (#6E71F2 / #7B7DF6) completely excised from active design tokens.
+========================================================================

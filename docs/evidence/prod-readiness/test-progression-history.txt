@@ -1,0 +1,112 @@
+========================================================================================
+                  PEARLIANS TEST SUITE PROGRESSION HISTORY LEDGER                       
+========================================================================================
+Generated: 2026-11-09T18:56:57.752Z
+Baseline Tag: staging-prep-merged
+
+----------------------------------------------------------------------------------------
+1. BASELINE AT staging-prep-merged (VERIFIED BY VITEST JSON REPORTER)
+----------------------------------------------------------------------------------------
+Total Verified Tests: 169
+Total Test Files:     22
+
+Per-File Baseline Distribution:
+  - tests/unit/golden_vectors.test.ts                      : 20 tests
+  - tests/unit/payhere_webhook.test.ts                     : 17 tests
+  - tests/unit/admin_bootstrap_safety.test.ts              : 15 tests
+  - tests/unit/auth_escalation_negative.test.ts            : 15 tests
+  - supabase/tests/schema_and_triggers.test.ts             : 11 tests
+  - src/server/env.test.ts                                 : 9 tests
+  - tests/unit/api_and_middleware.test.ts                  : 8 tests
+  - tests/unit/auth_and_security.test.ts                   : 8 tests
+  - tests/unit/post_tour_settlement.test.ts                : 7 tests
+  - tests/unit/pre_deploy_check.test.ts                    : 7 tests
+  - tests/unit/cancellation_policy.test.ts                 : 6 tests
+  - tests/unit/confirmation_letter.test.ts                 : 6 tests
+  - tests/unit/dynamic_vehicles_and_stays.test.ts          : 6 tests
+  - tests/unit/pricing_v2_marketplace.test.ts              : 6 tests
+  - tests/unit/route_engine.test.ts                        : 5 tests
+  - supabase/tests/trigger_logic.test.ts                   : 4 tests
+  - tests/unit/dispatch_reassignment.test.ts               : 4 tests
+  - tests/unit/seo_and_hardening.test.ts                   : 4 tests
+  - tests/unit/voucher_and_operations.test.ts              : 4 tests
+  - tests/unit/admin_alerts.test.ts                        : 3 tests
+  - tests/unit/pricing_engine.test.ts                      : 2 tests
+  - tests/unit/session_latency_benchmark.test.ts           : 2 tests
+
+----------------------------------------------------------------------------------------
+2. COMMIT-BY-COMMIT PROGRESSION FROM STAGING-PREP-MERGED TO HEAD
+----------------------------------------------------------------------------------------
+| Index | Commit   | Message Summary                                            | Tests | Delta |
+|-------|----------|------------------------------------------------------------|-------|-------|
+| 0     | BASELINE | Tag: staging-prep-merged (verified vitest json)             |   169 |   --  |
+| 1     | 81cc38e  | feat(navigation): implement central role RBAC navigatio... |   179 |   +10 |
+| 2     | 2b32d85  | feat(navigation): complete Item 1 production readiness ... |   204 |   +25 |
+| 3     | 78a88dc  | feat(navigation): complete authorization depth with ser... |   221 |   +17 |
+| 4     | a30c5ea  | feat(security): database-backed status check on page lo... |   238 |   +17 |
+| 5     | e962966  | feat(data): production demo data elimination with hones... |   249 |   +11 |
+| 6     | 544aa3a  | feat(seo): complete per-route metadata, dynamic sitemap... |   267 |   +18 |
+| 7     | 9ced479  | feat(security): opening items 1-9 - wired inventory, ID... |   276 |    +9 |
+| 8     | 3536116  | feat(account): PR-G7 real traveler bookings, ownership ... |   283 |    +7 |
+| 9     | 20ea086  | feat(readiness): complete items A-K and Item 3 Genesis ... |   292 |    +9 |
+| 10    | ea6a8d3  | fix(readiness): address user review fixes 1-8 for condi... |   293 |    +1 |
+| 11    | 884ecc1  | fix(readiness): address user review fixes 1-8: exact te... |   295 |    +2 |
+| 12    | 31626c3  | fix(readiness): address review items 1-9 on tokens, sta... |   295 |    +0 |
+| 13    | 70d4e71  | feat(prod-readiness): address review items 1-8 (scrub l... |   311 |   +16 |
+| 14    | f562d57  | docs: incorporate owner decisions and changes into ADMI... |   311 |    +0 |
+| 15    | f59c823  | feat(genesis): Build Step 1 - Genesis foundation tokens... |   326 |   +15 |
+| 16    | 358d893  | fix(readiness): address review items 1-8 (dark hover AA... |   333 |    +7 |
+
+----------------------------------------------------------------------------------------
+3. CURRENT HEAD / WORKING TREE STATUS
+----------------------------------------------------------------------------------------
+Total Tests at HEAD / Working Tree: 497
+Net Tests Added Since Baseline:     +328
+Total Test Suites:                  38
+
+Per-File Distribution at HEAD:
+  - <REPO_ROOT>/tests/unit/page_guard_coverage.test.ts     : 119 tests (+119)
+  - <REPO_ROOT>/tests/unit/booking_ownership_idor.test.ts  :  30 tests (+30)
+  - <REPO_ROOT>/tests/unit/payhere_webhook.test.ts         :  25 tests (+25)
+  - <REPO_ROOT>/tests/unit/seo_and_hardening.test.ts       :  25 tests (+25)
+  - <REPO_ROOT>/tests/unit/admin_bookings_console.test.ts  :  21 tests (+21)
+  - <REPO_ROOT>/tests/unit/golden_vectors.test.ts          :  20 tests (+20)
+  - <REPO_ROOT>/tests/unit/server_page_authorization.test.ts:  20 tests (+20)
+  - <REPO_ROOT>/tests/unit/navigation_and_progressive_enhancement.test.ts:  18 tests (+18)
+  - <REPO_ROOT>/tests/unit/admin_bootstrap_safety.test.ts  :  15 tests (+15)
+  - <REPO_ROOT>/tests/unit/auth_escalation_negative.test.ts:  15 tests (+15)
+  - <REPO_ROOT>/tests/unit/demo_data_production_invariant.test.ts:  15 tests (+15)
+  - <REPO_ROOT>/tests/unit/cancellation_policy.test.ts     :  14 tests (+14)
+  - <REPO_ROOT>/supabase/tests/schema_and_triggers.test.ts :  12 tests (+12)
+  - <REPO_ROOT>/src/server/env.test.ts                     :  11 tests (+11)
+  - <REPO_ROOT>/tests/unit/genesis_base_components.test.tsx:  11 tests (+11)
+  - <REPO_ROOT>/tests/unit/route_access_matrix.test.ts     :  10 tests (+10)
+  - <REPO_ROOT>/tests/unit/url_sanitization.test.ts        :   9 tests (+9)
+  - <REPO_ROOT>/tests/unit/api_and_middleware.test.ts      :   8 tests (+8)
+  - <REPO_ROOT>/tests/unit/auth_and_security.test.ts       :   8 tests (+8)
+  - <REPO_ROOT>/tests/unit/admin_finance.test.ts           :   7 tests (+7)
+  - <REPO_ROOT>/tests/unit/post_tour_settlement.test.ts    :   7 tests (+7)
+  - <REPO_ROOT>/tests/unit/pre_deploy_check.test.ts        :   7 tests (+7)
+  - <REPO_ROOT>/tests/unit/confirmation_letter.test.ts     :   6 tests (+6)
+  - <REPO_ROOT>/tests/unit/dynamic_vehicles_and_stays.test.ts:   6 tests (+6)
+  - <REPO_ROOT>/tests/unit/page_error_status_guards.test.ts:   6 tests (+6)
+  - <REPO_ROOT>/tests/unit/placeholder_checkout_override.test.ts:   6 tests (+6)
+  - <REPO_ROOT>/tests/unit/pricing_v2_marketplace.test.ts  :   6 tests (+6)
+  - <REPO_ROOT>/tests/unit/route_engine.test.ts            :   5 tests (+5)
+  - <REPO_ROOT>/supabase/tests/trigger_logic.test.ts       :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/dispatch_reassignment.test.ts   :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/no_raw_colors_lint.test.ts      :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/page_guard_cache_policy.test.ts :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/theme_csp_hash.test.ts          :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/voucher_and_operations.test.ts  :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/wcag_contrast.test.ts           :   4 tests (+4)
+  - <REPO_ROOT>/tests/unit/admin_alerts.test.ts            :   3 tests (+3)
+  - <REPO_ROOT>/tests/unit/pricing_engine.test.ts          :   2 tests (+2)
+  - <REPO_ROOT>/tests/unit/session_latency_benchmark.test.ts:   2 tests (+2)
+
+========================================================================================
+VERIFICATION SUMMARY:
+  - Every baseline test from staging-prep-merged (169 tests) is strictly accounted for.
+  - All additions (+328 tests) are new security, auth, RBAC, pricing,
+    webhook resilience, session latency, and booking ownership tests.
+========================================================================================
