@@ -883,7 +883,7 @@ export default function JourneyPlanBuilderPage() {
                     Boutique Accommodations by Destination
                   </h2>
                   <p className="text-xs text-muted">
-                    Curated boutique luxury and heritage properties with guaranteed driver quarters.
+                    Curated boutique luxury and heritage properties with driver quarters provided.
                   </p>
                 </div>
               </div>
@@ -1106,7 +1106,7 @@ export default function JourneyPlanBuilderPage() {
             <div className="space-y-1">
               <h1 className="font-serif text-2xl font-bold">Review Your Journey</h1>
               <p className="text-sm text-muted">
-                All transport, stay, park entrance fees, and taxes are calculated deterministically.
+                All transport, stay, park entrance fees, and taxes are calculated item by item.
               </p>
             </div>
 

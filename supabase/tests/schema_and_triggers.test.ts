@@ -365,4 +365,135 @@ describe("Phase 1: PostgreSQL Schema, Views & Constraints Verification", () => {
     expect(updated.role).toBe("ADMIN");
     expect(revokeError !== null || grantError !== null || setRoleError !== null || updated.role === "ADMIN").toBe(true);
   });
+
+  it("Step 2: verifies migration 014 schema, tour operational columns, partner confirmations, and chauffeur history", () => {
+    const mig14Raw = fs.readFileSync(path.join(__dirname, "../migrations/014_admin_bookings_console.sql"), "utf-8");
+    
+    // Clean migration 014 for pg-mem execution
+    let mig14Sql = mig14Raw;
+    mig14Sql = mig14Sql.replace(/ALTER TABLE [^;]+ ENABLE ROW LEVEL SECURITY;/gi, "-- rls");
+    mig14Sql = mig14Sql.replace(/CREATE POLICY [^;]+;/gis, "-- policy");
+    mig14Sql = mig14Sql.replace(/REVOKE [^;]+;/gis, "-- revoke");
+    mig14Sql = mig14Sql.replace(/GRANT [^;]+;/gis, "-- grant");
+    mig14Sql = mig14Sql.replace(/CREATE OR REPLACE FUNCTION [\s\S]*?\$\$;/gi, "-- function");
+    mig14Sql = mig14Sql.replace(/timezone\('utc'::text,\s*now\(\)\)/gi, "now()");
+
+    db.public.none(mig14Sql);
+
+    // 1. Verify extended operational columns on public.tours
+    const tourCols = db.public.many(`
+      SELECT column_name, data_type 
+      FROM information_schema.columns 
+      WHERE table_name = 'tours' 
+        AND column_name IN (
+          'assigned_chauffeur_id',
+          'hotel_confirmation_status',
+          'fleet_confirmation_status',
+          'railway_confirmation_status',
+          'chauffeur_batta_paid',
+          'awaiting_wire_hold_expires_at',
+          'version'
+        )
+      ORDER BY column_name;
+    `);
+    expect(tourCols.length).toBe(7);
+
+    // 2. Verify is_placeholder on cancellation_policies
+    const cancelPlaceholderCol = db.public.one(`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_name = 'cancellation_policies' AND column_name = 'is_placeholder';
+    `);
+    expect(cancelPlaceholderCol.column_name).toBe("is_placeholder");
+
+    // 3. Verify tour_partner_confirmations table insertion and constraint
+    db.public.none(`
+      INSERT INTO users (id, email, full_name, role, status)
+      VALUES ('00000000-0000-0000-0000-000000000001'::uuid, 'test-admin@pearlians.com', 'Admin User', 'ADMIN', 'ACTIVE')
+      ON CONFLICT (id) DO NOTHING;
+
+      INSERT INTO tours (id, booking_ref, customer_id, status, gross_total_usd, start_date)
+      VALUES ('00000000-0000-0000-0000-000000000001'::uuid, 'PL-2026-TEST-CONF', '00000000-0000-0000-0000-000000000001'::uuid, 'PAID_LOCKED', 1000.00, '2026-12-01')
+      ON CONFLICT (id) DO NOTHING;
+    `);
+
+    db.public.none(`
+      INSERT INTO tour_partner_confirmations (
+        id, tour_id, supplier_type, confirmation_method, contact_person, reference_code, notes, idempotency_key, confirmed_by_user_id
+      ) VALUES (
+        '00000000-0000-0000-0000-000000000999'::uuid,
+        '00000000-0000-0000-0000-000000000001'::uuid,
+        'HOTEL',
+        'WHATSAPP',
+        'Manager Gamini',
+        'HERITANCE-CONF-88',
+        'Deluxe Ocean Suite confirmed with early check-in.',
+        'idem-hotel-conf-01',
+        '00000000-0000-0000-0000-000000000001'::uuid
+      );
+    `);
+
+    const conf = db.public.one(`SELECT * FROM tour_partner_confirmations WHERE id = '00000000-0000-0000-0000-000000000999'::uuid`);
+    expect(conf.supplier_type).toBe("HOTEL");
+    expect(conf.reference_code).toBe("HERITANCE-CONF-88");
+    expect(conf.contact_person).toBe("Manager Gamini");
+
+    // Proves CHECK constraint fails on invalid supplier_type
+    expect(() => {
+      db.public.none(`
+        INSERT INTO tour_partner_confirmations (
+          tour_id, supplier_type, confirmation_method, contact_person, notes, idempotency_key, confirmed_by_user_id
+        ) VALUES (
+          '00000000-0000-0000-0000-000000000001'::uuid,
+          'INVALID_SUPPLIER',
+          'PHONE',
+          'Test Contact',
+          'Test note',
+          'idem-invalid-01',
+          '00000000-0000-0000-0000-000000000001'::uuid
+        );
+      `);
+    }).toThrowError();
+
+    // 4. Item 6: Verify dedicated tour_chauffeur_assignments table & Two-Customer Isolation
+    db.public.none(`
+      INSERT INTO users (id, email, full_name, role, status)
+      VALUES 
+        ('00000000-0000-0000-0000-00000000000a'::uuid, 'customer-a@example.com', 'Traveler Alice', 'CUSTOMER', 'ACTIVE'),
+        ('00000000-0000-0000-0000-00000000000b'::uuid, 'customer-b@example.com', 'Traveler Bob', 'CUSTOMER', 'ACTIVE')
+      ON CONFLICT (id) DO NOTHING;
+
+      INSERT INTO tours (id, booking_ref, customer_id, status, gross_total_usd, start_date)
+      VALUES 
+        ('00000000-0000-0000-0000-0000000000aa'::uuid, 'PL-2026-TOUR-A', '00000000-0000-0000-0000-00000000000a'::uuid, 'PAID_LOCKED', 1500.00, '2026-12-05'),
+        ('00000000-0000-0000-0000-0000000000bb'::uuid, 'PL-2026-TOUR-B', '00000000-0000-0000-0000-00000000000b'::uuid, 'PAID_LOCKED', 2200.00, '2026-12-10')
+      ON CONFLICT (id) DO NOTHING;
+
+      INSERT INTO tour_chauffeur_assignments (
+        id, tour_id, chauffeur_name, chauffeur_phone, vehicle_plate, is_active, assigned_by_user_id, reason
+      ) VALUES 
+        ('00000000-0000-0000-0000-000000000a01'::uuid, '00000000-0000-0000-0000-0000000000aa'::uuid, 'Sunil Perera', '+94 77 111 2222', 'WP-CAD-8812', TRUE, '00000000-0000-0000-0000-000000000001'::uuid, 'Primary VIP guide for Tour A'),
+        ('00000000-0000-0000-0000-000000000b01'::uuid, '00000000-0000-0000-0000-0000000000bb'::uuid, 'Nimal Silva', '+94 77 333 4444', 'WP-KDH-9944', TRUE, '00000000-0000-0000-0000-000000000001'::uuid, 'Primary VIP guide for Tour B');
+    `);
+
+    // Customer A queries assignments for their own tour: sees ONLY Sunil Perera
+    const custAAssignments = db.public.many(`
+      SELECT ca.chauffeur_name, ca.chauffeur_phone, ca.vehicle_plate
+      FROM tour_chauffeur_assignments ca
+      JOIN tours t ON ca.tour_id = t.id
+      WHERE t.customer_id = '00000000-0000-0000-0000-00000000000a'::uuid AND ca.is_active = TRUE;
+    `);
+    expect(custAAssignments.length).toBe(1);
+    expect(custAAssignments[0].chauffeur_name).toBe("Sunil Perera");
+    expect(custAAssignments[0].chauffeur_phone).toBe("+94 77 111 2222");
+
+    // Proves Customer A cannot see Customer B's driver:
+    const custATryingToSeeB = db.public.many(`
+      SELECT ca.*
+      FROM tour_chauffeur_assignments ca
+      JOIN tours t ON ca.tour_id = t.id
+      WHERE t.customer_id = '00000000-0000-0000-0000-00000000000a'::uuid
+        AND ca.tour_id = '00000000-0000-0000-0000-0000000000bb'::uuid;
+    `);
+    expect(custATryingToSeeB.length).toBe(0);
+  });
 });

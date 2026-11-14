@@ -8,7 +8,7 @@ const publicMetadataFiles = [
   { path: 'src/app/policies/layout.tsx', name: '/policies' },
   { path: 'src/app/auth/sign-in/layout.tsx', name: '/auth/sign-in' },
   { path: 'src/app/auth/sign-up/layout.tsx', name: '/auth/sign-up' },
-  { path: 'src/app/verify/[ref]/page.tsx', name: '/verify/[ref]' },
+  { path: 'src/app/verify/[ref]/layout.tsx', name: '/verify/[ref]' },
   { path: 'src/app/unavailable/page.tsx', name: '/unavailable' }
 ];
 

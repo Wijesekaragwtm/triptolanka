@@ -67,6 +67,61 @@ In staging or preview deployments running in `MOCK_MODE`:
 
 ---
 
+
+---
+
+## 0.5 Owner Domain, Infrastructure & Gateway Setup Checklist (All Steps Owned by Owner)
+
+> [!IMPORTANT]
+> The following steps are manual infrastructure configuration tasks that must be performed directly by the SYSTEM OWNER in their respective cloud and registrar dashboards. The AI agent cannot and will not execute these tasks.
+
+### Checklist of Owner Actions:
+
+- [ ] **1. Netlify Production Custom Domain (`triptolanka.lk`):**
+  - **Action (Owner):** Log into Netlify Dashboard -> Select Production Site -> **Site Configuration** -> **Domain Management** -> **Custom domains** -> Click **Add a domain**.
+  - Enter `triptolanka.lk`. Set `triptolanka.lk` as the primary apex domain.
+  - Netlify displays the exact DNS records required for your specific site.
+  - **Warning:** Do not use hardcoded IP addresses or CNAME targets from memory or third-party guides. Copy the exact records displayed in Netlify's domain management page.
+
+- [ ] **2. DNS Records Configuration (At Domain Registrar / DNS Provider):**
+  - **Action (Owner):** Create the DNS records (Apex A/ALIAS record and `www` CNAME record) exactly as provided by Netlify's domain management interface.
+  - **WWW to Apex Redirect:** Handled automatically by Netlify once the apex and www domains are configured in Netlify's domain panel.
+
+- [ ] **3. SSL / TLS Certificate Provisioning:**
+  - **Action (Owner):** In Netlify Domain Management, click **Provision certificate** (Let's Encrypt) once DNS propagation completes.
+  - **HSTS Policy:** Enable HSTS *only* after DNS and SSL stability are verified over several days.
+
+- [ ] **4. Build Environment Configuration:**
+  - **Action (Owner):** Set `SITE_URL=https://triptolanka.lk` and `NEXT_PUBLIC_SITE_URL=https://triptolanka.lk` in Netlify site environment variables before triggering any production build. Next.js inlines `NEXT_PUBLIC_*` at build time.
+
+- [ ] **5. Supabase Auth Site URL & Redirect Whitelists:**
+  - **Action (Owner):** In Supabase Dashboard -> **Authentication** -> **URL Configuration**:
+    - Set **Site URL** to: `https://triptolanka.lk`
+    - Add to **Redirect URLs**:
+      - `https://triptolanka.lk/**`
+      - `https://staging.triptolanka.lk/**`
+
+- [ ] **6. Google & Apple Sign-In OAuth Redirection:**
+  - **Action (Owner):** In Google Cloud Console (Credentials -> OAuth 2.0 Client IDs) and Apple Developer Console, update Authorized Redirect URIs to match your Supabase Auth callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`) and client origin (`https://triptolanka.lk`).
+
+- [ ] **7. PayHere Domain Registration & IPN Notification URL (`NEEDS OWNER INPUT`):**
+  - **Action (Owner):** Log into PayHere Merchant Portal.
+  - Confirm merchant domain approval and ensure `notify_url` allows `https://triptolanka.lk/api/webhooks/payhere`.
+  - *Status:* `NEEDS OWNER INPUT` (exact domain whitelisting and IPN firewall requirements are to be confirmed in your PayHere merchant account).
+
+- [ ] **8. Resend Sending Domain Verification (SPF, DKIM, DMARC):**
+  - **Action (Owner):** In Resend Dashboard -> **Domains** -> Add `triptolanka.lk`.
+  - Add the DNS records provided by Resend (DKIM CNAME, SPF TXT, DMARC TXT) at your DNS registrar.
+  - Confirm status reaches `Verified` before sending production customer emails.
+
+- [ ] **9. Staging Subdomain Isolation:**
+  - **Action (Owner):** Host staging on an isolated subdomain (e.g. `staging.triptolanka.lk` or a private Netlify preview).
+  - Staging automatically emits `X-Robots-Tag: noindex, nofollow` when `APP_ENV=staging`.
+
+- [ ] **10. Old Netlify Prototype Site (`pearlians.netlify.app`):**
+  - **Action (Owner):** The old prototype site is a separate retired repository/site and is NOT the target of any DNS records for `triptolanka.lk`.
+  - Default recommendation: Leave it untouched, ensure it has `noindex`, and archive it when convenient. This is an owner decision.
+
 ## 1. Authoritative Environment Variable Catalog (`Hotfix-5 Item 1`)
 
 This table is the **single source of truth** synchronized with `ENV_VARIABLE_CATALOG` in `src/server/env.ts` and `.env.example` (enforced by automated test in `src/server/env.test.ts`).

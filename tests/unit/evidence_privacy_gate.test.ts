@@ -8,13 +8,10 @@ describe('Privacy and Secrets Gate', () => {
   });
 
   it('fails when a planted violation exists', () => {
-    const testPattern = /(?:[A-Za-z]:[/\\]Users[/\\]|<REDACTED_USER>|G\.W\.<REDACTED_USER> Menaka|<REDACTED_PASSPHRASE>)/i;
-    expect(testPattern.test('<USER_HOME>\\Documents')).toBe(true);
-    expect(testPattern.test('<USER_HOME>/project')).toBe(true);
-    expect(testPattern.test('Logged in as <REDACTED_USER>')).toBe(true);
-    expect(testPattern.test('<REDACTED_USER>')).toBe(true);
-    expect(testPattern.test('DEMO_PASSPHRASE=<REDACTED>
+    const testPattern = /(?:[A-Za-z]:[/\\]Users[/\\]|<USER_NAME_FLAG>|G\.W\.<USER_NAME_FLAG> Menaka|DEMO_PASSPHRASE=[^\s]+)/i;
+    expect(testPattern.test('C:\\Users\\example')).toBe(true);
+    expect(testPattern.test('C:/Users/example')).toBe(true);
+    expect(testPattern.test('DEMO_PASSPHRASE=SomeSecret123')).toBe(true);
     expect(testPattern.test('<REPO_ROOT>/src/app')).toBe(false);
-    expect(testPattern.test('<USER_HOME>/.ssh')).toBe(false);
   });
 });

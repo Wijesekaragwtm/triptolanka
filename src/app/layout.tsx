@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     siteName: "TripToLanka Sri Lanka",
     title: "TripToLanka | Sri Lanka Bespoke Tour Engine & DMC",
     description:
-      "Craft your bespoke Sri Lanka journey with instant, honest pricing, fatigue-aware route planning, and verified chauffeur guides.",
+      "Craft your bespoke Sri Lanka journey with instant, honest pricing, comfort-first route planning, and verified chauffeur guides.",
   },
   twitter: {
     card: "summary_large_image",

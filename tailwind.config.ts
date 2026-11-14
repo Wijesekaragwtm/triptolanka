@@ -58,12 +58,12 @@ const config: Config = {
         border: "var(--border)",
       },
       fontFamily: {
-        display: ["var(--font-general-sans)", "Inter", "sans-serif"],
-        body: ["var(--font-dm-sans)", "var(--font-manrope)", "-apple-system", "sans-serif"],
+        display: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        body: ["var(--font-dm-sans)", "-apple-system", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
         // Legacy compatibility
-        serif: ["var(--font-general-sans)", "var(--font-fraunces)", "Georgia", "serif"],
-        sans: ["var(--font-dm-sans)", "var(--font-manrope)", "sans-serif"],
+        serif: ["Inter", "-apple-system", "BlinkMacSystemFont", "Georgia", "serif"],
+        sans: ["var(--font-dm-sans)", "sans-serif"],
       },
       borderRadius: {
         tag: "4px",

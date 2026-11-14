@@ -32,4 +32,13 @@ test.describe("TripToLanka Brand & Document Text Verification", () => {
     expect(formatted).toBe("TL-2026-8812");
     expect(formatted).not.toContain("PL-");
   });
+
+  test("360px viewport screenshot for admin readiness", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/admin/readiness", { waitUntil: "networkidle" });
+    await page.screenshot({ path: "docs/evidence/prod-readiness/brand-screenshots/admin-readiness-light-360px.png", fullPage: true });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.screenshot({ path: "docs/evidence/prod-readiness/brand-screenshots/admin-readiness-dark-360px.png", fullPage: true });
+  });
 });
+

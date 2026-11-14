@@ -15,7 +15,7 @@ export default function PoliciesPage() {
         <div className="text-center space-y-2 pt-4">
           <h1 className="font-serif text-3xl sm:text-4xl font-bold">Policies & Legal Terms</h1>
           <p className="text-xs text-muted max-w-lg mx-auto">
-            Transparent guarantees for custom Sri Lanka journeys. All cancellation rules are deterministic and managed under Sri Lanka Tourism Development Authority (SLTDA) standards.
+            Clear policies for custom Sri Lanka journeys. All cancellation rules are structured and managed under Sri Lanka Tourism Development Authority (SLTDA) standards.
           </p>
         </div>
 

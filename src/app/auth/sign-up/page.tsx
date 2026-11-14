@@ -32,7 +32,7 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
   {
     type: "CUSTOMER",
     title: "Traveler / Guest",
-    subtitle: "Custom-build bespoke multi-stop Sri Lanka tours with instant guaranteed pricing.",
+    subtitle: "Custom-build bespoke multi-stop Sri Lanka tours with instant, transparent pricing.",
     badge: "Instant Access",
     icon: Compass,
   },

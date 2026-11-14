@@ -56,10 +56,8 @@ The following infrastructure tasks must be performed by the system owner in thei
 ### 4.1 Netlify Production Domain
 1. In Netlify Dashboard: Go to **Site Configuration** > **Domain Management** > **Custom domains**.
 2. Click **Add a domain**, enter `triptolanka.lk`.
-3. Set `triptolanka.lk` as the primary domain; set `www.triptolanka.lk` to automatically redirect to apex.
-4. Netlify DNS / External DNS:
-   - Apex `A` Record: Point `triptolanka.lk` to `75.2.60.5` (Netlify load balancer).
-   - Subdomain `CNAME` Record: Point `www` to `pearlians.netlify.app` (or apex).
+3. Set `triptolanka.lk` as the primary domain; configure `www.triptolanka.lk` to redirect to apex.
+4. **DNS Configuration:** Netlify will display the exact DNS records required for your account and site. Copy the records directly from Netlify's domain management interface; do not rely on static IP addresses or third-party targets.
 5. Provision Netlify Managed SSL Certificate once DNS propagation completes.
 
 ### 4.2 Supabase Auth
@@ -69,13 +67,18 @@ The following infrastructure tasks must be performed by the system owner in thei
    - `https://triptolanka.lk/**`
    - `https://staging.triptolanka.lk/**`
 
-### 4.3 PayHere Merchant Portal
+### 4.3 PayHere Merchant Portal (`NEEDS OWNER INPUT`)
 1. Log into PayHere Merchant Portal.
-2. Update **Registered Domain / App URL** to `triptolanka.lk`.
-3. Confirm `notify_url` allows `https://triptolanka.lk/api/webhooks/payhere`.
+2. Confirm domain approval for `triptolanka.lk`.
+3. Ensure `notify_url` allows `https://triptolanka.lk/api/webhooks/payhere`.
+4. *Status:* `NEEDS OWNER INPUT` (confirm exact domain and IPN requirements in your PayHere merchant account).
 
 ### 4.4 Resend Email Verification
 1. Log into Resend Dashboard > **Domains**.
 2. Add `triptolanka.lk`.
 3. Add the required DNS records (SPF `TXT`, DKIM `CNAME`, DMARC `TXT`) provided by Resend.
 4. Verify domain status reaches `Verified` before sending production customer emails.
+
+### 4.5 Old Netlify Prototype Site (`pearlians.netlify.app`)
+- The old prototype site (`pearlians.netlify.app`) is a separate retired site and is NOT part of the DNS configuration for `triptolanka.lk`.
+- Default recommendation: Leave it untouched, ensure it has `noindex`, and archive it when convenient. This is an owner decision.
