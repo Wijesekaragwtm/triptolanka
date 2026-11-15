@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS PRODUCTION AUDIT & READINESS REPORT (PHASE 0 & 1)
 
 **Audit Date:** 2026-11-03  

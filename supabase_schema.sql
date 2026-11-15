@@ -1,5 +1,5 @@
 -- ============================================================================
--- PEARLIANS LUXURY SRI LANKA SAFARIS — SUPABASE POSTGRESQL SCHEMA (V3)
+-- TRIPTOLANKA LUXURY SRI LANKA SAFARIS — SUPABASE POSTGRESQL SCHEMA (V3)
 -- Supports: 5-Role RBAC (ADMIN, WEBSITE_MANAGER, CUSTOMER, HOTEL_OWNER, VEHICLE_OWNER),
 -- Place-First Routing with Route Order Indexes, Attractions & Duration Formulas,
 -- Hotel Room Types with Bed Capacities, Vehicle Seat & Luggage Fit Capacities,

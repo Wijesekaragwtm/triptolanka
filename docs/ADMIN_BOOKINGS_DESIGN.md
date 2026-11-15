@@ -6,7 +6,7 @@ This document provides the authoritative technical design, screen specifications
 
 ## 1. Executive Summary & Operational Scope
 
-The Admin Bookings Console is the primary operational cockpit for Pearlians operations staff (`ADMIN` and `WEBSITE_MANAGER`) to manage live bookings from deposit checkout through active tour completion. It bridges customer bookings with field suppliers (chauffeur guides, boutique hotels, wildlife safari jeeps, and Sri Lanka Railways).
+The Admin Bookings Console is the primary operational cockpit for TripToLanka operations staff (`ADMIN` and `WEBSITE_MANAGER`) to manage live bookings from deposit checkout through active tour completion. It bridges customer bookings with field suppliers (chauffeur guides, boutique hotels, wildlife safari jeeps, and Sri Lanka Railways).
 
 At launch, automated partner self-service portals (`/partner/hotel`, `/partner/vehicle`) are deferred. All supplier confirmations, driver assignments, and bank wire verifications are handled through this console with mandatory atomic audit logging.
 
@@ -76,7 +76,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
   - Refund Execution Methods:
     - `PAYHERE_REFUND`: Card reversal executed via PayHere Merchant Portal (`merchant.payhere.lk`), recorded with PayHere Refund ID (`PH-REF-XXXXX`).
     - `BANK_TRANSFER_REFUND`: Outgoing international SWIFT wire executed from corporate bank account, recorded with MT103 reference.
-  - Pearlians-Initiated Cancellation (Supplier failure, force majeure, safety): Refund all funds received per THE SPEC and the cancellation policy; refund timing stated strictly as "per PayHere or your bank" unless sourced. Zero invented guarantees or turnaround estimates.
+  - TripToLanka-Initiated Cancellation (Supplier failure, force majeure, safety): Refund all funds received per THE SPEC and the cancellation policy; refund timing stated strictly as "per PayHere or your bank" unless sourced. Zero invented guarantees or turnaround estimates.
   - Traveler Views: Clean status projections in traveler portal (`CANCELLED`, `PARTIALLY_REFUNDED`, `REFUNDED`), with Resend notification emails for each.
 - **Section G: Operational Dispatch Sheets & Printing**:
   - Support contact: Uses support number from `app_settings.operations_support_phone` (never hardcoded "24/7 hotline").
@@ -94,7 +94,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
    - `PAID_LOCKED`: Deposit threshold reached ($\ge 30\%$), inventory locked, supplier confirmations and chauffeur assignments enabled.
    - `IN_PROGRESS`: Tour is actively underway on the island.
    - `COMPLETED`: Tour has concluded. Ready for post-tour supplier settlement.
-   - `CANCELLED`: Tour cancelled by customer or Pearlians.
+   - `CANCELLED`: Tour cancelled by customer or TripToLanka.
 2. **`payment_status` (Financial State)**:
    - `UNPAID`: Zero payments recorded.
    - `DEPOSIT_PAID`: Deposit threshold satisfied ($\ge 30\%$), outstanding balance remains.
@@ -109,7 +109,7 @@ At launch, automated partner self-service portals (`/partner/hotel`, `/partner/v
 | `DRAFT` | `CANCELLED` | `ADMIN` / `SYSTEM` | Expired hold duration (72h bank wire / 15m card) or customer cancellation. Releases soft inventory holds. |
 | `PAID_LOCKED` | `IN_PROGRESS` | `ADMIN` only | Arrival date reached (`CURRENT_DATE >= start_date`). Chauffeur guide must be assigned. Staff note required. |
 | `IN_PROGRESS` | `COMPLETED` | `ADMIN` only | Departure date reached (`CURRENT_DATE >= end_date`). **Stays disabled** until the finance ledger writer exists, and then must run supplier settlement and ledger accruals in the same transaction. |
-| `PAID_LOCKED` | `CANCELLED` | `ADMIN` only | Customer or Pearlians cancellation. Computes cancellation tiers, executes refund, invalidates vouchers/letters with VOID watermark. |
+| `PAID_LOCKED` | `CANCELLED` | `ADMIN` only | Customer or TripToLanka cancellation. Computes cancellation tiers, executes refund, invalidates vouchers/letters with VOID watermark. |
 | `IN_PROGRESS` | `CANCELLED` | `ADMIN` only | Force majeure / emergency mid-tour curtailment. Requires fresh MFA and typed justification. |
 
 > [!IMPORTANT]

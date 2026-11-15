@@ -18,11 +18,11 @@ It allows comprehensive user-journey verification across traveler booking, partn
 
 | Role | Email | Display Name | Purpose |
 | :--- | :--- | :--- | :--- |
-| `ADMIN` | `mock.admin@pearlians.demo` | Mock Admin Operator | Full command center access, cancellations, refunds, settings. |
-| `CUSTOMER` | `mock.traveler@pearlians.demo` | Sarah Mock-Traveler | Lead guest for multi-stop custom tours and itinerary checkout. |
-| `PARTNER` | `mock.partner.hotel@pearlians.demo` | Mock Hotelier Ceylon | Accommodation partner viewing masked voucher check-ins. |
-| `DRIVER` | `mock.driver@pearlians.demo` | Kamal Mock-Chauffeur | Chauffeur viewing daily pickup legs and dispatch itinerary. |
-| `INFLUENCER` | `mock.influencer@pearlians.demo` | Elena Island Wanderer | Creator portal with referral code `MOCKISLAND50`. |
+| `ADMIN` | `mock.admin@example.com` | Mock Admin Operator | Full command center access, cancellations, refunds, settings. |
+| `CUSTOMER` | `mock.traveler@example.com` | Sarah Mock-Traveler | Lead guest for multi-stop custom tours and itinerary checkout. |
+| `PARTNER` | `mock.partner.hotel@example.com` | Mock Hotelier Ceylon | Accommodation partner viewing masked voucher check-ins. |
+| `DRIVER` | `mock.driver@example.com` | Kamal Mock-Chauffeur | Chauffeur viewing daily pickup legs and dispatch itinerary. |
+| `INFLUENCER` | `mock.influencer@example.com` | Elena Island Wanderer | Creator portal with referral code `MOCKISLAND50`. |
 
 ---
 

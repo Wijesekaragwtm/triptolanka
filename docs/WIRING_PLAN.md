@@ -9,12 +9,12 @@ This document defines the schema, data writers, event pipelines, external depend
 ### Launch Minimum Sequencing (in strict execution order):
 1. **(a) Admin Bookings Console & Operations**: Live operations cockpit for bookings list with filters and search, booking detail, manual confirmation entry with audit log, driver and vehicle assignment, cancellation with policy refund tier, refunds and manual payments, and masked dispatch sheets.
 2. **(b) Balance Payment Flow**: Second-tranche payment workflow allowing 30% deposit travelers to settle the remaining 70% balance via PayHere or bank transfer.
-3. **(c) Finance Ledger Writer (OI-E)**: Deterministic accounting transaction writer recording exact partner liabilities, driver batta, permit costs, and realized Pearlians profit.
+3. **(c) Finance Ledger Writer (OI-E)**: Deterministic accounting transaction writer recording exact partner liabilities, driver batta, permit costs, and realized TripToLanka profit.
 4. **(d) Railway Ticket Reminder Queue (`/admin/railway`)**: 30-day SLR window tracking, PNR/seat recording, and customer fallback preference processing.
 5. **(e) Confirmation PDF**: Digital PDF generation for confirmed itineraries, only if THE SPEC requires it for launch.
 
 ### Features Deferred / Gated After Launch:
-- **Influencer Program (`/influencer` & Creator Signup)**: Strictly hidden behind a feature flag (`FEATURE_INFLUENCERS_ENABLED=false`) in production until the financial ledger writer (c) is fully operational and verified. Commission is strictly 30% of Pearlians' realized margin.
+- **Influencer Program (`/influencer` & Creator Signup)**: Strictly hidden behind a feature flag (`FEATURE_INFLUENCERS_ENABLED=false`) in production until the financial ledger writer (c) is fully operational and verified. Commission is strictly 30% of TripToLanka's realized margin.
 - **Gallery Manager**: Deferred to post-launch administrative catalog tooling.
 - **Hero Video & Humanize Work**: Deferred to post-launch UX polish phase.
 - **Dedicated Partner Self-Service Portals (`/partner/hotel`, `/partner/vehicle`)**: Operational dispatch at launch runs via automated Resend reservation emails, driver dispatch sheets, and public voucher verification (`/verify/[ref]`). Dedicated partner PWA dashboards are scheduled post-launch.
@@ -42,7 +42,7 @@ This document defines the schema, data writers, event pipelines, external depend
 ## 2. Launch Minimum Live Operations Specifications
 
 ### 2.1 Admin Bookings & Live Operations Console
-- **Purpose**: Operational control for the first live bookings handled by Pearlians staff.
+- **Purpose**: Operational control for the first live bookings handled by TripToLanka staff.
 - **Components & Actions**:
   - **Bookings List**: Comprehensive list with status filters, date range, search by booking reference, traveler name, or chauffeur.
   - **Booking Detail Screen**: Full itinerary, traveler headcount, masked passenger details, payment timeline, and status audit history.
@@ -69,8 +69,8 @@ This document defines the schema, data writers, event pipelines, external depend
 - **Backing Tables**: `public.tours`, `public.payments`, `public.processed_webhook_events`.
 
 ### 2.3 Finance Ledger Writer (OI-E)
-- **Purpose**: Automated background writer recording exact partner liabilities and net Pearlians profit per THE SPEC Section 6.6 and `docs/FINANCE_LEDGER_DESIGN.md`.
-- **Rule**: `NetPearliansProfit = CustomerPaidTotal - (Sum HotelNetPayout + Sum VehicleNetPayout + Sum DWC_And_RailwayPermitCosts + Sum DriverBattaPayout)`.
+- **Purpose**: Automated background writer recording exact partner liabilities and net TripToLanka profit per THE SPEC Section 6.6 and `docs/FINANCE_LEDGER_DESIGN.md`.
+- **Rule**: `NetTripToLankaProfit = CustomerPaidTotal - (Sum HotelNetPayout + Sum VehicleNetPayout + Sum DWC_And_RailwayPermitCosts + Sum DriverBattaPayout)`.
 - **Snapshotting**: Stores realized platform margin snapshot for influencer attribution.
 - **Backing Tables**: `public.partner_ledger_entries`, `public.tours`.
 
@@ -87,7 +87,7 @@ This document defines the schema, data writers, event pipelines, external depend
 
 ### 3.1 Influencer Program (`/influencer` & `/admin/influencers`)
 - **Launch Policy**: Influencer registration and the `/influencer` navigation link are **hidden behind a feature flag (`FEATURE_INFLUENCERS_ENABLED=false`)** in production until the financial ledger writer (2.3) is verified.
-- **Commission Rule**: Strictly **30% of Pearlians' realized platform margin** per `docs/V2_CHANGE_PROMPT.md` (no arbitrary commission basis point overrides).
+- **Commission Rule**: Strictly **30% of TripToLanka's realized platform margin** per `docs/V2_CHANGE_PROMPT.md` (no arbitrary commission basis point overrides).
 - **Management Console**: PR-G6 search, approve, decline, suspend, block, unblock, and delete creator affiliate accounts.
 
 ### 3.2 Hotel Partner Portal (`/partner/hotel`)

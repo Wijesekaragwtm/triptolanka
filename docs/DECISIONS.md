@@ -1,4 +1,4 @@
-# PEARLIANS DECISIONS LOG
+# TRIP TO LANKA DECISIONS LOG
 
 This document tracks technical and architectural decisions, dependency choices, and resolved contradictions.
 

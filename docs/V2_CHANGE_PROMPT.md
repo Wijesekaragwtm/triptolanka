@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS V2: CHANGE REQUEST, AUDIT AND REDESIGN PROMPT
 
 Save as `docs/V2_CHANGE_PROMPT.md`. It replaces `docs/AUDIT_REDESIGN_PROMPT.md` (keep that file for reference). Send the launcher message at the bottom to the agent.

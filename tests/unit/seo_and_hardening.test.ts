@@ -131,6 +131,10 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
       expect(disallow).toContain("/checkout/*");
       expect(disallow).toContain("/verify");
       expect(disallow).toContain("/verify/*");
+      expect(disallow).toContain("/r");
+      expect(disallow).toContain("/r/*");
+      expect(disallow).toContain("/demo-gate");
+      expect(disallow).toContain("/demo-gate/*");
       expect(disallow).toContain("/api");
       expect(disallow).toContain("/api/*");
     });
@@ -149,6 +153,16 @@ describe("SEO, Metadata & Hardening (Phase 10 & 11)", () => {
   });
 
   describe("Item 2: Sitemap.xml Generation (sitemap.ts)", () => {
+    it("asserts sitemap host matches SITE_URL host", () => {
+      process.env.SITE_URL = "https://triptolanka.lk";
+      const siteUrlHost = new URL(process.env.SITE_URL).host;
+      const map = sitemap();
+      for (const entry of map) {
+        const entryHost = new URL(entry.url).host;
+        expect(entryHost).toBe(siteUrlHost);
+      }
+    });
+
     it("includes all public marketing routes and all catalog destinations", () => {
       const map = sitemap();
       const urls = map.map((entry) => entry.url);

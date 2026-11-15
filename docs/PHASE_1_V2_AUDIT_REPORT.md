@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS V2: PHASE 1 AUDIT & IMPLEMENTATION PLAN REPORT
 
 **Date:** 2026-11-04  

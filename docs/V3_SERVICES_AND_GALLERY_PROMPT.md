@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS V3 + RICH DESTINATIONS AND GALLERY: MERGED INSTRUCTION FILE
 
 Save as `docs/V3_SERVICES_AND_GALLERY_PROMPT.md`. It **replaces** `docs/V3_SERVICES_PROMPT.md` and `docs/RICH_DESTINATIONS_GALLERY_PROMPT.md` (keep those two for reference only). It builds on the existing documents and does not replace them.

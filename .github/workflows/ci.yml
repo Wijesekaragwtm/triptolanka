@@ -36,5 +36,5 @@ jobs:
           export NEXT_PUBLIC_BUILD_TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           npm run build
         env:
-          NEXT_PUBLIC_SITE_URL: "https://pearlians.lk"
+          NEXT_PUBLIC_SITE_URL: "https://triptolanka.lk"
           ENABLE_LOCAL_PERSISTENCE_FALLBACK: "false"

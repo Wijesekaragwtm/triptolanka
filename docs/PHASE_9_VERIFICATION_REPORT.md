@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS V2 MARKETPLACE: PHASE 9 COMPREHENSIVE VERIFICATION REPORT
 
 **Execution Timestamp:** 2026-11-04T12:15:00+05:30  

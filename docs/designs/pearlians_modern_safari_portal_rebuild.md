@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # Pearlians Modern Safari Tourism Web Portal Rebuild
 
 * **Author:** Antigravity EGM Swarm

@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Pearlians Core User Journeys & Production Readiness", () => {
+test.describe("TripToLanka Core User Journeys & Production Readiness", () => {
   test("1. Home page loads with brand motifs, headings, and primary navigation", async ({
     page,
   }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle(/Pearlians/i);
+    await expect(page).toHaveTitle(/TripToLanka/i);
     await expect(page.locator("h1")).toContainText(
       "Craft your bespoke Sri Lanka journey with instant, honest pricing."
     );
@@ -152,11 +152,9 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
     await page.goto("/policies");
     await expect(page.locator("h1")).toContainText("Policies & Legal Terms");
 
-    // Check cancellation tiers
-    await expect(page.getByText("60+ Days Prior")).toBeVisible();
-    await expect(page.getByText("95% Refund")).toBeVisible();
-    await expect(page.getByText("0 to 14 Days Prior")).toBeVisible();
-    await expect(page.getByText("0% Refund", { exact: true })).toBeVisible();
+    // Check cancellation notice
+    await expect(page.getByText("Notice: Terms Not Published Yet")).toBeVisible();
+    await expect(page.getByText(/Our cancellation terms are not published yet/i)).toBeVisible();
 
     // Check Privacy tab
     await page.getByRole("button", { name: "Privacy & Security" }).click();
@@ -164,9 +162,9 @@ test.describe("Pearlians Core User Journeys & Production Readiness", () => {
   });
 
   test("6. Voucher verification displays cryptographic RBAC masking", async ({ page }) => {
-    await page.goto("/verify/PL-2026-8812");
+    await page.goto("/verify/TL-2026-8812");
     await expect(page.getByText("Cryptographically Verified Voucher")).toBeVisible();
-    await expect(page.getByText("Ref: PL-2026-8812").first()).toBeVisible();
+    await expect(page.getByText("Ref: TL-2026-8812").first()).toBeVisible();
 
     // Public view hides hotel and financials
     await expect(page.getByText("Hotel details masked for this role")).toBeVisible();

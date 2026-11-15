@@ -1,4 +1,4 @@
-# PEARLIANS OPERATIONAL RUNBOOK
+# TRIPTOLANKA OPERATIONAL RUNBOOK
 
 Procedures for incidents, secret rotation, system maintenance, and data management.
 

@@ -45,7 +45,7 @@ Two complementary mechanisms ensure migrations `001` through `010` are applied i
 Use **Path A** if no production Supabase database has been created yet (or if an empty project is being provisioned from scratch).
 
 ### Step A1 — Create Production Supabase Project & Configure Backups
-1. In the Supabase Dashboard, create a new project (`pearlians-production`) in the target region (e.g., `ap-south-1` Mumbai or `ap-southeast-1` Singapore for lowest latency to Sri Lanka).
+1. In the Supabase Dashboard, create a new project (`triptolanka-production`) in the target region (e.g., `ap-south-1` Mumbai or `ap-southeast-1` Singapore for lowest latency to Sri Lanka).
 2. Enable **Daily Automated Backups** (and Point-in-Time Recovery if on Pro plan) under **Database -> Backups**.
 3. Record `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and the **Session Pooler** `DATABASE_URL` (port `5432`, IPv4+IPv6 compatible).
 
@@ -91,7 +91,7 @@ Use **Path A** if no production Supabase database has been created yet (or if an
 Use **Path B** if a production Supabase project already exists and holds live or pre-seeded data.
 
 ### Step B1 — Take a Full Database Backup Before Any DDL
-1. Trigger a manual snapshot in **Supabase Dashboard -> Database -> Backups** (or run `pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" > pearlians_pre_hotfix5_backup.dump`).
+1. Trigger a manual snapshot in **Supabase Dashboard -> Database -> Backups** (or run `pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" > triptolanka_pre_hotfix5_backup.dump`).
 2. Verify the backup file or snapshot status is `COMPLETED` before proceeding.
 
 ### Step B2 — Run Read-Only Schema Inspection (`scripts/inspect-production-schema.sql`)

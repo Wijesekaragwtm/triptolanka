@@ -118,9 +118,16 @@ In staging or preview deployments running in `MOCK_MODE`:
   - **Action (Owner):** Host staging on an isolated subdomain (e.g. `staging.triptolanka.lk` or a private Netlify preview).
   - Staging automatically emits `X-Robots-Tag: noindex, nofollow` when `APP_ENV=staging`.
 
-- [ ] **10. Old Netlify Prototype Site (`pearlians.netlify.app`):**
-  - **Action (Owner):** The old prototype site is a separate retired repository/site and is NOT the target of any DNS records for `triptolanka.lk`.
-  - Default recommendation: Leave it untouched, ensure it has `noindex`, and archive it when convenient. This is an owner decision.
+- [ ] **10. Old Netlify Prototype Site (`pearlians.netlify.app` Security Audit & Decommissioning):**
+  - **Context:** The old prototype site (`pearlians.netlify.app`) is an earlier version of the web application that may contain the unpatched role-forgery vulnerability (fixed in this codebase via server-side session checks and migration 009/010) and may share API keys or credentials with production.
+  - **Audit Checks to Perform (Owner):**
+    1. Check whether `pearlians.netlify.app` environment variables or source bundles contain any current production Supabase project URL/keys (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`).
+    2. Check whether it references live PayHere merchant credentials (`PAYHERE_MERCHANT_ID`, `PAYHERE_SECRET`).
+    3. Check whether it shares Resend or SendGrid API keys with production.
+  - **Remediation & Key Rotation (if keys were shared):**
+    - If any current Supabase, PayHere, or Resend keys are present in that deployment or its GitHub repo (`Wijesekaragwtm/udawalawe-safari`), rotate those keys immediately in the respective provider dashboards before launching `triptolanka.lk`.
+  - **Recommended Default Action:**
+    - Do NOT point DNS to it. Keep it password-protected and `noindex`ed during migration, and take it completely offline (delete the Netlify site or unpublish) once the new site (`triptolanka.lk`) is live. Do not touch or modify it prior to completing these checks.
 
 ## 1. Authoritative Environment Variable Catalog (`Hotfix-5 Item 1`)
 
@@ -414,7 +421,7 @@ DATABASE_URL="postgresql://postgres.<staging-project-ref>:[PASSWORD]@aws-0-ap-so
 
 ### 10.2 Consolidated Staging Checklist
 - [ ] **Step 1 — Create Separate Public Staging Netlify Site & Staging Supabase Project (`NEEDS OWNER INPUT`):**
-  - Create a **separate public Netlify site** (e.g. `pearlians-staging` with its own `STAGING_NETLIFY_SITE_ID`).
+  - Create a **separate public Netlify site** (e.g. `triptolanka-staging` with its own `STAGING_NETLIFY_SITE_ID`).
   - Create a **separate staging Supabase project** and copy `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, the **Session Pooler** `DATABASE_URL` (port `5432`), and the project ref (`<staging-ref>`).
 - [ ] **Step 2 — Apply Migrations `001`–`010` & Run Safe Real-Postgres Verification (`NEEDS STAGING RUN`):**
   - Run:

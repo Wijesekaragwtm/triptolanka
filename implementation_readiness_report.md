@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # Stage 9 Implementation Readiness Review Report: Pearlians Modern Safari Tourism Web Portal Rebuild
 
 **Target:** `docs/designs/pearlians_modern_safari_portal_rebuild.md` (Lines 156 to 210)  

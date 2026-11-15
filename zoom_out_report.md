@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # Stage 5 Initial Zoom Out Review Report: Pearlians Modern Safari Portal Rebuild
 
 * **Target Document**: `docs/designs/pearlians_modern_safari_portal_rebuild.md` (lines 1 to 210)

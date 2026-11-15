@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # Stage 6 Comprehension Test Report: `docs/designs/pearlians_modern_safari_portal_rebuild.md`
 
 ### What this proposes

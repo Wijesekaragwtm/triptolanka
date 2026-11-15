@@ -6,7 +6,7 @@ This document establishes the authoritative technical design and migration plan 
 
 ## 1. Executive Summary & Design Scope
 
-The Genesis Design System provides the modern, clean, premium visual language for Pearlians, moving the platform from transitional styling to a unified design system.
+The Genesis Design System provides the modern, clean, premium visual language for TripToLanka, moving the platform from transitional styling to a unified design system.
 
 ### Build Step 1 Scope (Foundation Only)
 As specified by the owner:

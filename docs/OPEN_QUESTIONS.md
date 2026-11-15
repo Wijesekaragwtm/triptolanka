@@ -1,4 +1,4 @@
-# PEARLIANS OPEN QUESTIONS & ASSUMPTIONS
+# TRIPTOLANKA OPEN QUESTIONS & ASSUMPTIONS
 
 Every item below has a safe default implemented as an admin setting or code parameter. When owner decisions arrive, update the status and record the change in `docs/DECISIONS.md`.
 
@@ -29,7 +29,7 @@ Every item below has a safe default implemented as an admin setting or code para
 | 23 | Legal entity, address, registration numbers | Placeholders | NEEDS OWNER INPUT | Supply legal DMC company details. |
 | 24 | Can unauthenticated QR scanners see full status? | No, minimal verification view only | RESOLVED | Confirmed in Blueprint §5.5 security refinement. |
 | 25 | OSRM server for production | Configurable via `OSRM_BASE_URL` | ASSUMPTION | Development uses public demo; production uses self-hosted/dedicated instance. |
-| 26 | Domain and email sending domain | pearlians.lk | NEEDS OWNER INPUT | Configure DNS records (SPF, DKIM, DMARC). |
+| 26 | Domain and email sending domain | triptolanka.lk | NEEDS OWNER INPUT | Configure DNS records (SPF, DKIM, DMARC). |
 | 27 | Hotel tier default recommendations per destination | Boutique Luxury by default with 1-tap accept | RESOLVED | Implemented in Step 4 Stay & Ride (DEC-008). |
 | 28 | Default vehicle recommendation logic | Dynamic sizing by passenger party size | RESOLVED | Zero hardcoding; fully dynamic via DEC-007. |
 | 29 | Vector tile server for MapLibre dark & light themes | CARTO Voyager (light) / Dark Matter (dark) | ASSUMPTION | Requires zero API key for open tiles; switchable to Stadia/Mapbox via env. |

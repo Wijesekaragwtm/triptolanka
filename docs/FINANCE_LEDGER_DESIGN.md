@@ -2,17 +2,17 @@
 
 ## 1. Overview & Context
 
-This design note specifies the double-entry accounting ledger architecture and downstream financial mechanics required for Pearlians DMC ERP, in accordance with **SPEC Section 6.6 (Financial Settlement, Escrow Custody & Partner Payouts)**.
+This design note specifies the double-entry accounting ledger architecture and downstream financial mechanics required for TripToLanka DMC ERP, in accordance with **SPEC Section 6.6 (Financial Settlement, Escrow Custody & Partner Payouts)**.
 
 No speculative financial logic or demo figures exist in production paths. All settlements originate from immutable booking records, frozen pricing snapshots, and verified PayHere payment transactions.
 
 ---
 
-## 2. Core Mathematical Definition: NetPearliansProfit
+## 2. Core Mathematical Definition: NetTripToLankaProfit
 
-As defined in THE SPEC (Section 6.6), Pearlians operates as a licensed Destination Management Company (DMC), holding fiduciary custody over traveler expedition funds until statutory fulfillment:
+As defined in THE SPEC (Section 6.6), TripToLanka operates as a licensed Destination Management Company (DMC), holding fiduciary custody over traveler expedition funds until statutory fulfillment:
 
-$$\text{NetPearliansProfit} = \text{GrossTourRevenue} - \text{StatutoryPassThrough} - \text{PartnerCostOfSales} - \text{PaymentGatewayFees} - \text{CreatorCommissions}$$
+$$\text{NetTripToLankaProfit} = \text{GrossTourRevenue} - \text{StatutoryPassThrough} - \text{PartnerCostOfSales} - \text{PaymentGatewayFees} - \text{CreatorCommissions}$$
 
 Where:
 - **$\text{GrossTourRevenue}$**: Total contract value paid by the traveler in USD (recalculated authoritatively by `src/lib/pricing.ts`).
@@ -38,7 +38,7 @@ CREATE TYPE public.ledger_entry_type AS ENUM (
   'ACTIVITY_COST_ACCRUAL',     -- Debit: Statutory permit pass-through liability
   'GATEWAY_FEE_DEDUCTION',     -- Debit: Merchant gateway processing charge
   'CREATOR_COMMISSION_ACCRUAL',-- Debit: Influencer affiliate commission liability
-  'NET_MARGIN_RECOGNITION',    -- Credit: Recognized Pearlians DMC operating profit
+  'NET_MARGIN_RECOGNITION',    -- Credit: Recognized TripToLanka DMC operating profit
   'PARTNER_PAYOUT_DISPATCHED', -- Debit: Bank transfer / Wise payout executed
   'REFUND_REVERSAL'            -- Credit/Debit: Pro-rated cancellation refund reversal
 );
@@ -95,7 +95,7 @@ flowchart TD
     E -->|"Chauffeur & Hotel Complete Service"| F["Tour Status: COMPLETED"]
     F --> G["Settlement Engine Triggered"]
     G --> H["Write partner_ledger_entries Accrual Rows"]
-    H --> I["Compute NetPearliansProfit"]
+    H --> I["Compute NetTripToLankaProfit"]
     H --> J["Generate Weekly/Monthly Payout Batch"]
     J -->|"ADMIN Step-Up Approval (MFA)"| K["Bank Wire / SWIFT / LankaPay Transfer"]
     K --> L["Update Ledger: PARTNER_PAYOUT_DISPATCHED"]

@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS: GENESIS DESIGN SYSTEM UPDATE (DESIGN-ONLY)
 
 Save as `docs/DESIGN_UPDATE_PROMPT.md`. Also save the owner's `genesis-DESIGN.md` as `docs/genesis-DESIGN.md` (the source). Then send the launcher message at the bottom to the agent.

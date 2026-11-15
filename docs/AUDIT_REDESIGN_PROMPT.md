@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS: PRODUCTION AUDIT, THEME REPAIR AND TOP-CLASS REDESIGN PROMPT
 
 Save this file as `docs/AUDIT_REDESIGN_PROMPT.md`, then send the launcher message at the very bottom to the agent.

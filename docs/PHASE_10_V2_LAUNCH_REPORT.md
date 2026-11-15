@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS V2 MARKETPLACE: PHASE 10 LAUNCH PACKAGE & REPORT
 
 **Release Version:** v2.0.0-marketplace  

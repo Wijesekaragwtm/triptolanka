@@ -1,6 +1,6 @@
 # PayHere Gateway Integration Specifications & Verification Status
 
-**Target:** Pearlians DMC ERP Payment Processing  
+**Target:** TripToLanka DMC ERP Payment Processing  
 **Contract Currency:** USD  
 **Payment Currencies:** USD, LKR  
 
@@ -15,7 +15,7 @@
 | **IPN Retry Schedule / Trigger Behavior** | PayHere retries non-2xx responses; exact backoff schedule not confirmed directly from PayHere portal | Inferred from standard gateway behavior; owner must confirm exact PayHere retry intervals in Merchant Portal if required | `NEEDS OWNER INPUT` |
 | **Sandbox Merchant ID (`1211149`)** | Account-specific Merchant ID from PayHere Sandbox portal | Cannot be verified without owner's PayHere Sandbox account login | `NEEDS OWNER INPUT` |
 | **Sandbox Test Card Numbers & 3DS OTP** | PayHere documentation search returned Visa `4916217501611292`, MasterCard `5307732125531191`, AMEX `346781005510225`; exact 3DS OTP screen behavior in owner's sandbox | Web search summary on 2026-11-07; requires owner confirmation in live/sandbox portal | `NEEDS OWNER INPUT` |
-| **Domain Whitelisting Requirement** | Both Sandbox and Live modes require registering the app domain under *Integrations* in the PayHere portal to generate the domain-specific `Merchant Secret` | Web search summary on 2026-11-07; owner must whitelist `pearlians.netlify.app` / `pearlians.com` in PayHere portal | `NEEDS OWNER INPUT` |
+| **Domain Whitelisting Requirement** | Both Sandbox and Live modes require registering the app domain under *Integrations* in the PayHere portal to generate the domain-specific `Merchant Secret` | Web search summary on 2026-11-07; owner must whitelist `triptolanka.lk` in PayHere portal | `NEEDS OWNER INPUT` |
 | **Production Merchant Credentials** | `PAYHERE_MERCHANT_ID` and `PAYHERE_MERCHANT_SECRET` | Must be retrieved by owner from PayHere Merchant Portal | `NEEDS OWNER INPUT` |
 
 ---

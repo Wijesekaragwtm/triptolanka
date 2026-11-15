@@ -1,11 +1,11 @@
-# Pearlians Staging Verification Kit (docs/STAGING_KIT.md)
+# TripToLanka Staging Verification Kit (docs/STAGING_KIT.md)
 
 > **Audience:** System Owner & Lead Database Administrator  
 > **Target:** Real Staging Supabase PostgreSQL Instance (IPv4 Session Pooler Port 5432)  
 > **Migration Status:**  
 > - **MIGRATIONS 001 TO 013 FROZEN** (Applied or about to be applied; never edit).  
-> - **MIGRATION 014 IS CANDIDATE / PROVISIONAL** (May be refined based on staging run; once applied to staging/production, any subsequent schema change becomes `015_*.sql` onward).  
-> **Safety Guarantees:** Zero destructive operations on production. Script aborts unconditionally if hostname, database name, or `STAGING_CONFIRM` contains production keywords (`prod`, `production`, `live`, `main-db`, `pearlians-prod`).
+> - **MIGRATIONS 014 TO 016 AND MOCK SEED ARE UNVERIFIED ON REAL POSTGRESQL** (Provisional candidate migrations created locally; they must be verified on a real PostgreSQL staging instance before production promotion).  
+> **Safety Guarantees:** Zero destructive operations on production. Script aborts unconditionally if hostname, database name, or `STAGING_CONFIRM` contains production keywords (`prod`, `production`, `live`, `main-db`, `triptolanka-prod`).
 
 ---
 
@@ -13,20 +13,34 @@
 
 Follow this exact step order when configuring and testing the staging environment:
 
-1. **Step 1A: Configure Netlify Staging Site Settings (Names Only - Do not paste secrets into source control):**
-   Set the following environment variables in the Netlify Staging Site UI (**Site configuration** -> **Environment variables**) with scopes set to **Builds** and **Functions**:
+1. **Step 1A: Configure Staging Subdomain (`staging.triptolanka.lk`) & Netlify Settings (Owner Manual Action):**
+   - **Subdomain Routing:** In Netlify Domain Management for the staging site, add the custom domain `staging.triptolanka.lk`.
+   - **DNS Records:** Netlify will display the exact CNAME record required (pointing to the staging Netlify site). Copy and create this record at your DNS registrar. Do not guess or hardcode IP targets.
+   - **Robots / Indexing Policy:** Ensure `APP_ENV=staging` is set. When `APP_ENV=staging`, the application automatically injects `X-Robots-Tag: noindex, nofollow` on all responses and returns a disallow-all `robots.txt` rule (`disallow: /`), preventing search engine crawlers from indexing staging.
+   - **Mock Mode & Demo Gate Configuration:**
+     - Set `MOCK_MODE=true` (or `false` when testing real database flow).
+     - Set `DEMO_PASSPHRASE` in Netlify environment variables (never committed) to protect staging from unauthorized public access.
+   - **Payment Gateway Sandbox:**
+     - Configure `PAYHERE_MODE=sandbox`.
+     - In the PayHere Merchant Portal Sandbox, set or verify `notify_url` allows `https://staging.triptolanka.lk/api/webhooks/payhere`.
+   - **Email Sender Verification:**
+     - Configure `RESEND_API_KEY` for staging. Ensure sending address is configured to use the verified sending domain or a test sender.
+   - **Environment Variables Catalog for Staging:**
+     Set the following environment variables in the Netlify Staging Site UI (**Site configuration** -> **Environment variables**) with scopes set to **Builds** and **Functions**:
    ```powershell
    # Variable Names to Configure in Netlify Staging Site Settings:
    # Core:
    NODE_ENV                       # 'production'
    APP_ENV                        # 'staging'
-   SITE_URL                       # Netlify staging preview URL
-   NEXT_PUBLIC_SITE_URL           # Netlify staging preview URL
+   SITE_URL                       # 'https://staging.triptolanka.lk'
+   NEXT_PUBLIC_SITE_URL           # 'https://staging.triptolanka.lk'
    ENABLE_LOCAL_PERSISTENCE_FALLBACK # 'false'
-   NEXT_PUBLIC_SUPPORT_EMAIL      # Staging support email
+   MOCK_MODE                      # 'false' (or 'true' for mock validation)
+   DEMO_PASSPHRASE                # Secure passphrase for demo-gate
+   NEXT_PUBLIC_SUPPORT_EMAIL      # Staging support email (e.g. support@triptolanka.lk)
    NEXT_PUBLIC_SUPPORT_PHONE      # Staging support phone
    
-   # Supabase:
+   # Supabase (Isolated Staging Project):
    NEXT_PUBLIC_SUPABASE_URL       # Staging Supabase project URL
    NEXT_PUBLIC_SUPABASE_ANON_KEY  # Staging Supabase anon key
    SUPABASE_SERVICE_ROLE_KEY      # Staging Supabase service role key (Never commit)

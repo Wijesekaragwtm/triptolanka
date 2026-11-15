@@ -17,7 +17,7 @@ import {
 } from "@/lib/bookings/admin-bookings-service";
 import { SessionPayload } from "@/lib/auth/session";
 
-function makeSession(role: SessionPayload["role"], email = "test@pearlians.com"): SessionPayload {
+function makeSession(role: SessionPayload["role"], email = "test@example.com"): SessionPayload {
   return {
     userId: `usr-${role.toLowerCase()}-001`,
     name: "Test Staff User",
@@ -284,7 +284,7 @@ describe("Step 2: Admin Bookings Console & Partner Operations (Migration 014, PR
       expect(res.cancellationTierLabel).toContain("100% refund");
     });
 
-    it("refunds 100% of all funds received on Pearlians-initiated force majeure / partner failure (DEC-014, Blueprint §4.3 item 7)", async () => {
+    it("refunds 100% of all funds received on TripToLanka-initiated force majeure / partner failure (DEC-014, Blueprint §4.3 item 7)", async () => {
       const adminSession = makeSession("ADMIN");
 
       // Even if tour is tomorrow, force majeure refunds 100% of all funds received

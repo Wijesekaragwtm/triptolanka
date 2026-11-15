@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical archive; the company and platform is now TripToLanka (triptolanka.lk).
+
 # PEARLIANS PRODUCTION READINESS & AUDIT REDESIGN FINAL REPORT
 **Platform:** Pearlians — Bespoke Sri Lanka DMC & Online Booking Portal  
 **Branch:** `audit/production-readiness`  
