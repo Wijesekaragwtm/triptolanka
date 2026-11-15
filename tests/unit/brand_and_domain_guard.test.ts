@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { execSync } from "node:child_process";
-import fs from "node:fs";
 
 // Strict allowlist: only applied migrations, raw historical reference docs naming the legacy document name, or history-scrub logs
 const ALLOWED_MATCHES = [

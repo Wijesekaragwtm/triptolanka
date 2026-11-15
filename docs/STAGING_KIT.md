@@ -57,14 +57,14 @@ node scripts/verify-staging-postgres.mjs
 ```
 
 #### What Success Looks Like:
-The script executes the migration ledger check and 13 real PostgreSQL security, trigger, RLS, and concurrency checks (Tests 1 through 13). Ledger checks 13–16 are **FUTURE** (Migration 017) and are not part of this run.
+The script applies and verifies checksums for **all 16 migrations** (`001_initial_schema.sql` through `016_mock_tokens_store.sql`), records them in `public.schema_migrations_ledger`, and executes **13 real PostgreSQL security, trigger, RLS, and concurrency checks** (Tests 1 through 13). (Ledger checks 13–16 are **FUTURE** for Migration 017 and are not part of this run).
 
-On success, the script outputs the following exact lines and exits with code `0`:
+The script emits exactly **14 `[PASS]` lines** in the exact output order below, followed by the completion banner, and exits with code `0`:
 
 ```text
 === TRIPTOLANKA REAL POSTGRESQL STAGING VERIFICATION SUITE ===
 [TARGET] host=<host>.<region>.pooler.supabase.com:5432 database=postgres projectRef=<project-ref> (password redacted)
-[PASS] Migrations 001 through 010 verified and recorded in public.schema_migrations_ledger.
+[PASS] Migrations 001 through 016 verified (16 migrations applied and recorded in public.schema_migrations_ledger).
 [PASS] Test 1: pg_advisory_xact_lock serialized concurrent claims (1 succeeded, 1 rejected with ..., total ADMIN rows = 1).
 [PASS] Test 3: confirm_payhere_webhook_tx rolled back cleanly on exception.
 [PASS] Test 2: Parallel duplicate webhooks returned ["ALREADY_PROCESSED","PROCESSED_OK"] (idempotent).
@@ -118,16 +118,17 @@ SELECT
   (SELECT count(*) FROM public.hotels) AS hotels_count,
   (SELECT count(*) FROM public.tour_stops) AS tour_stops_count,
   (SELECT count(*) FROM public.payments) AS payments_count,
+  (SELECT count(*) FROM public.influencers) AS influencers_count,
   (SELECT count(*) FROM public.mock_outbox_messages) AS mock_outbox_count;
 ```
 
-#### Exact Expected Row Counts After Seed (docs/MOCK_DATA.md & scripts/seed-mock-data.mjs):
-The mock dataset defines the following exact entities:
-- **`public.users`:** Exactly **5** mock personas:
+#### Exact Expected Row Counts After Seed & Gap Analysis:
+The mock seeder (`scripts/seed-mock-data.mjs`) writes the following structured entities:
+- **`public.users`:** Exactly **5** mock personas using real schema roles:
   - 1 `ADMIN` (`mock.admin@example.com`)
   - 1 `CUSTOMER` (`mock.traveler@example.com`)
-  - 1 `PARTNER` (`mock.partner.hotel@example.com`)
-  - 1 `DRIVER` (`mock.driver@example.com`)
+  - 1 `HOTEL_OWNER` (`mock.partner.hotel@example.com`)
+  - 1 `VEHICLE_OWNER` (`mock.driver@example.com`)
   - 1 `INFLUENCER` (`mock.influencer@example.com`)
 - **`public.tours`:** Exactly **7** bookings across each status lifecycle:
   - 1 `DRAFT` (`MOCK-DRAFT-01`, $1,450 USD, $0 paid)
@@ -137,11 +138,11 @@ The mock dataset defines the following exact entities:
   - 1 `CANCELLED` (`MOCK-CANC-05`, $2,400 USD, $0 paid)
   - 1 `OVERPAID` (`MOCK-OVERPAID-06`, $2,000 USD, $2,500 paid)
   - 1 `REFUNDED` (`MOCK-REFUNDED-07`, $2,200 USD, $0 paid)
-- **`public.hotels`:** **0** (or catalog count if catalog seed applied; mock seed does not write standalone hotel base rows).
-- **`public.tour_stops`:** **0** (or catalog count; mock seed bookings store itineraries as JSON payloads).
-- **`public.payments`:** **0** (mock bookings store paid amounts on tour rows; no standalone payment rows seeded).
-- **`public.mock_outbox_messages`:** **0** initially (table created by Migration 015; populated dynamically during simulated runs).
-- **Influencer Referral Code:** `MOCKISLAND50` ($50 guest discount, 10% commission, 8 referrals).
+- **`public.hotels`:** **0** (Catalog hotels reside in seed SQL `supabase/seed/seed.sql`; the mock script does not write accommodation base rows). **[SPEC GAP: Marked against docs/MOCK_DATA.md]**
+- **`public.tour_stops`:** **0** (Mock bookings store itineraries in JSONB payloads; no individual relational rows). **[SPEC GAP: Marked against docs/MOCK_DATA.md]**
+- **`public.payments`:** **0** (Mock bookings store `amount_paid_usd` directly on `public.tours`; standalone payment gateway ledger rows are not created by the mock script). **[SPEC GAP: Marked against docs/MOCK_DATA.md]**
+- **`public.influencers`:** **0** relational rows (The influencer referral code `MOCKISLAND50` is evaluated in-memory by `validateReferralCode` in `src/lib/settlement/referrals-reviews.ts`).
+- **`public.mock_outbox_messages`:** **0** initially (Table created by Migration 015; populated dynamically during simulated email/SMS runs).
 
 > [!CAUTION]
 > **Discrepancy Reporting Rule:**  
@@ -149,29 +150,52 @@ The mock dataset defines the following exact entities:
 
 ---
 
-### Step 5: Staging Database Isolation, Re-Seed & Reset Procedure
+### Step 5: Mock References & Production Invariant (MOCK-02)
+
+- **Mock Reference Format:** Seeded mock bookings use references of the format `MOCK-DRAFT-01`, `MOCK-PAID-02`, etc.
+- **Production Reference Format:** The authoritative booking reference format is `TL-YYYY-XXXX` (defined in `src/config/brand.ts`).
+- **How Verify & Validation Treat Mock References:**
+  - `isValidBookingRef(ref)` enforces `^(TL|PL)-\d{4}-[A-Za-z0-9_-]{3,32}$`. References starting with `MOCK-` are rejected by the strict validator.
+  - In `MOCK_MODE=true` (staging/demo only), `/verify/[ref]` intercepts `MOCK-` references to render synthetic test confirmation letters.
+  - In `APP_ENV=production`, `MOCK_MODE` is strictly barred by `src/server/env.ts` (causing a fatal boot error if enabled). Therefore, `MOCK-` references **cannot appear or be verified in production**.
+
+---
+
+### Step 6: Staging Database Isolation, Re-Seed & Reset Procedure
 
 > [!WARNING]
 > **Staging Contains Mock Data; Production Must Be Separate:**  
 > The staging database now contains mock accounts and synthetic bookings. **A production database project must be created separately and must NEVER be seeded with mock data.**
 
-#### Re-Seed and Reset Procedure for Staging:
-If staging needs to be reset back to a clean state for re-testing:
-1. To truncate mock tables and reseed cleanly without touching migrations:
-   ```sql
-   -- Run in Supabase SQL Editor on Staging ONLY:
-   TRUNCATE TABLE public.mock_outbox_messages CASCADE;
-   DELETE FROM public.tours WHERE reference LIKE 'MOCK-%';
-   DELETE FROM public.users WHERE email LIKE 'mock.%@example.com';
-   ```
-2. Re-run the seeder:
-   ```powershell
-   node scripts/seed-mock-data.mjs
-   ```
+#### Re-Seed and Reset Procedure for Staging (Foreign-Key Respecting Deletes):
+If staging needs to be reset back to a clean state for re-testing, execute the following SQL statements in exact foreign-key order:
+
+```sql
+-- Run in Supabase SQL Editor on Staging ONLY:
+-- 1. Truncate mock outbox messages (child table)
+TRUNCATE TABLE public.mock_outbox_messages CASCADE;
+
+-- 2. Delete child assignments and confirmation records referencing mock tours
+DELETE FROM public.tour_chauffeur_assignments WHERE tour_id IN (SELECT id FROM public.tours WHERE reference LIKE 'MOCK-%');
+DELETE FROM public.tour_partner_confirmations WHERE tour_id IN (SELECT id FROM public.tours WHERE reference LIKE 'MOCK-%');
+DELETE FROM public.invoices WHERE tour_id IN (SELECT id FROM public.tours WHERE reference LIKE 'MOCK-%');
+DELETE FROM public.payments WHERE tour_id IN (SELECT id FROM public.tours WHERE reference LIKE 'MOCK-%');
+
+-- 3. Delete mock tours (parent of above, child of users)
+DELETE FROM public.tours WHERE reference LIKE 'MOCK-%';
+
+-- 4. Delete mock personas (parent table)
+DELETE FROM public.users WHERE email LIKE 'mock.%@example.com';
+```
+
+After running the clean reset, re-seed:
+```powershell
+node scripts/seed-mock-data.mjs
+```
 
 ---
 
-### Step 6: Terminal Hygiene & Secret Clean Up
+### Step 7: Terminal Hygiene & Secret Clean Up
 
 1. **Remove secrets from the active PowerShell environment:**
    ```powershell
@@ -273,8 +297,8 @@ ADMIN_ALERT_EMAIL              # Staging admin alert email address
 ### Step 4: Verification Checklist & What to Send Back
 
 When reporting staging site execution, paste only the following redacted output:
-- [ ] **Part A Output**: The 13 `[PASS]` lines and final `=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===`.
-- [ ] **Part A Mock Seed Query**: Row counts from `SELECT count(*) FROM ...` for users, tours, hotels, tour_stops, payments, and mock_outbox.
+- [ ] **Part A Output**: The 14 `[PASS]` lines and final `=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===`.
+- [ ] **Part A Mock Seed Query**: Row counts from `SELECT count(*) FROM ...` for users, tours, hotels, tour_stops, payments, influencers, and mock_outbox.
 - [ ] **Part B Authenticated 404 Guard**: Verify via `curl -i` that a signed-in `ADMIN` session requesting `/admin/styleguide` on the deployed staging instance returns an HTTP 404 (via `notFound()`).
 - [ ] **Execution Duration**: e.g., `Total duration: 12.8s`.
 

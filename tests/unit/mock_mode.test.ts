@@ -11,9 +11,8 @@ import {
 import { buildTaxInvoice } from "@/lib/settlement/invoicing";
 import { generateConfirmationLetterData } from "@/lib/voucher/confirmation-letter";
 import { createMockPaymentToken, verifyAndConsumeMockPaymentToken } from "@/lib/payments/mock-token";
-import { validateReferralCode } from "@/lib/settlement/referrals-reviews";
+import { validateReferralCode, ReferralCodeRule } from "@/lib/settlement/referrals-reviews";
 import { POST as mockPayHandler } from "@/app/api/checkout/mock-pay/route";
-import { GET as mockOutboxGet, DELETE as mockOutboxDelete } from "@/app/api/admin/mock-outbox/route";
 import { POST as demoGatePost } from "@/app/api/demo-gate/route";
 import { POST as webhookPost } from "@/app/api/webhooks/payhere/route";
 import { NextRequest } from "next/server";
@@ -33,7 +32,7 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
 
   describe("Environment Configuration & Boot Guard (MOCK-01)", () => {
     it("allows MOCK_MODE=true when NODE_ENV=production and APP_ENV=staging (Netlify staging build invariant)", () => {
-      const mockEnv = {
+      const mockEnv: NodeJS.ProcessEnv = {
         NODE_ENV: "production",
         APP_ENV: "staging",
         MOCK_MODE: "true",
@@ -46,25 +45,27 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
     });
 
     it("allows MOCK_MODE=true when APP_ENV=demo or APP_ENV=development", () => {
-      const demoResult = validateEnv({
+      const demoEnv: NodeJS.ProcessEnv = {
         NODE_ENV: "development",
         APP_ENV: "demo",
         MOCK_MODE: "true",
-      });
+      };
+      const demoResult = validateEnv(demoEnv);
       expect(demoResult.APP_ENV).toBe("demo");
       expect(demoResult.MOCK_MODE).toBe(true);
 
-      const devResult = validateEnv({
+      const devEnv: NodeJS.ProcessEnv = {
         NODE_ENV: "development",
         APP_ENV: "development",
         MOCK_MODE: "true",
-      });
+      };
+      const devResult = validateEnv(devEnv);
       expect(devResult.APP_ENV).toBe("development");
       expect(devResult.MOCK_MODE).toBe(true);
     });
 
     it("throws FATAL security violation if MOCK_MODE=true when APP_ENV=production", () => {
-      const prodWithMock = {
+      const prodWithMock: NodeJS.ProcessEnv = {
         NODE_ENV: "production",
         APP_ENV: "production",
         MOCK_MODE: "true",
@@ -350,6 +351,7 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
       const realPayload = {
         merchant_id: "1211149",
         order_id: "REAL-ORDER-1",
+        payment_id: "PAYHERE-REAL-PAY-01",
         payhere_amount: "250.00",
         payhere_currency: "USD",
         status_code: "2",
@@ -367,10 +369,10 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
 
   describe("Promo and Influencer Codes (MOCK-06)", () => {
     it("rejects MOCKISLAND50 and mock promo codes when MOCK_MODE is off or in production", () => {
-      const mockRule = {
+      const mockRule: ReferralCodeRule = {
         code: "MOCKISLAND50",
         referrerUserId: "u1",
-        refereeDiscountUsd: 50 as const,
+        refereeDiscountUsd: 50,
         minBookingSpendUsd: 500,
         referrerCreditEarnedUsd: 50,
         isActive: true,

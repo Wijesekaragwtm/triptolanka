@@ -72,6 +72,7 @@ test.describe("Mock Mode Visual Evidence & Watermark Verification", () => {
       return document.body.innerText.includes("SAMPLE: NOT A REAL BOOKING") ||
         document.body.innerHTML.includes("SAMPLE: NOT A REAL BOOKING");
     });
+    expect(hasWatermark).toBe(true);
 
     await page.screenshot({
       path: path.join(screenshotDir, "confirmation-letter-watermark.png"),

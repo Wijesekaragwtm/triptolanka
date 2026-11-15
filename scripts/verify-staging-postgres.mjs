@@ -277,7 +277,9 @@ async function runStagingVerification() {
         );
       }
     }
-    console.log("[PASS] Migrations 001 through 010 verified and recorded in public.schema_migrations_ledger.");
+    console.log(
+      `[PASS] Migrations 001 through 016 verified (${MIGRATION_LEDGER.length} migrations applied and recorded in public.schema_migrations_ledger).`
+    );
 
     // Ensure no pre-existing ADMIN blocks the bootstrap concurrency test
     const existingAdminCheck = await setupClient.query(
