@@ -159,9 +159,21 @@ When reporting staging execution results, paste only the following redacted outp
 
 ---
 
-## 5. What to Do When a Check Fails
+## 5. What to Do When a Check Fails (Troubleshooting Guide)
 
 If any migration or verification test fails during staging execution:
+
+### 5.1 Common Failure Messages & Exact Remediation Steps
+
+| Error Message / Code | Root Cause | Exact Remediation Step |
+| :--- | :--- | :--- |
+| `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` or `ETIMEDOUT` | **Direct host IPv6 lookup failure:** Direct Supabase endpoints (`db.<ref>.supabase.co`) resolve only over IPv6. Many local ISPs, cellular tethering, and Windows default stacks lack IPv6 transit. | Switch connection string to the **IPv4 Supabase Session Pooler**:<br>`$env:DATABASE_URL = "postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"`<br>Verify port is `5432` (session mode) and not `6543` (transaction mode without prepared statements). |
+| `password authentication failed for user "postgres"` (`28P01`) | **Incorrect Database Password:** The password entered in `$env:DATABASE_URL` does not match the database password set during Supabase project creation. | In your Supabase Dashboard, navigate to **Project Settings** -> **Database** -> **Database password** and reset the password if forgotten. Update `$env:DATABASE_URL` with the new password. |
+| `[SAFETY CHECK] Target rejected: Ref mismatch` / `SAFETY VIOLATION` | **Project Ref Mismatch:** `$env:STAGING_CONFIRM` does not match the project reference parsed from `$env:DATABASE_URL`. | Ensure `$env:STAGING_CONFIRM` is set to the exact alphanumeric ref string (e.g. `xyzabc12345`) present in your database connection URL. |
+| `type "..." does not exist` / `extension "..." is not available` (`42704`) | **Missing PostgreSQL Extension:** Required extensions (`uuid-ossp`, `pgcrypto`) were not enabled prior to migration execution. | In Supabase Dashboard, go to **Database** -> **Extensions** and toggle `uuid-ossp` and `pgcrypto` to enabled, or execute `CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; CREATE EXTENSION IF NOT EXISTS "pgcrypto";` in the SQL Editor. |
+| `permission denied for schema public` (`42501`) | **Insufficient Role Privileges:** Attempting migration or admin setup using `anon` or `service_role` connection instead of `postgres` administrative role. | Ensure the connection string user is `postgres.<project-ref>`. Migrations require table ownership and DDL privileges. |
+
+### 5.2 Failure Protocol & Migration Discipline
 
 1. **DO NOT Edit Applied Migrations (001 to 013):**
    - Migrations `001` through `013` are frozen. Never modify their SQL text or re-order them.
