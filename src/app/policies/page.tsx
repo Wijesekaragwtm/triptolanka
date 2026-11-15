@@ -74,7 +74,7 @@ export default function PoliciesPage() {
               </div>
 
               <p className="text-xs text-muted leading-relaxed">
-                Because boutique hotels, safari track permits, and dedicated chauffeur allocations require advance booking, cancellation refunds are governed by calendar days prior to tour commencement evaluated in Asia/Colombo time. For TripToLanka-initiated cancellations or force majeure events, 100% of all funds received are refunded.
+                Because boutique hotels, safari track permits, and dedicated chauffeur allocations require advance booking, cancellation refunds are governed by calendar days prior to tour commencement evaluated in Asia/Colombo time.
               </p>
             </div>
           )}
