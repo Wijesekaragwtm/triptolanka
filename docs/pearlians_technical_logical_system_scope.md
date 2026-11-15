@@ -1,4 +1,7 @@
-﻿# PEARLIANS DMC ERP & TOURISM ENGINE: COMPLETE LOGICAL & TECHNICAL SPECIFICATION
+﻿> [!NOTE]
+> Historical file name. The company is TripToLanka. The design section of the Blueprint is superseded by Genesis; business logic in the spec remains the source of truth.
+
+# PEARLIANS DMC ERP & TOURISM ENGINE: COMPLETE LOGICAL & TECHNICAL SPECIFICATION
 
 ## 1. SYSTEM OVERVIEW & BUSINESS OBJECTIVE
 This system is an end-to-end Destination Management Company (DMC) Enterprise Resource Planning (ERP) and automated multi-stop tour booking engine tailored for Sri Lanka tourism operations. 

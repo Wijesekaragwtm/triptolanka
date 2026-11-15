@@ -13,12 +13,13 @@ const MAX_MESSAGES = 50;
 
 /**
  * Validates whether a destination/recipient is an authorized mock test account.
- * User Rule: Fixed OTP works only for seeded mock accounts (@example.com).
+ * User Rule: Fixed OTP and mock messaging work strictly and only for seeded mock accounts (@example.com).
+ * No code treats any active or historical domain address as a mock account.
  */
 export function isSeededMockAccount(destination: string): boolean {
   if (!destination) return false;
   const clean = destination.trim().toLowerCase();
-  return clean.endsWith("@example.com") || clean.endsWith("@triptolanka.demo");
+  return clean.endsWith("@example.com");
 }
 
 /**

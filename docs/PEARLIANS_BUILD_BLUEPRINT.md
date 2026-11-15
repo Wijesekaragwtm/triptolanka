@@ -1,3 +1,6 @@
+> [!NOTE]
+> Historical file name. The company is TripToLanka. The design section of the Blueprint is superseded by Genesis; business logic in the spec remains the source of truth.
+
 # PEARLIANS: MASTER BUILD BLUEPRINT FOR GOOGLE ANTIGRAVITY
 
 Brand-new build of the TripToLanka DMC ERP and tourism booking website (Sri Lanka).

@@ -185,8 +185,10 @@ describe("MOCK_MODE Specification & Production Refusal Invariants", () => {
       process.env.MOCK_MODE = "true";
 
       expect(isSeededMockAccount("traveler@example.com")).toBe(true);
-      expect(isSeededMockAccount("sarah@triptolanka.demo")).toBe(true);
+      expect(isSeededMockAccount("sarah@example.com")).toBe(true);
       expect(isSeededMockAccount("realcustomer@gmail.com")).toBe(false);
+      expect(isSeededMockAccount("admin@triptolanka.lk")).toBe(false);
+      expect(isSeededMockAccount("user@old-prototype.test")).toBe(false);
 
       await expect(
         recordMockOutboxMessage({

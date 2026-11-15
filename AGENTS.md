@@ -31,7 +31,7 @@ If THE SPEC and the blueprint conflict, THE SPEC wins, except blueprint items ma
 - `audit_logs` is append-only.
 
 ## Design rules (Genesis Design System; full detail in docs/genesis-DESIGN.md & docs/GENESIS_DESIGN_NOTE.md)
-Modern, simple, clean, premium, mobile-first design governed by the Genesis Design System. Headings use DM Sans (or licensed General Sans upon owner activation), body uses DM Sans, monospace uses JetBrains Mono. Color system: Slate/Zinc neutral scales with semantic tokens, verified WCAG 2.2 AA contrast ratios, and strict token usage (no unapproved raw hexes). Generous whitespace, clean card surfaces, and accessible interactive states. Respect reduced motion (`prefers-reduced-motion`). No fake urgency counters, no fake reviews, and transparent pricing. Brand name is TripToLanka, domain is triptolanka.lk, and booking references use prefix TL (see `docs/BRAND_AND_DOMAIN.md`).
+The Genesis tokens and components live in `docs/genesis-DESIGN.md` and `docs/GENESIS_DESIGN_NOTE.md`. Production headings use the system or Inter fallback until owner approval of General Sans licensing; body uses DM Sans; code uses JetBrains Mono. Color tokens, contrast ratios, card surfaces, and accessible interactive states must strictly conform to the Genesis Design tokens without unapproved raw hexes. Respect reduced motion (`prefers-reduced-motion`). No fake urgency counters, no fake reviews, and transparent pricing. Brand name is TripToLanka, domain is `triptolanka.lk`, and booking references use prefix `TL` (see `docs/BRAND_AND_DOMAIN.md`).
 
 ## Quality gates
 - Tests for every rule, including failure paths. Golden vectors G1 to G16 (Blueprint 7.3) must pass.
