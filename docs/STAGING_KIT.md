@@ -172,3 +172,45 @@ If any migration or verification test fails during staging execution:
 3. **Migration 014 versus Post-Staging Fixes:**
    - If Migration `014` failed during syntax evaluation or initial apply, the fix can be applied to `014_admin_bookings_console.sql` before final staging sign-off.
    - Once Migration `014` is applied to staging/production, **any subsequent fix must become `015_*.sql` onward**. Never mutate an already-applied migration in-place.
+
+---
+
+## 6. FUTURE: Staging PostgreSQL Cases for Double-Entry Ledger (Migration 017)
+
+When Migration 017 is built after real-Postgres staging verification of Migrations 001–016 passes, the following test cases must be added to `scripts/verify-staging-postgres.mjs`:
+
+### [TEST 13] Migration 017 Schema & Double-Entry Constraints (FUTURE)
+- Verify `partner_ledger_entries` double-entry schema:
+  - Columns present: `posting_group_id`, `reversal_of_group_id`, `posting_category`, `direction`, `amount_cents`, `currency`, `exchange_rate_lkr`, `idempotency_key`.
+  - Assert `CHECK (amount_cents > 0)` rejects negative or zero posting amounts.
+  - Assert `CHECK (direction IN ('DEBIT', 'CREDIT'))` rejects invalid direction values.
+
+### [TEST 14] Zero-Sum Posting Group Balance Invariant (FUTURE)
+- Execute `execute_tour_completion_ledger(p_tour_id)` on a completed synthetic booking.
+- Run database verification query:
+  ```sql
+  SELECT
+    posting_group_id,
+    SUM(CASE WHEN direction = 'DEBIT' THEN amount_cents ELSE 0 END) AS total_debits,
+    SUM(CASE WHEN direction = 'CREDIT' THEN amount_cents ELSE 0 END) AS total_credits
+  FROM public.partner_ledger_entries
+  WHERE tour_id = $1
+  GROUP BY posting_group_id;
+  ```
+- Assert `total_debits == total_credits` with exactly zero cents discrepancy.
+
+### [TEST 15] Append-Only Trigger & Service Role Privilege Restriction (FUTURE)
+- Attempt an `UPDATE` on a committed `partner_ledger_entries` row using the Supabase `service_role` client.
+- Assert operation aborts with PostgreSQL error `P0001: SECURITY VIOLATION: partner_ledger_entries is strictly append-only.`
+- Attempt a `DELETE` on a committed row. Assert identical `P0001` failure.
+- Verify that `TRUNCATE` is revoked from `PUBLIC`, `anon`, `authenticated`, and `service_role`.
+
+### [TEST 16] Partner RLS Masked View Isolation (FUTURE)
+- Authenticate as a synthetic `HOTEL_OWNER` partner (`auth.uid() = hotel_partner_id`).
+- Query `view_partner_disbursements`:
+  - Assert partner can read only their own hotel accrual and payout rows.
+  - Assert partner CANNOT read any customer prepayments, vehicle payouts, permit pass-throughs, or platform margin recognition.
+- Query base table `partner_ledger_entries`:
+  - Assert query returns 0 rows or is blocked by RLS.
+- Authenticate as `WEBSITE_MANAGER`:
+  - Assert query to `view_admin_finance_ledger` and `partner_ledger_entries` fails closed with permission denied.
