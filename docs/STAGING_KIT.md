@@ -57,15 +57,17 @@ node scripts/verify-staging-postgres.mjs
 ```
 
 #### What Success Looks Like:
-The script executes 13 real PostgreSQL security, trigger, RLS, and concurrency checks. On success, it outputs the following lines and exits with code `0`:
+The script executes the migration ledger check and 13 real PostgreSQL security, trigger, RLS, and concurrency checks (Tests 1 through 13). Ledger checks 13–16 are **FUTURE** (Migration 017) and are not part of this run.
+
+On success, the script outputs the following exact lines and exits with code `0`:
 
 ```text
 === TRIPTOLANKA REAL POSTGRESQL STAGING VERIFICATION SUITE ===
 [TARGET] host=<host>.<region>.pooler.supabase.com:5432 database=postgres projectRef=<project-ref> (password redacted)
 [PASS] Migrations 001 through 010 verified and recorded in public.schema_migrations_ledger.
 [PASS] Test 1: pg_advisory_xact_lock serialized concurrent claims (1 succeeded, 1 rejected with ..., total ADMIN rows = 1).
-[PASS] Test 2: Parallel duplicate webhooks returned ["ALREADY_PROCESSED","PROCESSED_OK"] (idempotent).
 [PASS] Test 3: confirm_payhere_webhook_tx rolled back cleanly on exception.
+[PASS] Test 2: Parallel duplicate webhooks returned ["ALREADY_PROCESSED","PROCESSED_OK"] (idempotent).
 [PASS] Test 4: Forged UPDATE of role, status, mfa_enabled, and session_version by authenticated role blocked (rolled back cleanly).
 [PASS] Test 5: check_and_increment_rate_limit enforced cap (2 allowed, 3rd blocked) and cleanup_expired_rate_limits deleted 1 expired row(s).
 [PASS] Test 6: Parallel guest token claim race serialized by PRIMARY KEY (1 claimed, 1 rejected with GUEST_TOKEN_ALREADY_USED).
@@ -114,17 +116,62 @@ SELECT
   (SELECT count(*) FROM public.users) AS users_count,
   (SELECT count(*) FROM public.tours) AS tours_count,
   (SELECT count(*) FROM public.hotels) AS hotels_count,
-  (SELECT count(*) FROM public.tour_stops) AS tour_stops_count;
+  (SELECT count(*) FROM public.tour_stops) AS tour_stops_count,
+  (SELECT count(*) FROM public.payments) AS payments_count,
+  (SELECT count(*) FROM public.mock_outbox_messages) AS mock_outbox_count;
 ```
 
-#### Expected Counts from docs/MOCK_DATA.md:
-- **`public.users`:** 5 mock personas (`ADMIN`, `CUSTOMER`, `PARTNER`, `DRIVER`, `INFLUENCER`) matching `docs/MOCK_DATA.md` Section 2.
-- **`public.tours`:** 7 distinct status lifecycle bookings (`MOCK-DRAFT-01`, `MOCK-PAID-02`, `MOCK-PROG-03`, `MOCK-COMP-04`, `MOCK-CANC-05`, `MOCK-OVERPAID-06`, `MOCK-REFUNDED-07`) matching `docs/MOCK_DATA.md` Section 3.
-- **`public.hotels` & `public.tour_stops`:** Seeded catalog accommodation and route stops corresponding to the mock itineraries.
+#### Exact Expected Row Counts After Seed (docs/MOCK_DATA.md & scripts/seed-mock-data.mjs):
+The mock dataset defines the following exact entities:
+- **`public.users`:** Exactly **5** mock personas:
+  - 1 `ADMIN` (`mock.admin@example.com`)
+  - 1 `CUSTOMER` (`mock.traveler@example.com`)
+  - 1 `PARTNER` (`mock.partner.hotel@example.com`)
+  - 1 `DRIVER` (`mock.driver@example.com`)
+  - 1 `INFLUENCER` (`mock.influencer@example.com`)
+- **`public.tours`:** Exactly **7** bookings across each status lifecycle:
+  - 1 `DRAFT` (`MOCK-DRAFT-01`, $1,450 USD, $0 paid)
+  - 1 `PAID_LOCKED` (`MOCK-PAID-02`, $2,800 USD, $840 paid)
+  - 1 `IN_PROGRESS` (`MOCK-PROG-03`, $3,500 USD, $3,500 paid)
+  - 1 `COMPLETED` (`MOCK-COMP-04`, $3,100 USD, $3,100 paid)
+  - 1 `CANCELLED` (`MOCK-CANC-05`, $2,400 USD, $0 paid)
+  - 1 `OVERPAID` (`MOCK-OVERPAID-06`, $2,000 USD, $2,500 paid)
+  - 1 `REFUNDED` (`MOCK-REFUNDED-07`, $2,200 USD, $0 paid)
+- **`public.hotels`:** **0** (or catalog count if catalog seed applied; mock seed does not write standalone hotel base rows).
+- **`public.tour_stops`:** **0** (or catalog count; mock seed bookings store itineraries as JSON payloads).
+- **`public.payments`:** **0** (mock bookings store paid amounts on tour rows; no standalone payment rows seeded).
+- **`public.mock_outbox_messages`:** **0** initially (table created by Migration 015; populated dynamically during simulated runs).
+- **Influencer Referral Code:** `MOCKISLAND50` ($50 guest discount, 10% commission, 8 referrals).
+
+> [!CAUTION]
+> **Discrepancy Reporting Rule:**  
+> If any row count differs from this list, **do not attempt to fix or insert rows by hand**. A count mismatch indicates a seed script failure or schema constraint conflict: capture the query output, report it as a failure, and stop.
 
 ---
 
-### Step 5: Terminal Hygiene & Secret Clean Up
+### Step 5: Staging Database Isolation, Re-Seed & Reset Procedure
+
+> [!WARNING]
+> **Staging Contains Mock Data; Production Must Be Separate:**  
+> The staging database now contains mock accounts and synthetic bookings. **A production database project must be created separately and must NEVER be seeded with mock data.**
+
+#### Re-Seed and Reset Procedure for Staging:
+If staging needs to be reset back to a clean state for re-testing:
+1. To truncate mock tables and reseed cleanly without touching migrations:
+   ```sql
+   -- Run in Supabase SQL Editor on Staging ONLY:
+   TRUNCATE TABLE public.mock_outbox_messages CASCADE;
+   DELETE FROM public.tours WHERE reference LIKE 'MOCK-%';
+   DELETE FROM public.users WHERE email LIKE 'mock.%@example.com';
+   ```
+2. Re-run the seeder:
+   ```powershell
+   node scripts/seed-mock-data.mjs
+   ```
+
+---
+
+### Step 6: Terminal Hygiene & Secret Clean Up
 
 1. **Remove secrets from the active PowerShell environment:**
    ```powershell
@@ -134,15 +181,24 @@ SELECT
    Remove-Item Env:\MOCK_MODE
    ```
 
-2. **Clear PowerShell Command History:**
-   To ensure the connection string with the password is not preserved in your local shell history file:
-   ```powershell
-   Clear-History
-   Remove-Item (Get-PSReadLineOption).HistorySavePath -ErrorAction SilentlyContinue
-   ```
+2. **PowerShell History Caution & Options:**
+   > [!NOTE]
+   > Executing `Remove-Item (Get-PSReadLineOption).HistorySavePath` deletes your **entire persistent PowerShell history file**, not just this session's commands.
+   
+   **Choose one of these two options:**
+   - **Option A (Narrower / Recommended):** Clear only the current session buffer and close the PowerShell window:
+     ```powershell
+     Clear-History
+     exit
+     ```
+   - **Option B (Complete Wipe):** If you prefer to scrub the saved history file completely:
+     ```powershell
+     Clear-History
+     Remove-Item (Get-PSReadLineOption).HistorySavePath -ErrorAction SilentlyContinue
+     exit
+     ```
 
-3. **Close the Terminal Window:**
-   Close the PowerShell session immediately after completion. Never paste command lines containing passwords into any chat or document.
+3. **Never paste command lines containing passwords into any chat or document.**
 
 ---
 
@@ -218,20 +274,36 @@ ADMIN_ALERT_EMAIL              # Staging admin alert email address
 
 When reporting staging site execution, paste only the following redacted output:
 - [ ] **Part A Output**: The 13 `[PASS]` lines and final `=== ALL REAL POSTGRESQL VERIFICATION TESTS PASSED ===`.
-- [ ] **Part A Mock Seed Query**: Row counts from `SELECT count(*) FROM ...` for users, tours, hotels, and tour_stops.
+- [ ] **Part A Mock Seed Query**: Row counts from `SELECT count(*) FROM ...` for users, tours, hotels, tour_stops, payments, and mock_outbox.
 - [ ] **Part B Authenticated 404 Guard**: Verify via `curl -i` that a signed-in `ADMIN` session requesting `/admin/styleguide` on the deployed staging instance returns an HTTP 404 (via `notFound()`).
 - [ ] **Execution Duration**: e.g., `Total duration: 12.8s`.
 
 ---
 
-# Appendix: Troubleshooting Guide
+# Section: If Something Fails (Migration Failure Protocol & Troubleshooting)
 
-### Common Failure Messages & Exact Remediation Steps
+### Migration Failure & Drift Table (Migrations 014 to 016)
+
+| Error Emitted by Script | Cause / Failing Condition | What to Send Me | Exact Fix Protocol |
+| :--- | :--- | :--- | :--- |
+| `Missing migration file: supabase/migrations/...` | File was renamed or deleted locally. | Console output line. | Check git working tree status; restore file if accidentally moved. |
+| `APPEND-ONLY MIGRATION VIOLATION: ... checksum mismatch` | Local migration SQL text was edited, changing its SHA-256 hash. | Console output showing expected vs actual SHA-256. | **Migrations 001–013 are FROZEN and must never be edited.** If 014–016 were edited locally before being applied anywhere, restore the original text or update the ledger entry with owner approval. |
+| `DRIFT DETECTED: ... was already applied with sha256=..., but local file has sha256=...` | The database has already recorded one hash in `schema_migrations_ledger`, but the local file has different contents. | Output showing both hashes. | **Rule:** If a migration has been applied anywhere, **never mutate it in-place**. Create a new forward migration (`017_*.sql`). If 014–016 failed on its very first run and was not committed to the ledger, the candidate file may be corrected. |
+| `error: syntax error at or near "..."` during `Applying supabase/migrations/014...` | Candidate migration 014 contains SQL syntax incompatibility with real Postgres. | Exact SQL error message, line number, and error code. | Agent will propose a clean SQL patch to `014_admin_bookings_console.sql` for your approval before re-running. |
+| `error: relation "..." already exists` (`42P07`) | Pre-existing partial table in staging. | Name of failing relation. | Agent will review whether `CREATE TABLE IF NOT EXISTS` or clean staging reset is needed. |
+
+> [!IMPORTANT]
+> **Protocol on Failure:**  
+> When a failure occurs, do not attempt manual ad-hoc database edits. Send the exact console output (with password redacted). I will propose the exact fix for your approval before any code or migration changes are made.
+
+---
+
+### Common Connection Failure Messages
 
 | Error Message / Code | Root Cause | Exact Remediation Step |
 | :--- | :--- | :--- |
-| `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` or `ETIMEDOUT` | **Direct host IPv6 lookup failure:** Direct Supabase endpoints (`db.<ref>.supabase.co`) resolve only over IPv6. Many local ISPs, cellular tethering, and Windows default stacks lack IPv6 transit. | Switch connection string to the **IPv4 Supabase Session Pooler**:<br>`$env:DATABASE_URL = "postgresql://postgres.<project-ref>:<password>@<host>.<region>.pooler.supabase.com:5432/postgres"`<br>Verify port is `5432` (session mode) and not `6543` (transaction mode without prepared statements). |
-| `password authentication failed for user "postgres"` (`28P01`) | **Incorrect Database Password / Unencoded Special Characters:** The password entered does not match or was mangled by unescaped `@`, `#`, `/`, `:`. | Reset password in Supabase Dashboard (**Project Settings** -> **Database**). Set an **alphanumeric-only** password (letters and digits only) to prevent URI encoding errors. |
-| `[SAFETY CHECK] Target rejected: Ref mismatch` / `SAFETY VIOLATION` | **Project Ref Mismatch:** `$env:STAGING_CONFIRM` does not match the project reference parsed from `$env:DATABASE_URL`. | Ensure `$env:STAGING_CONFIRM` is set to the exact alphanumeric ref string present in your database connection URL. |
-| `type "..." does not exist` / `extension "..." is not available` (`42704`) | **Missing PostgreSQL Extension:** Required extensions (`uuid-ossp`, `pgcrypto`) were not enabled prior to migration execution. | In Supabase Dashboard, go to **Database** -> **Extensions** and toggle `uuid-ossp` and `pgcrypto` to enabled, or execute `CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; CREATE EXTENSION IF NOT EXISTS "pgcrypto";` in SQL Editor. |
-| `permission denied for schema public` (`42501`) | **Insufficient Role Privileges:** Attempting migration or admin setup using `anon` or `service_role` connection instead of `postgres` administrative role. | Ensure the connection string user is `postgres.<project-ref>`. Migrations require table ownership and DDL privileges. |
+| `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` or `ETIMEDOUT` | **Direct host IPv6 lookup failure:** Direct Supabase endpoints (`db.<ref>.supabase.co`) resolve only over IPv6. | Switch connection string to the **IPv4 Supabase Session Pooler**:<br>`$env:DATABASE_URL = "postgresql://postgres.<project-ref>:<password>@<host>.<region>.pooler.supabase.com:5432/postgres"`<br>Verify port is `5432` (session mode). |
+| `password authentication failed for user "postgres"` (`28P01`) | **Incorrect Database Password / Unencoded Special Characters:** Mangled password from `@`, `#`, `/`, `:`. | Reset password in Supabase Dashboard. Use an **alphanumeric-only** password. |
+| `[SAFETY CHECK] Target rejected: Ref mismatch` / `SAFETY VIOLATION` | **Project Ref Mismatch:** `$env:STAGING_CONFIRM` does not match the ref in `$env:DATABASE_URL`. | Ensure `$env:STAGING_CONFIRM` is set to the exact alphanumeric ref string present in your connection URL. |
+| `type "..." does not exist` / `extension "..." is not available` (`42704`) | **Missing PostgreSQL Extension:** Required extensions not enabled. | In Supabase Dashboard, toggle `uuid-ossp` and `pgcrypto` to enabled under **Database** -> **Extensions**. |
+| `permission denied for schema public` (`42501`) | **Insufficient Role Privileges:** Using `anon` or `service_role` instead of `postgres`. | Ensure connection user is `postgres.<project-ref>`. Migrations require table ownership. |
