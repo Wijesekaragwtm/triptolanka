@@ -59,16 +59,17 @@ export const BRAND: BrandConfig = {
  */
 export function formatBookingRef(id: string | number, year = new Date().getFullYear()): string {
   const prefix = BRAND.bookingRefPrefix;
-  const cleanId = String(id).replace(/^(PL|TL)-/i, "").replace(/^20\d\d-/, "");
+  const cleanId = String(id).replace(new RegExp(`^${prefix}-`, "i"), "").replace(/^20\d\d-/, "");
   return `${prefix}-${year}-${cleanId}`;
 }
 
 /**
- * Validates whether a given string is a valid booking reference matching the brand prefix
+ * Validates whether a given string is a valid booking reference matching the configured brand prefix
  */
 export function isValidBookingRef(ref: string): boolean {
   if (!ref || typeof ref !== "string") return false;
-  // Accepts TL-YYYY-XXXX (current) or legacy PL-YYYY-XXXX during migration window
-  const pattern = /^(TL|PL)-\d{4}-[A-Za-z0-9_-]{3,32}$/i;
+  const prefix = BRAND.bookingRefPrefix || "TL";
+  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^${escapedPrefix}-\\d{4}-[A-Za-z0-9_-]{3,32}$`, "i");
   return pattern.test(ref.trim());
 }

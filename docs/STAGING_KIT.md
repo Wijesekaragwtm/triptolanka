@@ -155,7 +155,7 @@ The mock seeder (`scripts/seed-mock-data.mjs`) writes the following structured e
 - **Mock Reference Format:** Seeded mock bookings use references of the format `MOCK-DRAFT-01`, `MOCK-PAID-02`, etc.
 - **Production Reference Format:** The authoritative booking reference format is `TL-YYYY-XXXX` (defined in `src/config/brand.ts`).
 - **How Verify & Validation Treat Mock References:**
-  - `isValidBookingRef(ref)` enforces `^(TL|PL)-\d{4}-[A-Za-z0-9_-]{3,32}$`. References starting with `MOCK-` are rejected by the strict validator.
+  - `isValidBookingRef(ref)` enforces `^TL-\d{4}-[A-Za-z0-9_-]{3,32}$` (strictly matching configured `booking_ref_prefix`). References starting with `MOCK-` or legacy prefixes are rejected by the strict validator.
   - In `MOCK_MODE=true` (staging/demo only), `/verify/[ref]` intercepts `MOCK-` references to render synthetic test confirmation letters.
   - In `APP_ENV=production`, `MOCK_MODE` is strictly barred by `src/server/env.ts` (causing a fatal boot error if enabled). Therefore, `MOCK-` references **cannot appear or be verified in production**.
 

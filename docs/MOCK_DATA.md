@@ -57,3 +57,53 @@ npm run seed:mock
 # or
 node scripts/seed-mock-data.mjs
 ```
+
+
+---
+
+## 6. Target Mock Dataset Requirements for Upcoming System Phases (Item 4 Target)
+
+The initial mock dataset seeded 5 user personas and 7 booking lifecycle records. To fully exercise upcoming operational phases without manual database inserts, the seeder (`scripts/seed-mock-data.mjs`) must be expanded in the next implementation step to populate the following relational rows:
+
+### 1. Ledger Writer & Financial Payout Verification (Migration 017)
+- **`public.payments`:**
+  - Seed deposit payment records for `MOCK-PAID-02` ($840 USD PayHere credit card capture).
+  - Seed full settlement payments for `MOCK-PROG-03` ($3,500 USD) and `MOCK-COMP-04` ($3,100 USD).
+  - Seed split payments on `MOCK-OVERPAID-06` (Wire transfer $2,000 USD + Card balance $500 USD) to test overpayment liability handling.
+  - Seed refund ledger rows on `MOCK-REFUNDED-07` ($2,200 USD refund reversal).
+- **`public.invoices`:**
+  - Seed matching tax invoices with deterministic invoice numbers (`TL-INV-2026-0001` through `TL-INV-2026-0004`) to test customer portal invoice downloads.
+
+### 2. Balance Payment Workflow & Webhook Tests
+- **`public.split_payment_links`:**
+  - Seed an active balance payment link for `MOCK-PAID-02` ($1,960 USD remaining balance) with secure token and expiration timestamp.
+  - Seed an expired link to test link regeneration and security re-validation.
+
+### 3. Railway Operations & Queue Console (`/admin/railway`)
+- **`public.railway_bookings`:**
+  - Seed 3 train booking requests:
+    1. Kandy to Ella (Observation Saloon, 2 passengers, Status: `PENDING_OPENING`)
+    2. Nanu Oya to Ella (First Class AC, 4 passengers, Status: `SECURED`)
+    3. Colombo to Kandy (Second Class Reserved, 2 passengers, Status: `WAITLISTED`)
+
+### 4. Partner Portals (Hotelier & Chauffeur Dashboards)
+- **`public.hotels` & `public.hotel_room_types`:**
+  - Seed 3 authentic partner boutique hotels:
+    1. *Kandy Boutique Villa* (linked to `mock.partner.hotel@example.com`, Deluxe Garden Suite, $180/night)
+    2. *Heritance Kandalama* (Sigiriya cultural triangle partner, Superior Room, $220/night)
+    3. *Galle Fort Heritage Villa* (South coast partner, Ocean Suite, $250/night)
+- **`public.tour_partner_confirmations`:**
+  - Seed confirmation status checklists for `MOCK-PAID-02` and `MOCK-PROG-03` across hotels and activity suppliers.
+- **`public.tour_chauffeur_assignments` & `public.vehicles`:**
+  - Seed vehicle record: Luxury Van (Toyota HiAce Super GL, WP-ND-8899) linked to `mock.driver@example.com`.
+  - Seed active chauffeur assignment on `MOCK-PROG-03` with pickup notes and daily legs.
+- **`public.tour_stops`:**
+  - Seed relational tour stop legs for `MOCK-PAID-02` and `MOCK-PROG-03` linking hotels, attractions, and transit milestones.
+
+### 5. Creator Affiliate Dashboard (`/influencer`)
+- **`public.influencers` & `public.influencer_attributions`:**
+  - Insert relational row in `public.influencers` for `Elena Island Wanderer` (linked to `mock.influencer@example.com`, code `MOCKISLAND50`, public ID `INF-00101`).
+  - Seed 8 attribution records in `public.influencer_attributions` (6 completed, 1 active, 1 expired).
+  - Seed 6 commission records in `public.influencer_commissions` totaling $950 USD earned, with 1 pending payout request of $300 USD in `public.influencer_payouts`.
+
+*Note: This target topology will be implemented as part of the Phase 3 feature steps after staging database sign-off. Do not build yet.*

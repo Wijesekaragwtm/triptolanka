@@ -2,6 +2,7 @@
 
 | ID | Item | Status | Target Phase |
 |---|---|---|---|
+| **OI-RENDER-01** | **Root Layout Dynamic Rendering & CDN Cache Restoration:** `src/app/layout.tsx` currently invokes `await cookies()` (to read `tl_theme`) and `await headers()` (to read `x-nonce`), which Next.js treats as dynamic functions. Consequently, every page (including `/`, `/packages`, `/gallery`, `/policies`) evaluates as dynamic (`ƒ`), opting out of static CDN HTML caching on Netlify. See architectural note below for tradeoffs and options. | Logged (Awaiting Owner Decision) | Post-Phase 3 |
 | **OI-A** | **Click-Before-Hydration Resilience (Progressive Enhancement):** The click-before-hydration failure observed during cold dev runs is a real user problem on slow mobile connections. Primary actions (Customize, Plan your trip, Continue, Pay) must be real links or form submissions (for example Next.js `<Link>` anchors) that work before JavaScript hydrates, or must be disabled with a visible loading state until hydrated. Test with throttled mobile and with JavaScript disabled for the `/packages` catalog page and the builder entry. | Completed (Verified in E2E) | Phase 3 |
 | **OI-LAUNCH-01** | **Precomputed Distance Matrix (OSRM Option 2 - Launch Blocker):** Generating the precomputed distance & travel-time matrix is a launch blocker if OSRM Option 2 is chosen (DEC-016). Required: script (`scripts/generate-distance-matrix.mjs` or similar), output file (`src/data/distance-matrix.json`) or database table, haversine mathematical fallback for missing coordinate pairs, and automated unit tests verifying matrix lookup accuracy and completeness across all catalog destinations. | Launch Blocker (NEEDS BUILD) | Phase 3 / Launch Gate |
 | **OI-B** | **Staging-Targeted E2E Suite Execution:** Make the E2E suite runnable against a deployed staging URL (`PLAYWRIGHT_TEST_BASE_URL` / `E2E_BASE_URL` variable), with the checkout journey enabled against staging and the PayHere payment step marked manual or sandbox-verified. The skipped production-mode checkout test (OI-001) is covered only by staging until then. | Planned | Owner Staging Run |
@@ -76,3 +77,34 @@ This comprehensive inventory catalogues every authenticated dashboard page, port
    - Work required: Implement serverless aggregation procedure summing gross revenue, partner payouts, and computing NetTripToLankaProfit grouped by month and route.
 6. **Priority 6 (`/admin/influencers` — Creator Management Console)**:
    - Work required: Query `public.users` where `role = 'INFLUENCER'` to allow ADMIN approval/suspension of affiliate accounts and custom commission override adjustments.
+
+
+---
+
+## Architectural Note: Root Layout Dynamic Rendering vs Static CDN Caching (OI-RENDER-01)
+
+### 1. Root Cause Analysis
+In Next.js App Router, invoking `await cookies()` or `await headers()` in a layout or page causes that entire subtree to opt out of static prerendering (`○`). 
+In `src/app/layout.tsx`:
+```tsx
+const cookieStore = await cookies();
+const headerStore = await headers();
+const nonce = headerStore.get("x-nonce") || undefined;
+const serverTheme = cookieStore.get("tl_theme")?.value;
+```
+Because `RootLayout` wraps every single route in the application, Next.js marks every route (including public marketing pages `/`, `/packages`, `/gallery`, `/policies`) as dynamic (`ƒ`).
+
+### 2. Operational & Financial Cost on Netlify
+- **No Edge CDN HTML Caching:** Public visitor page hits cannot be served directly from Netlify's global CDN edge cache.
+- **Serverless Invocations:** Every single visit triggers a Netlify Functions / SSR execution, incurring function runtime costs and consuming execution time quota.
+- **Time to First Byte (TTFB):** Increases from ~15–30ms (static edge CDN hit) to ~120–250ms (serverless cold/warm function execution).
+
+### 3. Proposed Architectural Options & Tradeoffs
+
+| Option | Architecture | Netlify CDN Caching | Flash of Incorrect Theme (FOUC) | CSP Nonce & Strict Security | Cumulative Layout Shift (CLS) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Option 1: Blocking Inline Script with Hashes (Recommended)** | Remove `cookies()` & `headers()` from `layout.tsx`. Pages become static (`○`). Inject a tiny blocking inline script (`THEME_INIT_SCRIPT`) in `<head>` that reads `tl_theme` from `document.cookie` / `localStorage` and adds `.dark` before first paint. Add the script's SHA-256 hash (or strict-dynamic) to the CSP in `middleware.ts` instead of per-request random nonces for static pages. | **100% Static CDN Edge Hit** (0ms function invocation for marketing pages) | **Zero Flash** (Script executes synchronously in `<head>` before browser paints) | **Preserved** (CSP allows exact script SHA-256 hash or hash-based CSP) | **Zero CLS** (Color tokens evaluate before DOM renders) |
+| **Option 2: Small Client Island with Cookie / LocalStorage** | Remove `cookies()` from layout; mount `ThemeProvider` as a client component that inspects theme on mount (`useEffect`). | **100% Static CDN Edge Hit** | **Noticeable White Flash** on dark mode reload until hydration finishes | **Preserved** (No layout nonces needed) | **Zero CLS** (Only colors switch, layout geometry untouched) |
+| **Option 3: Route-Group Isolation (`(marketing)` vs `(app)`)** | Create two root layouts: static routes (`(marketing)`) use Option 1, while authenticated dashboards (`(app)`) keep server-side `cookies()` and dynamic SSR. | **Static for Public; Dynamic for Admin/Portal** | **Zero Flash** across all routes | **Preserved** | **Zero CLS** |
+
+*Status: Awaiting owner review and decision before modifying code.*

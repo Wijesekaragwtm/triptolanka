@@ -101,6 +101,7 @@ describe("Brand & Domain Invariant Guard (TripToLanka)", () => {
     expect(BRAND.bookingRefPrefix).toBe("TL");
     expect(isValidBookingRef("TL-2026-TEST")).toBe(true);
     expect(isValidBookingRef("TL-2026-8812")).toBe(true);
+    expect(isValidBookingRef("PL-2026-8812")).toBe(false);
     expect(isValidBookingRef("INVALID-REF")).toBe(false);
     expect(formatBookingRef("9999", 2026)).toBe("TL-2026-9999");
   });

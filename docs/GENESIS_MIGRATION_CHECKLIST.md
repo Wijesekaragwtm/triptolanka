@@ -52,56 +52,66 @@ In Step 2 (Migration 014), exactly **two new routes** were added to the applicat
 
 | `/admin/readiness` | UI Page | `src/app/admin/readiness/page.tsx` | **Launch Readiness Console:** Evaluates launch blockers against live DB and env vars. *Note: Uses legacy Blueprint tokens (`font-serif`, `bg-ocean`, `bg-pearl`) and is queued for Step 3 Genesis migration.* | **QUEUED (Step 3)** |
 
-### Comprehensive Route Breakdown (45 Total Routes in `next build`):
-- **31 UI Pages:**
+### Comprehensive Route Breakdown (50 Total Routes in `next build`):
+- **33 UI Pages:**
   1. `/` (Home)
-  2. `/plan` (Itinerary planner)
-  3. `/packages` (Curated packages)
-  4. `/places/[slug]` (Place detail)
-  5. `/gallery` (Media gallery)
-  6. `/policies` (Customer policy terms)
-  7. `/checkout` (Payment checkout)
-  8. `/verify/[ref]` (Digital voucher verification)
-  9. `/account` (Customer bookings portal)
-  10. `/account/tours/[id]` (Customer tour detail)
-  11. `/account/tours/[id]/feedback` (Post-tour review)
-  12. `/influencer` (Creator affiliate portal)
-  13. `/partner/hotel` (Hotel partner portal)
-  14. `/partner/vehicle` (Vehicle partner portal)
-  15. `/auth/sign-in` (Staff/user sign-in)
-  16. `/auth/sign-up` (User sign-up)
-  17. `/auth/suspended` (Suspended account landing)
-  18. `/unavailable` (503 service unavailable)
-  19. `/demo-gate` *(Mock Mode page: shared demo gate screen)*
-  20. `/admin` (Admin dashboard)
-  21. `/admin/bookings` (Admin Operations Console)
-  22. `/admin/bookings/[id]` (Admin Booking Detail)
-  23. `/admin/readiness` (Launch Readiness Console - uses legacy classes queued for Step 3)
-  24. `/admin/mock-outbox` *(Mock Mode page: simulated email/SMS console)*
-  25. `/admin/finance` (Admin financial ledger)
-  26. `/admin/statistics` (Admin analytics)
-  27. `/admin/railway` (Railway queue console)
-  28. `/admin/influencers` (Influencer management)
-  29. `/admin/catalog/destinations` (Catalog destinations)
-  30. `/admin/catalog/vehicles` (Catalog vehicles)
-  31. `/admin/settings/cancellation-policy` (Cancellation policy editor)
-- **14 API Route Handlers:**
-  32. `/api/health`
-  33. `/api/checkout`
-  34. `/api/checkout/mock-pay` *(Mock Mode API: authentic payment attempt & signed IPN)*
-  35. `/api/demo-gate` *(Mock Mode API: validates shared passphrase & sets gate cookie)*
-  36. `/api/auth/session`
-  37. `/api/auth/bootstrap`
-  38. `/api/auth/mfa`
-  39. `/api/vehicles`
-  40. `/api/admin/alerts`
-  41. `/api/admin/mock-outbox` *(Mock Mode API: outbox list & purge API)*
-  42. `/api/admin/finance/ledger`
-  43. `/api/admin/finance/export`
-  44. `/api/account/manifest`
-  45. `/api/webhooks/payhere`
+  2. `/_not-found` (404 Error Page)
+  3. `/plan` (Itinerary planner)
+  4. `/packages` (Curated packages)
+  5. `/places/[slug]` (Place detail)
+  6. `/gallery` (Media gallery)
+  7. `/policies` (Customer policy terms)
+  8. `/checkout` (Payment checkout)
+  9. `/verify/[ref]` (Digital voucher verification)
+  10. `/account` (Customer bookings portal)
+  11. `/account/tours/[id]` (Customer tour detail)
+  12. `/account/tours/[id]/feedback` (Post-tour review)
+  13. `/influencer` (Creator affiliate portal)
+  14. `/partner/hotel` (Hotel partner portal)
+  15. `/partner/vehicle` (Vehicle partner portal)
+  16. `/auth/sign-in` (Staff/user sign-in)
+  17. `/auth/sign-up` (User sign-up)
+  18. `/auth/suspended` (Suspended account landing)
+  19. `/unavailable` (503 service unavailable)
+  20. `/demo-gate` *(Mock Mode page: shared demo gate screen)*
+  21. `/admin` (Admin dashboard)
+  22. `/admin/bookings` (Admin Operations Console)
+  23. `/admin/bookings/[id]` (Admin Booking Detail)
+  24. `/admin/readiness` (Launch Readiness Console - uses legacy classes queued for Step 3)
+  25. `/admin/styleguide` (Genesis Design System style guide)
+  26. `/admin/mock-outbox` *(Mock Mode page: simulated email/SMS console)*
+  27. `/admin/finance` (Admin financial ledger)
+  28. `/admin/statistics` (Admin analytics)
+  29. `/admin/railway` (Railway queue console)
+  30. `/admin/influencers` (Influencer management)
+  31. `/admin/catalog/destinations` (Catalog destinations)
+  32. `/admin/catalog/vehicles` (Catalog vehicles)
+  33. `/admin/settings/cancellation-policy` (Cancellation policy editor)
+- **15 API Route Handlers:**
+  34. `/api/health`
+  35. `/api/checkout`
+  36. `/api/checkout/mock-pay` *(Mock Mode API: authentic payment attempt & signed IPN)*
+  37. `/api/demo-gate` *(Mock Mode API: validates shared passphrase & sets gate cookie)*
+  38. `/api/auth/session`
+  39. `/api/auth/bootstrap`
+  40. `/api/auth/mfa`
+  41. `/api/vehicles`
+  42. `/api/admin/alerts`
+  43. `/api/admin/mock-outbox` *(Mock Mode API: outbox list & purge API)*
+  44. `/api/admin/finance/ledger`
+  45. `/api/admin/finance/export`
+  46. `/api/account/manifest`
+  47. `/api/webhooks/payhere`
+  48. `/r/[code]` (Influencer referral redirect handler)
+- **2 Static Metadata Files:**
+  49. `/robots.txt`
+  50. `/sitemap.xml`
 
-*Route Arithmetic Note:*
-- Total: 45 routes = 31 Pages + 14 API Routes.
-- Core Application: 29 Pages + 11 API Routes = 40 Routes.
-- Mock Mode Routes: Exactly 5 routes = 2 Pages (`/demo-gate`, `/admin/mock-outbox`) + 3 API routes (`/api/demo-gate`, `/api/checkout/mock-pay`, `/api/admin/mock-outbox`). (Corrects an earlier typo labeling 5 items as "4").
+*Route Arithmetic Reconciliation:*
+- Total Next.js Build Output: **50 routes** = 33 UI Pages + 15 API Handlers + 2 Static Metadata files (`robots.txt`, `sitemap.xml`).
+- Routes added since the initial 45-route inventory:
+  1. `/_not-found` (Custom 404 page)
+  2. `/admin/styleguide` (Genesis Design living style guide)
+  3. `/r/[code]` (Influencer referral attribution redirect handler)
+  4. `/robots.txt` (Prerendered search indexing rules)
+  5. `/sitemap.xml` (Prerendered SEO sitemap index)
