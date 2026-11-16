@@ -396,6 +396,7 @@ const serverEnvSchema = z.object({
   // Cloud Supabase
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   DATABASE_URL: z.string().optional(),
 
@@ -466,6 +467,8 @@ export function validateEnv(rawEnv: NodeJS.ProcessEnv = process.env): ServerEnv 
   const normalizedRaw = {
     ...rawEnv,
     SITE_URL: rawEnv.SITE_URL || rawEnv.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY:
+      rawEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY || rawEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   };
 
   const parsed = serverEnvSchema.safeParse(normalizedRaw);

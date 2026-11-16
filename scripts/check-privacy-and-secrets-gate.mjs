@@ -22,7 +22,8 @@ const ALLOW_LIST = [
   'scripts/lib/sanitize-evidence.mjs',
   'scripts/scrub-evidence-paths.mjs',
   'tests/unit/evidence_privacy_gate.test.ts',
-  'src/server/env.test.ts'
+  'src/server/env.test.ts',
+  'tests/unit/supabase_auth_headers.test.ts'
 ];
 
 export function checkPrivacyAndSecrets(rootDir = process.cwd()) {
