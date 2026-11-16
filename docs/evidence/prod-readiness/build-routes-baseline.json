@@ -1,0 +1,150 @@
+[
+  {
+    "path": "/",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/_not-found",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/account",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/account/tours/[id]",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/account/tours/[id]/feedback",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/catalog/destinations",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/catalog/vehicles",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/influencers",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/railway",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/settings/cancellation-policy",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/statistics",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/admin/styleguide",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/api/account/manifest",
+    "kind": "API"
+  },
+  {
+    "path": "/api/admin/alerts",
+    "kind": "API"
+  },
+  {
+    "path": "/api/auth/bootstrap",
+    "kind": "API"
+  },
+  {
+    "path": "/api/auth/mfa",
+    "kind": "API"
+  },
+  {
+    "path": "/api/auth/session",
+    "kind": "API"
+  },
+  {
+    "path": "/api/checkout",
+    "kind": "API"
+  },
+  {
+    "path": "/api/health",
+    "kind": "API"
+  },
+  {
+    "path": "/api/vehicles",
+    "kind": "API"
+  },
+  {
+    "path": "/api/webhooks/payhere",
+    "kind": "API"
+  },
+  {
+    "path": "/auth/sign-in",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/auth/sign-up",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/checkout",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/gallery",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/influencer",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/packages",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/partner/hotel",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/partner/vehicle",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/places/[slug]",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/plan",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/policies",
+    "kind": "PAGE"
+  },
+  {
+    "path": "/r/[code]",
+    "kind": "API"
+  },
+  {
+    "path": "/robots.txt",
+    "kind": "METADATA"
+  },
+  {
+    "path": "/sitemap.xml",
+    "kind": "METADATA"
+  },
+  {
+    "path": "/verify/[ref]",
+    "kind": "PAGE"
+  }
+]
