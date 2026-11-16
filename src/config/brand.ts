@@ -64,12 +64,15 @@ export function formatBookingRef(id: string | number, year = new Date().getFullY
 }
 
 /**
- * Validates whether a given string is a valid booking reference matching the configured brand prefix
+ * Validates whether a given string is a valid booking reference matching the configured brand prefix.
+ * Strict formatting: Uppercase prefix, 4-digit year, uppercase/numeric identifier.
+ * Lowercase characters are strictly rejected to prevent casing ambiguities.
  */
 export function isValidBookingRef(ref: string): boolean {
   if (!ref || typeof ref !== "string") return false;
-  const prefix = BRAND.bookingRefPrefix || "TL";
+  const prefix = (BRAND.bookingRefPrefix || "TL").toUpperCase();
   const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`^${escapedPrefix}-\\d{4}-[A-Za-z0-9_-]{3,32}$`, "i");
+  // Strictly uppercase: TL-YYYY-XXXX (rejects lowercase tl- or lowercase suffix)
+  const pattern = new RegExp(`^${escapedPrefix}-\\d{4}-[A-Z0-9_-]{3,32}$`);
   return pattern.test(ref.trim());
 }

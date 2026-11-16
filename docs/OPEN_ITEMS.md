@@ -83,8 +83,11 @@ This comprehensive inventory catalogues every authenticated dashboard page, port
 
 ## Architectural Note: Root Layout Dynamic Rendering vs Static CDN Caching (OI-RENDER-01)
 
-### 1. Root Cause Analysis
-In Next.js App Router, invoking `await cookies()` or `await headers()` in a layout or page causes that entire subtree to opt out of static prerendering (`○`). 
+### 1. Root Cause Analysis: Per-Request Nonces & Cookie Reads
+In Next.js App Router (Next.js Documentation: `https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy`, verified November 2024 / current v15), **generating and attaching a unique per-request CSP nonce requires reading request headers** (e.g. `headers().get('x-nonce')` or `middleware.ts` header forwarding).
+Per the official Next.js specification:
+> *"Reading headers() or cookies() is a dynamic operation that forces the route into Dynamic Rendering at request time. Static pages cannot have unique per-request nonces."*
+
 In `src/app/layout.tsx`:
 ```tsx
 const cookieStore = await cookies();
@@ -92,19 +95,21 @@ const headerStore = await headers();
 const nonce = headerStore.get("x-nonce") || undefined;
 const serverTheme = cookieStore.get("tl_theme")?.value;
 ```
-Because `RootLayout` wraps every single route in the application, Next.js marks every route (including public marketing pages `/`, `/packages`, `/gallery`, `/policies`) as dynamic (`ƒ`).
+Both `await cookies()` and `await headers()` independently force Next.js to classify the root layout—and therefore every page that inherits it—as dynamic (`ƒ`). Even if the theme cookie read were removed, reading the per-request nonce from `headers()` alone forces dynamic rendering.
 
 ### 2. Operational & Financial Cost on Netlify
 - **No Edge CDN HTML Caching:** Public visitor page hits cannot be served directly from Netlify's global CDN edge cache.
 - **Serverless Invocations:** Every single visit triggers a Netlify Functions / SSR execution, incurring function runtime costs and consuming execution time quota.
 - **Time to First Byte (TTFB):** Increases from ~15–30ms (static edge CDN hit) to ~120–250ms (serverless cold/warm function execution).
 
-### 3. Proposed Architectural Options & Tradeoffs
+### 3. The Option 1 CSP Reality (Zero Violations Unproven for Next.js Inlines)
+While Option 1 (static pages with a SHA-256 hash for `THEME_INIT_SCRIPT`) allows the theme script to execute without a nonce, **Next.js itself injects internal bootstrap and hydration scripts (`<script>` chunks)**. Under a static HTML build with a strict CSP that omits `'unsafe-inline'`, every inline script injected by the Next.js runtime must either be pre-hashed or authorized via `'strict-dynamic'` originating from a hashed root loader. Next.js does not automatically compute build-time hashes for all dynamic client-boundary chunks.
+**Conclusion:** Until a full end-to-end browser audit proves zero CSP violations under static export with hashing, claiming that the CSP is "preserved" under static pages is unproven.
 
-| Option | Architecture | Netlify CDN Caching | Flash of Incorrect Theme (FOUC) | CSP Nonce & Strict Security | Cumulative Layout Shift (CLS) |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **Option 1: Blocking Inline Script with Hashes (Recommended)** | Remove `cookies()` & `headers()` from `layout.tsx`. Pages become static (`○`). Inject a tiny blocking inline script (`THEME_INIT_SCRIPT`) in `<head>` that reads `tl_theme` from `document.cookie` / `localStorage` and adds `.dark` before first paint. Add the script's SHA-256 hash (or strict-dynamic) to the CSP in `middleware.ts` instead of per-request random nonces for static pages. | **100% Static CDN Edge Hit** (0ms function invocation for marketing pages) | **Zero Flash** (Script executes synchronously in `<head>` before browser paints) | **Preserved** (CSP allows exact script SHA-256 hash or hash-based CSP) | **Zero CLS** (Color tokens evaluate before DOM renders) |
-| **Option 2: Small Client Island with Cookie / LocalStorage** | Remove `cookies()` from layout; mount `ThemeProvider` as a client component that inspects theme on mount (`useEffect`). | **100% Static CDN Edge Hit** | **Noticeable White Flash** on dark mode reload until hydration finishes | **Preserved** (No layout nonces needed) | **Zero CLS** (Only colors switch, layout geometry untouched) |
-| **Option 3: Route-Group Isolation (`(marketing)` vs `(app)`)** | Create two root layouts: static routes (`(marketing)`) use Option 1, while authenticated dashboards (`(app)`) keep server-side `cookies()` and dynamic SSR. | **Static for Public; Dynamic for Admin/Portal** | **Zero Flash** across all routes | **Preserved** | **Zero CLS** |
+### 4. Owner Recommendation
+**Stay dynamic for now:**
+- Traffic is currently pre-launch / low volume.
+- Per-request CSP nonces provide the strongest cryptographic defense against Cross-Site Scripting (XSS), token injection, and third-party script tampering.
+- Revisit static page optimization with hash-based or edge-cached ISR when traffic metrics warrant it.
 
 *Status: Awaiting owner review and decision before modifying code.*

@@ -9,6 +9,30 @@
 
 ---
 
+## Production Database Migration Protocol (Manual Execution Only)
+
+> [!IMPORTANT]
+> **No Automated Migration Pipeline:** Netlify does not execute database migrations, and no automated CI/CD migration pipeline exists. Database migrations are applied manually by the System Owner or Lead DBA before application deployment.
+
+### Exact Step-by-Step Manual Production Migration Procedure:
+
+1. **Pre-Migration Production Backup:**
+   - In the Supabase Dashboard for the production project, navigate to **Database** -> **Backups**.
+   - Create a manual point-in-time backup snapshot before applying any SQL file.
+
+2. **Sequential Manual Execution (Supabase CLI or SQL Editor):**
+   - Apply migrations sequentially, one at a time, strictly in numeric order (`001_initial_schema.sql` through `016_mock_tokens_store.sql`).
+   - Never skip files or reorder execution.
+
+3. **Checksum Verification & Ledger Recording:**
+   - Verify that each file's SHA-256 matches the Authoritative Ledger below.
+   - Record applied migrations in `public.schema_migrations_ledger`.
+
+4. **Verify Application Readiness:**
+   - Execute the pre-deploy assertion block before deploying the web application.
+
+---
+
 ## Authoritative Migration Ledger (`supabase/migrations/`)
 
 Migrations are **strictly append-only**. Every migration file, its exact SHA-256 checksum, and its one-line summary taken directly from the SQL header:

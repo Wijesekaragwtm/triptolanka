@@ -194,20 +194,35 @@ This table is the **single source of truth** synchronized with `ENV_VARIABLE_CAT
 
 ## 2. Production Database Migrations & Checksum Ledger (`Hotfix-5 Item 2`)
 
+> [!IMPORTANT]
+> **No Automated Migration Pipeline:** Netlify does not execute database migrations, and no automated CI/CD migration pipeline exists. Database migrations are applied manually by the System Owner or Lead DBA before application deployment.
+>
+> ### Exact Manual Production Migration Protocol:
+> 1. **Pre-Migration Snapshot:** In Supabase Dashboard, create a manual point-in-time backup snapshot.
+> 2. **Sequential Manual Execution:** Apply migration files sequentially, one at a time, strictly in numeric order (`001_initial_schema.sql` through `016_mock_tokens_store.sql`) using the Supabase SQL Editor or Supabase CLI.
+> 3. **Integrity & Checksum Verification:** Compute and verify SHA-256 checksums matching the Authoritative Ledger below.
+> 4. **Pre-Deploy Assertions:** Execute Section 3 assertion block to verify zero missing tables or functions before deploying the application to Netlify.
+
 See `docs/PRODUCTION_DB_PLAN.md` for full **Path A** (new project) and **Path B** (existing project with data) execution procedures.
 
 | Order | File in `supabase/migrations/` | SHA-256 Checksum | One-Line Summary (from SQL Header) |
 | :--- | :--- | :--- | :--- |
-| `001` | `001_initial_schema.sql` | `3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde` | `PEARLIANS DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES` |
-| `002` | `002_blueprint_tables.sql` | `3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae` | `PEARLIANS DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES` |
-| `003` | `003_triggers_views_procedures.sql` | `a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4` | `PEARLIANS DMC ERP: VIEWS, TRIGGERS & PROCEDURES` |
-| `004` | `004_rls_policies.sql` | `934df8469671ada8d3e5f339c11edef52e702ffba3f32b24329474595ee1d248` | `PEARLIANS DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
-| `005` | `005_security_hardening.sql` | `9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392` | `PEARLIANS DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING` |
+| `001` | `001_initial_schema.sql` | `3b6439698d2e3ccdad015a93db33d054024d8934d28d118be4f25f228ac49dde` | `TRIPTOLANKA DMC ERP: SCHEMA DEFINITIONS, ENUMS, EXTENSIONS & CORE TABLES` |
+| `002` | `002_blueprint_tables.sql` | `3a54dc273d216c59d051d132d34702601a64f8585664ecee0659269e05575fae` | `TRIPTOLANKA DMC ERP: BLUEPRINT A 4.5 OPERATIONAL & FINANCIAL TABLES` |
+| `003` | `003_triggers_views_procedures.sql` | `a118dea77ef60094f3d545efaf0d67d2a11e664b793e40664544ae9e5702faa4` | `TRIPTOLANKA DMC ERP: VIEWS, TRIGGERS & PROCEDURES` |
+| `004` | `004_rls_policies.sql` | `4e36beab692a83ee968fd6d8d9f707ceeeee5902da50c92fefc7092184459a5f` | `TRIPTOLANKA DMC ERP: ROW-LEVEL SECURITY (RLS) POLICIES` |
+| `005` | `005_security_hardening.sql` | `9a106519ecf568803ef9c6f7f30a4988f6d23ca680a1081e40f5c1da40b69392` | `TRIPTOLANKA DMC ERP: PRODUCTION SECURITY & PERFORMANCE HARDENING` |
 | `006` | `006_v2_marketplace.sql` | `61be85674cba88a8164aa2d5c0bbec248ab4144b7a05aa6ee93e6b305a343dfe` | `Migration 006: TripToLanka V2 Tourism Marketplace Architecture (OSC-1 through OSC-8, DEC-010, DEC-011)` |
-| `007` | `007_processed_webhook_events.sql` | `42e5048aad55c9e7287ed70a4c30ee3dd7872381cc3eb552feacdd9531a956ed` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
-| `008` | `008_atomic_webhook_and_auth_hardening.sql` | `a21fa99eb5cf5069a3ff4c986993c0cb87f1f834a25c5a0ae7d52b8` *(full: `a21fa99eb5cf5069a3ff4c986993c0cb8723ecdea87f1f834a25c5a0ae7d52b8`)* | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
-| `009` | `009_bootstrap_session_and_alerts.sql` | `cfbb29cb2f87b1b6f75989ed6862a14bc4dfac8d48c725663793802fa3b33771` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |
-| `010` | `010_users_column_privileges_and_guest_tokens.sql` | `71bc3c71bc4ed7a2944e40010efab9d2833fbfc7b58382afd2f67f84dd5eb111` | `Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding` |
+| `007` | `007_processed_webhook_events.sql` | `7f6d4b9f2d945153454e100b508d0057ee3e37f38feb859d058d519783271386` | `Migration 007: processed_webhook_events Idempotency, RLS & Atomic Security` |
+| `008` | `008_atomic_webhook_and_auth_hardening.sql` | `c6dd587de3349b3f2fd0b566b5f6a4f25e795f67de5bbdc4bc8cc65f8f242390` | `Migration 008: Atomic Webhook Transaction RPC, MFA Staff Hardening & Serverless State Persistence` |
+| `009` | `009_bootstrap_session_and_alerts.sql` | `02004f91b08d38e99e6c4757388165688d1785d2856419d2bf85fce9aac56525` | `Migration 009: Database-Backed Admin Bootstrap, Session Revocation, Serverless Rate Limiting & Alert Resolution` |
+| `010` | `010_users_column_privileges_and_guest_tokens.sql` | `b7c252a5b14d5530b26735b796751d7223684e538928b988fb530d201f3a540a` | `Migration 010: Column-Level Privileges, Sensitive-Column Trigger on public.users, and Database-Backed Single-Use Guest Checkout Token Binding` |
+| `011` | `011_tours_performance_indexes.sql` | `5519fa6c3d9da41180778593aec39d0fdaab551e917deaacca98f4a829661111` | `Migration 011: Tours Performance Indexes & Guest Booking Nullability (PR-G7, Items D, E, F)` |
+| `012` | `012_strict_customer_insert_rls.sql` | `26a47793db5d220bf21f95ecf78975854420be75d238b02ff3b581f198b5de76` | `Migration 012: Strict Customer Insert RLS Hardening (User Review Fix 5)` |
+| `013` | `013_website_manager_pii_policy.sql` | `7f17ecf9f5fdfa0eda4e37145b0279c6f107e24af1fc4a91ce40319688d6d8b5` | `Migration 013: Website Manager PII Policy Configuration in app_settings (Section 3.1 & Blueprint §4.11)` |
+| `014` | `014_admin_bookings_console.sql` | `0d25022c31cf60e69a970c769a4b1d3dddc7ad7e322a11f85c685c986521fc9d` | `Migration 014: Candidate / Provisional (Migrations 001-013 are FROZEN; 014 may change after staging; post-staging changes become 015+)` |
+| `015` | `015_mock_outbox.sql` | `51963007589084ae3f4f366a417af55a28231b94ac55f13f4add37da6480c687` | `Migration 015: Mock Mode Outbox Store (simulated communications store in MOCK_MODE)` |
+| `016` | `016_mock_tokens_store.sql` | `b4a3e30256cfc2efa65fb75639cc2b29ab5233d5e47a3092fbb61f186a171fe6` | `Migration 016: Mock Payment Token Id Replay Store (database-backed replay store with expiry cleanup in MOCK_MODE)` |
 
 ---
 

@@ -94,13 +94,15 @@ describe("Brand & Domain Invariant Guard (TripToLanka)", () => {
     expect(illegalMatches).toEqual([]);
   });
 
-  it("ensures booking reference prefix defaults to TL and validates TL- references", async () => {
+  it("ensures booking reference prefix defaults to TL and validates strictly uppercase TL- references", async () => {
     const { BRAND, isValidBookingRef, formatBookingRef } = await import(
       "../../src/config/brand"
     );
     expect(BRAND.bookingRefPrefix).toBe("TL");
     expect(isValidBookingRef("TL-2026-TEST")).toBe(true);
     expect(isValidBookingRef("TL-2026-8812")).toBe(true);
+    expect(isValidBookingRef("tl-2026-8812")).toBe(false); // Rejects lowercase prefix
+    expect(isValidBookingRef("TL-2026-test")).toBe(false); // Rejects lowercase identifier
     expect(isValidBookingRef("PL-2026-8812")).toBe(false);
     expect(isValidBookingRef("INVALID-REF")).toBe(false);
     expect(formatBookingRef("9999", 2026)).toBe("TL-2026-9999");

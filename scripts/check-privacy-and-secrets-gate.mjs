@@ -6,7 +6,14 @@ const FORBIDDEN_PATTERNS = [
   { name: 'Windows username pattern', regex: /G\.W\.<REDACTED_USER> Menaka/i },
   { name: 'Windows username pattern', regex: /\b<REDACTED_USER>\b/i },
   { name: 'Windows user directory path (C:\\Users\\ or <USER_HOME>', regex: /(?:[A-Za-z]:[\\\/]Users[\\\/]|[A-Za-z]:\\\\Users\\\\)/i },
-  { name: 'Hardcoded secret demo passphrase literal', regex: /DEMO_TEST_LITERAL_SECRET/i }
+  { name: 'Hardcoded secret demo passphrase literal', regex: /DEMO_TEST_LITERAL_SECRET/i },
+  { name: 'Supabase secret key (sb_secret_...) leak', regex: /\bsb_secret_[A-Za-z0-9_-]{16,}\b/ },
+  { name: 'Supabase publishable key (sb_publishable_...) leak', regex: /\bsb_publishable_[A-Za-z0-9_-]{16,}\b/ },
+  { name: 'JWT authentication token (eyJ...) leak', regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
+  { 
+    name: 'Database connection string with embedded password', 
+    regex: /postgres(?:ql)?:\/\/[^:]+:(?!(?:\[(?:YOUR-)?PASSWORD\]|<password>))[^@\s]+@[^\s]+\/[^\s]+/i 
+  }
 ];
 
 // Files allowed to mention patterns for detection/scrubbing purposes
@@ -14,7 +21,8 @@ const ALLOW_LIST = [
   'scripts/check-privacy-and-secrets-gate.mjs',
   'scripts/lib/sanitize-evidence.mjs',
   'scripts/scrub-evidence-paths.mjs',
-  'tests/unit/evidence_privacy_gate.test.ts'
+  'tests/unit/evidence_privacy_gate.test.ts',
+  'src/server/env.test.ts'
 ];
 
 export function checkPrivacyAndSecrets(rootDir = process.cwd()) {

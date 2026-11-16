@@ -90,8 +90,8 @@ The initial mock dataset seeded 5 user personas and 7 booking lifecycle records.
 - **`public.hotels` & `public.hotel_room_types`:**
   - Seed 3 authentic partner boutique hotels:
     1. *Kandy Boutique Villa* (linked to `mock.partner.hotel@example.com`, Deluxe Garden Suite, $180/night)
-    2. *Heritance Kandalama* (Sigiriya cultural triangle partner, Superior Room, $220/night)
-    3. *Galle Fort Heritage Villa* (South coast partner, Ocean Suite, $250/night)
+    2. *Sigiriya Rock Forest Pavilion* (Fictional cultural triangle eco-sanctuary partner, Superior Room, $220/night)
+    3. *Galle Lighthouse Heritage Villa* (Fictional South coast partner, Ocean Suite, $250/night)
 - **`public.tour_partner_confirmations`:**
   - Seed confirmation status checklists for `MOCK-PAID-02` and `MOCK-PROG-03` across hotels and activity suppliers.
 - **`public.tour_chauffeur_assignments` & `public.vehicles`:**

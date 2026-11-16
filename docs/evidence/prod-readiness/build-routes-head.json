@@ -1,0 +1,202 @@
+[
+  {
+    "path": "/",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/_not-found",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/account",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/account/tours/[id]",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/account/tours/[id]/feedback",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/bookings",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/bookings/[id]",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/catalog/destinations",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/catalog/vehicles",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/finance",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/influencers",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/mock-outbox",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/railway",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/readiness",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/settings/cancellation-policy",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/statistics",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/admin/styleguide",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/account/manifest",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/admin/alerts",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/admin/finance/export",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/admin/finance/ledger",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/admin/mock-outbox",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/auth/bootstrap",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/auth/mfa",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/auth/session",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/checkout",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/checkout/mock-pay",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/demo-gate",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/health",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/vehicles",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/api/webhooks/payhere",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/auth/sign-in",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/auth/sign-up",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/auth/suspended",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/checkout",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/demo-gate",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/gallery",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/influencer",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/packages",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/partner/hotel",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/partner/vehicle",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/places/[slug]",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/plan",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/policies",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/r/[code]",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/robots.txt",
+    "type": "STATIC"
+  },
+  {
+    "path": "/sitemap.xml",
+    "type": "STATIC"
+  },
+  {
+    "path": "/unavailable",
+    "type": "DYNAMIC"
+  },
+  {
+    "path": "/verify/[ref]",
+    "type": "DYNAMIC"
+  }
+]
