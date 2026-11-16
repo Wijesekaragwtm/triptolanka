@@ -70,7 +70,28 @@ In staging or preview deployments running in `MOCK_MODE`:
 
 ---
 
-## 0.5 Owner Domain, Infrastructure & Gateway Setup Checklist (All Steps Owned by Owner)
+### 0.5 Key-Hygiene Protocol & Rotation Runbook
+
+> [!CAUTION]
+> **Key Exposure Rule:** Keys pasted into chat prompts, issue trackers, email, or tickets are **NOT** visible to local repository secret scans (`check-privacy-and-secrets-gate.mjs`) but are permanently stored in external conversation and server logs.
+> - **Never paste live or staging secret keys, passwords, or connection strings into chats or prompt inputs.**
+> - If any key or credential is typed or pasted into a chat, treat it as compromised and **rotate it immediately**.
+
+#### Authoritative Key Inventory, Storage Location & Rotation Impact
+
+| Secret Name | Where It Is Stored | How to Rotate | Rotation Impact & What It Breaks |
+| :--- | :--- | :--- | :--- |
+| **Supabase Service Role Key** (`SUPABASE_SERVICE_ROLE_KEY`) | Supabase Project Settings -> API Keys (Cloud); Netlify environment variables (server-only). | In Supabase Dashboard -> **Project Settings** -> **API**, scroll to "Project API keys", click **Generate new secret key** or **Roll key**. Update Netlify/local env vars and redeploy. | **Breaks backend RPCs, Auth Admin API, and server-side user resolution.** All in-flight server API requests fail with 401 until the new key is deployed to server runtime environment. Existing database rows, user accounts, and data remain intact. |
+| **Supabase Publishable / Anon Key** (`NEXT_PUBLIC_SUPABASE_ANON_KEY` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | Supabase Project Settings -> API Keys (Cloud); Netlify environment variables (inlined at build time into client JS). | In Supabase Dashboard -> **Project Settings** -> **API**, roll the publishable/anon key. Update Netlify/local env vars and **trigger a full build & deploy** (Next.js inlines `NEXT_PUBLIC_*` at build time). | **Breaks client-side Supabase authentication and client REST requests.** Unrebuilt client bundles will receive 401 Unauthorized until users load the freshly deployed JavaScript bundle. |
+| **PostgreSQL Database Password** (`DATABASE_URL`) | Supabase Database Settings (Cloud); local staging script env var. | In Supabase Dashboard -> **Project Settings** -> **Database**, click **Reset database password**. Update pooler connection strings used by migration and verification scripts. | **Breaks direct CLI migration tools and verification scripts.** Does NOT break Next.js serverless functions if they connect via HTTP PostgREST, but breaks any persistent pooler connections until password string is updated. |
+| **PayHere Merchant Secret** (`PAYHERE_MERCHANT_SECRET`) | PayHere Merchant Dashboard -> Settings; Netlify environment variables. | In PayHere Merchant Portal -> **Settings** -> **Domains & Credentials**, click **Generate new Secret**. Update `PAYHERE_MERCHANT_SECRET` in Netlify environment variables immediately. | **Breaks checkout payment hashes and webhook IPN verification.** In-flight customers on the PayHere checkout page will see payment signature errors; incoming IPN notifications signed with the old secret will fail hash verification and queue into admin mismatch alerts until the new secret is active. |
+| **Resend API Key** (`RESEND_API_KEY`) | Resend Dashboard -> API Keys; Netlify environment variables. | In Resend Dashboard -> **API Keys**, create a new API key with sending permissions. Update Netlify env vars, then delete the old key in Resend. | **Breaks transactional email dispatch.** Confirmation letters, OTP emails, and admin alert emails will fail to send and queue in error logs until the new key is configured. Existing customer data is unaffected. |
+| **Session HMAC Secret** (`SESSION_HMAC_SECRET`) | Netlify environment variables (server runtime only, min 32 bytes). | Generate a new 32+ character random secret (`openssl rand -base64 32`). Update `SESSION_HMAC_SECRET` in Netlify and restart/redeploy functions. | **Invalidates ALL active user sessions.** Every logged-in user (Admin, Staff, Customer) will immediately have their session cookie signature fail validation and will be forced to log in again. No user account data or passwords are lost. |
+| **PII Encryption Key** (`PII_ENCRYPTION_KEY`) | Netlify environment variables (server runtime only, exactly 32 bytes / 256 bits). | **DO NOT ROTATE CASUALLY.** Rotating this key without a dedicated database re-encryption migration will **permanently corrupt existing encrypted data** (passport numbers, NIC numbers, and TOTP MFA secrets). To rotate safely: write and execute an offline script that reads rows with the old key, decrypts in memory, re-encrypts with the new key, updates the DB in one transaction, and then switches the environment variable. | **FATAL IF ROTATED UNMIGRATED.** If rotated in the environment without running a database re-encryption script, all existing customer passport numbers, encrypted NICs, and admin MFA TOTP secrets become permanently unreadable (decryption throws `BAD_DECRYPT`). |
+
+---
+
+## 0.6 Owner Domain, Infrastructure & Gateway Setup Checklist (All Steps Owned by Owner)
 
 > [!IMPORTANT]
 > The following steps are manual infrastructure configuration tasks that must be performed directly by the SYSTEM OWNER in their respective cloud and registrar dashboards. The AI agent cannot and will not execute these tasks.

@@ -3,16 +3,16 @@ import { getSupabaseServiceHeaders, getSupabasePublishableHeaders } from "@/lib/
 
 describe("Supabase Auth Headers Builder (Dual Format Support)", () => {
   describe("getSupabaseServiceHeaders", () => {
-    it("handles modern opaque secret key format (sb_secret_...)", () => {
-      const secretKey = "sb_secret_test_opaque_secret_key_12345";
+    it("handles modern opaque secret key format (sb_secret_...) - sends apikey ONLY, NO Bearer", () => {
+      const secretKey = "sb_secret_FAKE_TEST_ONLY_secret_key_12345";
       const headers = getSupabaseServiceHeaders(secretKey);
 
       expect(headers["apikey"]).toBe(secretKey);
-      expect(headers["Authorization"]).toBe(`Bearer ${secretKey}`);
+      expect(headers["Authorization"]).toBeUndefined();
     });
 
     it("handles legacy JWT secret key format (eyJ...)", () => {
-      const legacyJwtKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.dummy";
+      const legacyJwtKey = "eyJFAKE_TEST_ONLY_dummy_jwt.e30.signature";
       const headers = getSupabaseServiceHeaders(legacyJwtKey);
 
       expect(headers["apikey"]).toBe(legacyJwtKey);
@@ -20,7 +20,7 @@ describe("Supabase Auth Headers Builder (Dual Format Support)", () => {
     });
 
     it("attaches userToken in Authorization header when provided with opaque secret key", () => {
-      const secretKey = "sb_secret_test_opaque_secret_key_12345";
+      const secretKey = "sb_secret_FAKE_TEST_ONLY_secret_key_12345";
       const userToken = "user-session-jwt-token-abc";
       const headers = getSupabaseServiceHeaders(secretKey, { userToken });
 
@@ -29,7 +29,7 @@ describe("Supabase Auth Headers Builder (Dual Format Support)", () => {
     });
 
     it("merges extraHeaders without overwriting auth unless intentional", () => {
-      const secretKey = "sb_secret_test_opaque_secret_key_12345";
+      const secretKey = "sb_secret_FAKE_TEST_ONLY_secret_key_12345";
       const headers = getSupabaseServiceHeaders(secretKey, {
         extraHeaders: {
           "Content-Type": "application/json",
@@ -44,16 +44,16 @@ describe("Supabase Auth Headers Builder (Dual Format Support)", () => {
   });
 
   describe("getSupabasePublishableHeaders", () => {
-    it("handles modern opaque publishable key format (sb_publishable_...)", () => {
-      const pubKey = "sb_publishable_test_public_key_999";
+    it("handles modern opaque publishable key format (sb_publishable_...) - sends apikey ONLY, NO Bearer", () => {
+      const pubKey = "sb_publishable_FAKE_TEST_ONLY_public_key_999";
       const headers = getSupabasePublishableHeaders(pubKey);
 
       expect(headers["apikey"]).toBe(pubKey);
-      expect(headers["Authorization"]).toBe(`Bearer ${pubKey}`);
+      expect(headers["Authorization"]).toBeUndefined();
     });
 
     it("handles legacy anon key format (eyJ...)", () => {
-      const legacyAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.anon.dummy";
+      const legacyAnonKey = "eyJFAKE_TEST_ONLY_anon.payload.sig";
       const headers = getSupabasePublishableHeaders(legacyAnonKey);
 
       expect(headers["apikey"]).toBe(legacyAnonKey);

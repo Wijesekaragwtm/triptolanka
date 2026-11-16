@@ -11,16 +11,11 @@
  *
  * Supabase Documentation & Architectural Reference:
  * - Opaque keys (`sb_secret_...`, `sb_publishable_...`) are NOT JWTs. They MUST be supplied in
- *   the `apikey` header.
- * - For legacy JWTs, PostgREST / GoTrue accept `Authorization: Bearer <jwt>`.
- * - For maximum compatibility across PostgREST, Auth Admin, and RPC endpoints:
- *   When a key is provided:
- *     - If it starts with `sb_secret_` or `sb_publishable_`:
- *       - Always set `apikey: <key>`.
- *       - If an explicit user JWT token is passed, set `Authorization: Bearer <userJwt>`.
- *       - If no user JWT token is passed, set `Authorization: Bearer <key>` (PostgREST proxy layer compatibility).
- *     - If it is a legacy key (`eyJ...` or arbitrary string):
- *       - Set `apikey: <key>` AND `Authorization: Bearer <key>`.
+ *   the `apikey` header. They must NOT be sent as Bearer tokens in the Authorization header.
+ * - Authorization header is sent ONLY when:
+ *   a) An explicit user JWT session token is provided (`Authorization: Bearer <userToken>`), OR
+ *   b) The key itself is a legacy JWT (`eyJ...`).
+ * - Behavior status: NEEDS STAGING RUN (verified via real staging HTTP calls in verify-staging-postgres.mjs).
  */
 
 export interface SupabaseAuthHeadersOptions {
@@ -28,6 +23,10 @@ export interface SupabaseAuthHeadersOptions {
   userToken?: string;
   /** Optional extra headers to merge (e.g. Content-Type, Prefer) */
   extraHeaders?: Record<string, string>;
+}
+
+function isJwt(token: string): boolean {
+  return token.startsWith("eyJ") && token.split(".").length === 3;
 }
 
 export function getSupabaseServiceHeaders(
@@ -46,12 +45,10 @@ export function getSupabaseServiceHeaders(
   // Always supply the key in the apikey header
   headers["apikey"] = key;
 
-  // Set Authorization header
+  // Set Authorization header ONLY if a user JWT token is passed OR the key is a legacy JWT
   if (options.userToken) {
     headers["Authorization"] = `Bearer ${options.userToken}`;
-  } else {
-    // Both opaque sb_secret_ and legacy JWT keys function seamlessly when mirrored as Bearer
-    // for PostgREST role resolution, while apikey satisfies the modern gateway authentication.
+  } else if (isJwt(key)) {
     headers["Authorization"] = `Bearer ${key}`;
   }
 
@@ -80,7 +77,7 @@ export function getSupabasePublishableHeaders(
 
   if (options.userToken) {
     headers["Authorization"] = `Bearer ${options.userToken}`;
-  } else {
+  } else if (isJwt(key)) {
     headers["Authorization"] = `Bearer ${key}`;
   }
 

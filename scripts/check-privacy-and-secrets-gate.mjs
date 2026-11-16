@@ -7,12 +7,21 @@ const FORBIDDEN_PATTERNS = [
   { name: 'Windows username pattern', regex: /\b<REDACTED_USER>\b/i },
   { name: 'Windows user directory path (C:\\Users\\ or <USER_HOME>', regex: /(?:[A-Za-z]:[\\\/]Users[\\\/]|[A-Za-z]:\\\\Users\\\\)/i },
   { name: 'Hardcoded secret demo passphrase literal', regex: /DEMO_TEST_LITERAL_SECRET/i },
-  { name: 'Supabase secret key (sb_secret_...) leak', regex: /\bsb_secret_[A-Za-z0-9_-]{16,}\b/ },
-  { name: 'Supabase publishable key (sb_publishable_...) leak', regex: /\bsb_publishable_[A-Za-z0-9_-]{16,}\b/ },
-  { name: 'JWT authentication token (eyJ...) leak', regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
+  { 
+    name: 'Supabase secret key (sb_secret_...) leak', 
+    regex: /\bsb_secret_(?!FAKE_TEST_ONLY)[A-Za-z0-9_-]{16,}\b/ 
+  },
+  { 
+    name: 'Supabase publishable key (sb_publishable_...) leak', 
+    regex: /\bsb_publishable_(?!FAKE_TEST_ONLY)[A-Za-z0-9_-]{16,}\b/ 
+  },
+  { 
+    name: 'JWT authentication token (eyJ...) leak', 
+    regex: /\beyJ(?!FAKE_TEST_ONLY)[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ 
+  },
   { 
     name: 'Database connection string with embedded password', 
-    regex: /postgres(?:ql)?:\/\/[^:]+:(?!(?:\[(?:YOUR-)?PASSWORD\]|<password>))[^@\s]+@[^\s]+\/[^\s]+/i 
+    regex: /postgres(?:ql)?:\/\/[^:]+:(?!(?:\[(?:YOUR-)?PASSWORD\]|<password>|FAKE_TEST_ONLY))[^@\s]+@[^\s]+\/[^\s]+/i 
   }
 ];
 
@@ -22,8 +31,7 @@ const ALLOW_LIST = [
   'scripts/lib/sanitize-evidence.mjs',
   'scripts/scrub-evidence-paths.mjs',
   'tests/unit/evidence_privacy_gate.test.ts',
-  'src/server/env.test.ts',
-  'tests/unit/supabase_auth_headers.test.ts'
+  'src/server/env.test.ts'
 ];
 
 export function checkPrivacyAndSecrets(rootDir = process.cwd()) {

@@ -1153,6 +1153,68 @@ async function runStagingVerification() {
     }
     console.log("[PASS] Test 13: public.mock_outbox_messages RLS verified (customer & anon read blocked).");
 
+    // 14. Test 14: Supabase HTTP Authentication (PostgREST, RPC & Auth Admin) (Item 3, NEEDS STAGING RUN)
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || `https://${stagingConfirm}.supabase.co`;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const pubKey =
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (serviceKey && pubKey) {
+      console.log("⏳ [CHECK] Testing Supabase HTTP endpoints with configured API keys (reporting status codes only)...");
+
+      // A. PostgREST read via publishable/anon key
+      const isPubKeyJwt = pubKey.startsWith("eyJ") && pubKey.split(".").length === 3;
+      const pubHeaders = {
+        apikey: pubKey,
+        ...(isPubKeyJwt ? { Authorization: `Bearer ${pubKey}` } : {}),
+      };
+      const postgrestResp = await fetch(`${supabaseUrl}/rest/v1/app_settings?select=key&limit=1`, {
+        headers: pubHeaders,
+      });
+      console.log(`[STATUS] Supabase PostgREST read status: ${postgrestResp.status}`);
+      if (!postgrestResp.ok && postgrestResp.status !== 404) {
+        throw new Error(`Supabase PostgREST read failed with HTTP status ${postgrestResp.status}`);
+      }
+
+      // B. RPC call via service role key
+      const isServiceKeyJwt = serviceKey.startsWith("eyJ") && serviceKey.split(".").length === 3;
+      const serviceHeaders = {
+        apikey: serviceKey,
+        ...(isServiceKeyJwt ? { Authorization: `Bearer ${serviceKey}` } : {}),
+        "Content-Type": "application/json",
+      };
+      const rpcResp = await fetch(`${supabaseUrl}/rest/v1/rpc/check_and_increment_rate_limit`, {
+        method: "POST",
+        headers: serviceHeaders,
+        body: JSON.stringify({
+          p_key: "stg-http-auth-probe",
+          p_window_seconds: 60,
+          p_max_requests: 10,
+        }),
+      });
+      console.log(`[STATUS] Supabase RPC call status: ${rpcResp.status}`);
+      if (!rpcResp.ok) {
+        throw new Error(`Supabase RPC call failed with HTTP status ${rpcResp.status}`);
+      }
+
+      // Clean up probe rate limit row
+      await setupClient.query("DELETE FROM public.serverless_rate_limits WHERE key = 'stg-http-auth-probe'");
+
+      // C. Auth Admin API probe via service role key
+      const authAdminResp = await fetch(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1`, {
+        headers: serviceHeaders,
+      });
+      console.log(`[STATUS] Supabase Auth Admin status: ${authAdminResp.status}`);
+      if (!authAdminResp.ok) {
+        throw new Error(`Supabase Auth Admin probe failed with HTTP status ${authAdminResp.status}`);
+      }
+
+      console.log("[PASS] Test 14: Supabase HTTP authentication verified across PostgREST read, RPC, and Auth Admin endpoints.");
+    } else {
+      console.log("[SKIP] Test 14: Supabase HTTP endpoints check skipped (SUPABASE_SERVICE_ROLE_KEY or publishable key unset).");
+    }
+
     // Cleanup Tests 9, 10, 11 fixtures
     await setupClient.query("DELETE FROM public.invoices WHERE tour_id IN ($1, $2)", [tourT9Id, tourT11Id]);
     await setupClient.query("DELETE FROM public.payments WHERE tour_id IN ($1, $2)", [tourT9Id, tourT11Id]);

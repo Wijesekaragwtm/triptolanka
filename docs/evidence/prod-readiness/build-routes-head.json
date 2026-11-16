@@ -1,202 +1,252 @@
 [
   {
     "path": "/",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/_not-found",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/account",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/account/tours/[id]",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/account/tours/[id]/feedback",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/bookings",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/bookings/[id]",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/catalog/destinations",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/catalog/vehicles",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/finance",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/influencers",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/mock-outbox",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/railway",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/readiness",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/settings/cancellation-policy",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/statistics",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/admin/styleguide",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/account/manifest",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/admin/alerts",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/admin/finance/export",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/admin/finance/ledger",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/admin/mock-outbox",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/auth/bootstrap",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/auth/mfa",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/auth/session",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/checkout",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/checkout/mock-pay",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/demo-gate",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/health",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/vehicles",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/api/webhooks/payhere",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/auth/sign-in",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/auth/sign-up",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/auth/suspended",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/checkout",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/demo-gate",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/gallery",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/influencer",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/packages",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/partner/hotel",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/partner/vehicle",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/places/[slug]",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/plan",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/policies",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/r/[code]",
-    "type": "DYNAMIC"
+    "kind": "API",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/robots.txt",
-    "type": "STATIC"
+    "kind": "METADATA",
+    "renderMode": "STATIC"
   },
   {
     "path": "/sitemap.xml",
-    "type": "STATIC"
+    "kind": "METADATA",
+    "renderMode": "STATIC"
   },
   {
     "path": "/unavailable",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   },
   {
     "path": "/verify/[ref]",
-    "type": "DYNAMIC"
+    "kind": "PAGE",
+    "renderMode": "DYNAMIC"
   }
 ]

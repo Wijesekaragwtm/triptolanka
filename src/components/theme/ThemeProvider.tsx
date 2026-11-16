@@ -32,7 +32,15 @@ export function ThemeProvider({
 
   useEffect(() => {
     // Read persisted theme from localStorage or cookie
-    const stored = (localStorage.getItem(THEME_COOKIE_NAME) || initialServerTheme || "system") as ThemeMode;
+    let stored: ThemeMode = initialServerTheme || "system";
+    if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
+      try {
+        const item = window.localStorage.getItem(THEME_COOKIE_NAME);
+        if (item) stored = item as ThemeMode;
+      } catch {
+        /* ignore private mode */
+      }
+    }
     setThemeState(stored);
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -66,11 +74,17 @@ export function ThemeProvider({
 
   const setTheme = (newTheme: ThemeMode) => {
     setThemeState(newTheme);
+    if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
+      try {
+        window.localStorage.setItem(THEME_COOKIE_NAME, newTheme);
+      } catch {
+        // localStorage may fail in private mode
+      }
+    }
     try {
-      localStorage.setItem(THEME_COOKIE_NAME, newTheme);
       document.cookie = `${THEME_COOKIE_NAME}=${newTheme}; path=/; max-age=31536000; SameSite=Lax`;
     } catch {
-      // localStorage may fail in private mode
+      /* ignore */
     }
 
     const isDark =

@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create, StateCreator } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { DestinationStop, SelectedAttractionPackage } from "@/lib/route-engine";
 
@@ -65,7 +65,9 @@ const DEFAULT_STATE = {
 };
 
 export const useBuilderStore = create<BuilderState>()(
-  persist(
+  (typeof window === "undefined"
+    ? ((config: StateCreator<BuilderState>) => config) as unknown as typeof persist
+    : persist)(
     (set) => ({
       ...DEFAULT_STATE,
 

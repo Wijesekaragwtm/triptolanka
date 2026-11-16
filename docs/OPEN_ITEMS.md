@@ -84,8 +84,8 @@ This comprehensive inventory catalogues every authenticated dashboard page, port
 ## Architectural Note: Root Layout Dynamic Rendering vs Static CDN Caching (OI-RENDER-01)
 
 ### 1. Root Cause Analysis: Per-Request Nonces & Cookie Reads
-In Next.js App Router (Next.js Documentation: `https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy`, verified November 2024 / current v15), **generating and attaching a unique per-request CSP nonce requires reading request headers** (e.g. `headers().get('x-nonce')` or `middleware.ts` header forwarding).
-Per the official Next.js specification:
+In Next.js App Router (Next.js Documentation: `https://nextjs.org/docs/app/building-your-application/configuring/content-security-policy`, LIKELY / unverified live lookup this session), **generating and attaching a unique per-request CSP nonce requires reading request headers** (e.g. `headers().get('x-nonce')` or `middleware.ts` header forwarding).
+Per the documented Next.js specification:
 > *"Reading headers() or cookies() is a dynamic operation that forces the route into Dynamic Rendering at request time. Static pages cannot have unique per-request nonces."*
 
 In `src/app/layout.tsx`:

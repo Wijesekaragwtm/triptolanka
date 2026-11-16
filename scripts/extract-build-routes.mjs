@@ -3,8 +3,50 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 
 /**
- * Builds the Next.js app, extracts the route table, saves sorted route inventory,
- * and generates a clean diff against any previous build route snapshot.
+ * Discovers authoritative routes from the filesystem (src/app):
+ * - Page: page.tsx or not-found.tsx -> kind: "PAGE"
+ * - API: route.ts -> kind: "API"
+ * - Metadata: robots.ts, sitemap.ts -> kind: "METADATA"
+ *
+ * Each route is classified into exactly one mutually exclusive kind.
+ */
+export function getFilesystemRoutes(rootDir = process.cwd()) {
+  const appDir = path.join(rootDir, 'src/app');
+  const routes = [];
+
+  function walk(dir) {
+    for (const f of fs.readdirSync(dir)) {
+      const full = path.join(dir, f);
+      const stat = fs.statSync(full);
+      if (stat.isDirectory()) {
+        walk(full);
+      } else {
+        const rel = path.relative(appDir, full).split(path.sep).join('/');
+        if (rel.endsWith('page.tsx')) {
+          let p = '/' + rel.replace(/\/page\.tsx$/, '').replace(/^page\.tsx$/, '');
+          routes.push({ path: p || '/', kind: 'PAGE' });
+        } else if (rel.endsWith('route.ts')) {
+          let p = '/' + rel.replace(/\/route\.ts$/, '');
+          routes.push({ path: p, kind: 'API' });
+        } else if (rel === 'robots.ts') {
+          routes.push({ path: '/robots.txt', kind: 'METADATA' });
+        } else if (rel === 'sitemap.ts') {
+          routes.push({ path: '/sitemap.xml', kind: 'METADATA' });
+        } else if (rel === 'not-found.tsx') {
+          routes.push({ path: '/_not-found', kind: 'PAGE' });
+        }
+      }
+    }
+  }
+
+  walk(appDir);
+  routes.sort((a, b) => a.path.localeCompare(b.path));
+  return routes;
+}
+
+/**
+ * Builds the Next.js app, extracts the route table, cross-checks against filesystem routes,
+ * ensures 100% agreement, and saves the verified inventory.
  */
 export function recordAndDiffBuildRoutes(options = {}) {
   const rootDir = options.rootDir || process.cwd();
@@ -26,49 +68,71 @@ export function recordAndDiffBuildRoutes(options = {}) {
 
   // Regex parses lines like: "┌ ƒ /                                    3.11 kB         113 kB" or "├ ○ /robots.txt"
   const routeLineRegex = /^[┌├└│]\s*([ƒ○])\s+([^\s]+)/gm;
-  const routes = [];
+  const buildRoutes = [];
   let match;
 
   while ((match = routeLineRegex.exec(buildOutput)) !== null) {
-    const type = match[1] === '○' ? 'STATIC' : 'DYNAMIC';
+    const renderMode = match[1] === '○' ? 'STATIC' : 'DYNAMIC';
     const pathName = match[2];
-    routes.push({ path: pathName, type });
+    buildRoutes.push({ path: pathName, renderMode });
   }
 
   // Sort deterministically
-  routes.sort((a, b) => a.path.localeCompare(b.path));
+  buildRoutes.sort((a, b) => a.path.localeCompare(b.path));
+
+  // Cross-check against authoritative filesystem routes
+  const fsRoutes = getFilesystemRoutes(rootDir);
+  const fsMap = new Map(fsRoutes.map(r => [r.path, r.kind]));
+
+  if (buildRoutes.length !== fsRoutes.length) {
+    throw new Error(
+      `Route count mismatch between build output (${buildRoutes.length}) and filesystem (${fsRoutes.length})!`
+    );
+  }
+
+  // Combine build renderMode and filesystem kind with exact 1-to-1 classification
+  const unifiedRoutes = buildRoutes.map(br => {
+    const kind = fsMap.get(br.path);
+    if (!kind) {
+      throw new Error(`Build route ${br.path} not found in filesystem routes!`);
+    }
+    return {
+      path: br.path,
+      kind, // Exactly one of 'PAGE', 'API', 'METADATA'
+      renderMode: br.renderMode // 'STATIC' or 'DYNAMIC'
+    };
+  });
 
   // Write current snapshot
-  fs.writeFileSync(currentSnapshotFile, JSON.stringify(routes, null, 2), 'utf8');
+  fs.writeFileSync(currentSnapshotFile, JSON.stringify(unifiedRoutes, null, 2), 'utf8');
 
-  // Parse pages vs API
-  const uiPages = routes.filter(r => !r.path.startsWith('/api') && !r.path.startsWith('/r/'));
-  const apiRoutes = routes.filter(r => r.path.startsWith('/api') || r.path.startsWith('/r/'));
-  const staticFiles = routes.filter(r => r.type === 'STATIC');
+  // Breakdown counts
+  const pages = unifiedRoutes.filter(r => r.kind === 'PAGE');
+  const apis = unifiedRoutes.filter(r => r.kind === 'API');
+  const metadata = unifiedRoutes.filter(r => r.kind === 'METADATA');
 
   console.log('=== BUILD ROUTE PARSER SUMMARY ===');
-  console.log(`Total Routes: ${routes.length} (${uiPages.length} UI Pages, ${apiRoutes.length} API Routes, ${staticFiles.length} Static)`);
+  console.log(
+    `Total Routes: ${unifiedRoutes.length} (${pages.length} UI Pages + ${apis.length} API Routes + ${metadata.length} Static Metadata = ${pages.length + apis.length + metadata.length})`
+  );
   console.log(`Saved HEAD route snapshot to: ${currentSnapshotFile}`);
 
   if (fs.existsSync(baselineSnapshotFile)) {
     const baselineRoutes = JSON.parse(fs.readFileSync(baselineSnapshotFile, 'utf8'));
-    const baseMap = new Map(baselineRoutes.map(r => [r.path, r.type]));
-    const headMap = new Map(routes.map(r => [r.path, r.type]));
+    const baseMap = new Map(baselineRoutes.map(r => [r.path, r]));
+    const headMap = new Map(unifiedRoutes.map(r => [r.path, r]));
 
-    const added = routes.filter(r => !baseMap.has(r.path));
+    const added = unifiedRoutes.filter(r => !baseMap.has(r.path));
     const removed = baselineRoutes.filter(r => !headMap.has(r.path));
-    const typeChanged = routes.filter(r => baseMap.has(r.path) && baseMap.get(r.path) !== r.type);
 
     console.log(`\n=== ROUTE DIFF VS BASELINE ===`);
     console.log(`Added Routes (${added.length}):`);
-    added.forEach(r => console.log(`  + [${r.type}] ${r.path}`));
+    added.forEach(r => console.log(`  + [${r.kind}] ${r.path} (${r.renderMode})`));
     console.log(`Removed Routes (${removed.length}):`);
-    removed.forEach(r => console.log(`  - [${r.type}] ${r.path}`));
-    console.log(`Type Changed Routes (${typeChanged.length}):`);
-    typeChanged.forEach(r => console.log(`  * ${r.path}: ${baseMap.get(r.path)} -> ${r.type}`));
+    removed.forEach(r => console.log(`  - [${r.kind}] ${r.path}`));
   }
 
-  return routes;
+  return unifiedRoutes;
 }
 
 if (process.argv[1] && process.argv[1].endsWith('extract-build-routes.mjs')) {

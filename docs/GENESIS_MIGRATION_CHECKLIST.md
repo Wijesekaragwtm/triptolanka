@@ -107,11 +107,22 @@ In Step 2 (Migration 014), exactly **two new routes** were added to the applicat
   49. `/robots.txt`
   50. `/sitemap.xml`
 
-*Route Arithmetic Reconciliation:*
-- Total Next.js Build Output: **50 routes** = 33 UI Pages + 15 API Handlers + 2 Static Metadata files (`robots.txt`, `sitemap.xml`).
-- Routes added since the initial 45-route inventory:
-  1. `/_not-found` (Custom 404 page)
-  2. `/admin/styleguide` (Genesis Design living style guide)
-  3. `/r/[code]` (Influencer referral attribution redirect handler)
-  4. `/robots.txt` (Prerendered search indexing rules)
-  5. `/sitemap.xml` (Prerendered SEO sitemap index)
+*Automated Route Reconciliation & Diff vs Baseline (`staging-prep-merged`):*
+Generated deterministically via `scripts/extract-build-routes.mjs` cross-checking `src/app` filesystem definitions against Next.js build output:
+
+- **Total Routes: 50** = **33 UI Pages** (`page.tsx` + `not-found.tsx`) + **15 API Handlers** (`route.ts`) + **2 Static Metadata Files** (`robots.ts`, `sitemap.ts`).
+- **Baseline (`staging-prep-merged`): 37 routes** (22 UI Pages + 2 Built-in/Meta + 10 API Handlers + 3 Meta/Pages).
+- **Exact Diff (+13 Added Routes, 0 Removed):**
+  1. `+ [PAGE] /admin/bookings` (DYNAMIC) — Admin operations console (PR-G7 / Genesis Table)
+  2. `+ [PAGE] /admin/bookings/[id]` (DYNAMIC) — Admin booking detail & dispatch view
+  3. `+ [PAGE] /admin/finance` (DYNAMIC) — Financial ledger & accounting exports console
+  4. `+ [PAGE] /admin/mock-outbox` (DYNAMIC) — Mock mode communication outbox console
+  5. `+ [PAGE] /admin/readiness` (DYNAMIC) — Launch readiness & infrastructure verification console
+  6. `+ [API]  /api/admin/finance/export` (DYNAMIC) — Financial CSV/ledger export endpoint
+  7. `+ [API]  /api/admin/finance/ledger` (DYNAMIC) — Financial ledger read endpoint
+  8. `+ [API]  /api/admin/mock-outbox` (DYNAMIC) — Mock outbox query & purge endpoint
+  9. `+ [API]  /api/checkout/mock-pay` (DYNAMIC) — Mock payment capture & signed IPN dispatch
+  10. `+ [API]  /api/demo-gate` (DYNAMIC) — Shared demo passphrase verification & cookie issuer
+  11. `+ [PAGE] /auth/suspended` (DYNAMIC) — Suspended user account landing page
+  12. `+ [PAGE] /demo-gate` (DYNAMIC) — Demo passphrase gate screen
+  13. `+ [PAGE] /unavailable` (DYNAMIC) — 503 database outage / fail-closed landing page

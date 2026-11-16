@@ -11,9 +11,9 @@ import {
 
 /* ── Constants & Dynamic Luxury Theme Palettes ───────────────────────── */
 export function getInitialThemeMode(): ThemeMode {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
     try {
-      const saved = localStorage.getItem("tl_theme_pref");
+      const saved = window.localStorage.getItem("tl_theme_pref");
       if (saved === "NIGHT" || saved === "DAY") return saved;
     } catch {
       /* ignore storage error */
@@ -67,9 +67,9 @@ export const G: ThemePalette = { ...THEMES[initialMode] };
 export function setActiveThemePalette(mode: ThemeMode): ThemePalette {
   NIGHT = mode === "NIGHT";
   Object.assign(G, THEMES[mode]);
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
     try {
-      localStorage.setItem("tl_theme_pref", mode);
+      window.localStorage.setItem("tl_theme_pref", mode);
     } catch {
       /* ignore */
     }
