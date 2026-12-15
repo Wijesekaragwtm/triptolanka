@@ -1,4 +1,4 @@
-# 🐘 TripToLanka — Luxury Sri Lanka Safaris & Ceylon Expeditions
+# ðŸ˜ TripToLanka â€” Luxury Sri Lanka Safaris & Ceylon Expeditions
 
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?style=flat&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3-61dafb?style=flat&logo=react)](https://react.dev/)
@@ -12,7 +12,7 @@ A production-ready, full-stack luxury safari exploration, dynamic route-building
 
 ---
 
-## 📖 Table of Contents
+## ðŸ“– Table of Contents
 
 - [Overview](#-overview)
 - [System Architecture](#-system-architecture)
@@ -34,7 +34,7 @@ A production-ready, full-stack luxury safari exploration, dynamic route-building
 
 ---
 
-## 🌟 Overview
+## ðŸŒŸ Overview
 
 **TripToLanka** bridges discerning international wildlife enthusiasts with bespoke, naturalist-guided game drives and five-star heritage lodges across Sri Lanka (Udawalawe, Yala, Sigiriya, Ella, Mirissa, and Sinharaja).
 
@@ -48,35 +48,35 @@ The platform features:
 
 ---
 
-## 🏗 System Architecture
+## ðŸ— System Architecture
 
 ```
-                               ┌──────────────────────────────────────────────┐
-                               │           Next.js 14 Client App              │
-                               │  (React 18, Tailwind CSS, Plus Jakarta Sans) │
-                               └──────────────────────┬───────────────────────┘
-                                                      │
-                       ┌──────────────────────────────┴──────────────────────────────┐
-                       │                                                             │
-                       ▼                                                             ▼
-        ┌─────────────────────────────┐                               ┌─────────────────────────────┐
-        │    Next.js API Routes       │                               │     Client Service Layer    │
-        │   (Node.js Serverless)      │                               │    (TypeScript dbService)   │
-        └──────────────┬──────────────┘                               └──────────────┬──────────────┘
-                       │                                                             │
-         ┌─────────────┴─────────────┐                                ┌──────────────┴──────────────┐
-         ▼                           ▼                                ▼                             ▼
-┌───────────────────┐       ┌───────────────────┐          ┌──────────────────────┐      ┌──────────────────────┐
-│    Stripe API     │       │    PayHere API    │          │  Supabase Cloud DB   │      │ Simulated Local DB   │
-│ Checkout Sessions │       │ Sri Lanka Gateway │          │ (PostgreSQL 15 + RLS)│      │(LocalStorage / Cache)│
-│ & Signed Webhook  │       │ (MD5 Hash Sign)   │          └──────────────────────┘      └──────────────────────┘
-└───────────────────┘       └───────────────────┘                     │
-         │                                                            ▼
-         ▼                                                 ┌──────────────────────┐
-┌───────────────────┐                                      │ Transactional Email  │
-│  QR Gatekeeper    │                                      │ (Resend / SendGrid / │
-│ Voucher Verifier  │                                      │  Console Dev Fallback│
-└───────────────────┘                                      └──────────────────────┘
+                               â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                               â”‚           Next.js 14 Client App              â”‚
+                               â”‚  (React 18, Tailwind CSS, Plus Jakarta Sans) â”‚
+                               â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                                                      â”‚
+                       â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+                       â”‚                                                             â”‚
+                       â–¼                                                             â–¼
+        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”                               â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+        â”‚    Next.js API Routes       â”‚                               â”‚     Client Service Layer    â”‚
+        â”‚   (Node.js Serverless)      â”‚                               â”‚    (TypeScript dbService)   â”‚
+        â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                               â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+                       â”‚                                                             â”‚
+         â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”                                â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+         â–¼                           â–¼                                â–¼                             â–¼
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”       â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”          â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”      â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚    Stripe API     â”‚       â”‚    PayHere API    â”‚          â”‚  Supabase Cloud DB   â”‚      â”‚ Simulated Local DB   â”‚
+â”‚ Checkout Sessions â”‚       â”‚ Sri Lanka Gateway â”‚          â”‚ (PostgreSQL 15 + RLS)â”‚      â”‚(LocalStorage / Cache)â”‚
+â”‚ & Signed Webhook  â”‚       â”‚ (MD5 Hash Sign)   â”‚          â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜       â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                     â”‚
+         â”‚                                                            â–¼
+         â–¼                                                 â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”                                      â”‚ Transactional Email  â”‚
+â”‚  QR Gatekeeper    â”‚                                      â”‚ (Resend / SendGrid / â”‚
+â”‚ Voucher Verifier  â”‚                                      â”‚  Console Dev Fallbackâ”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                                      â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ### Tech Stack Breakdown
@@ -94,7 +94,7 @@ The platform features:
 
 ---
 
-## ✨ Key Features
+## âœ¨ Key Features
 
 ### 1. 10-Second Curated Booking Funnel
 First-time visitors can choose from pre-configured luxury safari presets directly from the Hero banner:
@@ -133,94 +133,94 @@ Tapping any preset deterministically hydrates party size, departure dates, room 
 
 ---
 
-## 📂 Repository Structure
+## ðŸ“‚ Repository Structure
 
 ```
 udawalawe-safari-audit-production-readiness/
-├── frontend/                          # Next.js 14 Web Application
-│   ├── pages/
-│   │   ├── api/
-│   │   │   ├── payments/
-│   │   │   │   ├── create-session.ts  # Stripe & PayHere checkout session handler
-│   │   │   │   └── webhook.ts         # Stripe signed webhook receiver
-│   │   │   ├── health.ts              # API health & environment monitor
-│   │   │   └── verify-voucher.ts      # Cryptographic voucher verifier
-│   │   ├── payments/
-│   │   │   ├── cancel.js              # Checkout cancellation return page
-│   │   │   └── success.js             # Checkout confirmation & voucher download
-│   │   ├── verify/
-│   │   │   └── [bookingRef].tsx       # Public QR code scan & voucher gatekeeper
-│   │   ├── _app.js                    # Next.js root with Plus Jakarta Sans
-│   │   ├── index.js                   # Main landing page mounting LuxuryTourApp
-│   │   ├── privacy.tsx                # Privacy policy page
-│   │   ├── refund-policy.tsx          # Refund & cancellation policy page
-│   │   └── terms.tsx                  # Terms of service page
-│   ├── public/                        # Static assets, branding, and icons
-│   ├── styles/
-│   │   └── globals.css                # Tailwind directives & .pearl-glass styles
-│   ├── next.config.js                 # Next.js configuration
-│   ├── tailwind.config.js             # Theme tokens (safari.dark, safari.gold, etc.)
-│   ├── postcss.config.js              # PostCSS plugins
-│   ├── .env.example                   # Frontend environment template
-│   └── package.json                   # Frontend dependencies and run scripts
-│
-├── src/                               # Core Application & Business Logic
-│   ├── components/                    # React Component Library
-│   │   ├── AdminUserDirectory.tsx     # Admin user and role management interface
-│   │   ├── Calculator.tsx             # Sticky desktop quote card & MobileDrawer
-│   │   ├── Carousel.tsx               # Touch-friendly horizontal destination cards
-│   │   ├── CatalogModals.tsx          # Destination, hotel, and vehicle catalog modals
-│   │   ├── CheckoutModal.tsx          # 4-stage progressive checkout sheet
-│   │   ├── HeroQuickStart.tsx         # 1-tap curated presets & DWC metrics strip
-│   │   ├── HeroVideoBackdrop.tsx      # Video hero background with fallback
-│   │   ├── MapOverlay.tsx             # Interactive Sri Lanka expedition route map
-│   │   ├── PortalModal.tsx            # Multi-role authentication & portal switcher
-│   │   ├── PreArrivalConciergeCard.tsx# Arrival flight manifest & WhatsApp verification
-│   │   ├── ProfileView.tsx            # Self-service customer & partner profile editor
-│   │   ├── PublicPages.tsx            # Static legal, FAQ, and story modals
-│   │   ├── RichEntityDetailModal.tsx  # Deep-dive destination & package detail view
-│   │   ├── TourControlBar.tsx         # Day-by-day expedition schedule builder
-│   │   └── WholeTourVehicleModal.tsx  # Whole-tour dedicated vehicle picker
-│   ├── context/
-│   │   └── AuthContext.tsx            # Global auth state & demo user switching
-│   ├── data/
-│   │   └── catalog.ts                 # Authoritative catalog, hotels, vehicles & route matrix
-│   ├── hooks/
-│   │   └── usePerf.ts                 # Performance tracing & benchmark hook
-│   ├── lib/
-│   │   └── pricing.ts                 # Single authoritative mathematical pricing engine
-│   ├── services/
-│   │   ├── dbService.ts               # Supabase client + LocalStorage simulation fallback
-│   │   └── emailService.ts            # Resend / SendGrid / Console email dispatcher
-│   ├── types/
-│   │   └── tour.ts                    # TypeScript domain interfaces & data contracts
-│   └── App.tsx                        # Root LuxuryTourApp state and stage controller
-│
-├── docs/                              # Technical architecture, design & audit reports
-├── .env.example                       # Root environment variable template
-├── package.json                       # Monorepo root workspace commands
-├── supabase_schema.sql                # Complete Supabase PostgreSQL schema (11 tables + RLS)
-└── tsconfig.json                      # Monorepo TypeScript configuration
+â”œâ”€â”€ frontend/                          # Next.js 14 Web Application
+â”‚   â”œâ”€â”€ pages/
+â”‚   â”‚   â”œâ”€â”€ api/
+â”‚   â”‚   â”‚   â”œâ”€â”€ payments/
+â”‚   â”‚   â”‚   â”‚   â”œâ”€â”€ create-session.ts  # Stripe & PayHere checkout session handler
+â”‚   â”‚   â”‚   â”‚   â””â”€â”€ webhook.ts         # Stripe signed webhook receiver
+â”‚   â”‚   â”‚   â”œâ”€â”€ health.ts              # API health & environment monitor
+â”‚   â”‚   â”‚   â””â”€â”€ verify-voucher.ts      # Cryptographic voucher verifier
+â”‚   â”‚   â”œâ”€â”€ payments/
+â”‚   â”‚   â”‚   â”œâ”€â”€ cancel.js              # Checkout cancellation return page
+â”‚   â”‚   â”‚   â””â”€â”€ success.js             # Checkout confirmation & voucher download
+â”‚   â”‚   â”œâ”€â”€ verify/
+â”‚   â”‚   â”‚   â””â”€â”€ [bookingRef].tsx       # Public QR code scan & voucher gatekeeper
+â”‚   â”‚   â”œâ”€â”€ _app.js                    # Next.js root with Plus Jakarta Sans
+â”‚   â”‚   â”œâ”€â”€ index.js                   # Main landing page mounting LuxuryTourApp
+â”‚   â”‚   â”œâ”€â”€ privacy.tsx                # Privacy policy page
+â”‚   â”‚   â”œâ”€â”€ refund-policy.tsx          # Refund & cancellation policy page
+â”‚   â”‚   â””â”€â”€ terms.tsx                  # Terms of service page
+â”‚   â”œâ”€â”€ public/                        # Static assets, branding, and icons
+â”‚   â”œâ”€â”€ styles/
+â”‚   â”‚   â””â”€â”€ globals.css                # Tailwind directives & .pearl-glass styles
+â”‚   â”œâ”€â”€ next.config.js                 # Next.js configuration
+â”‚   â”œâ”€â”€ tailwind.config.js             # Theme tokens (safari.dark, safari.gold, etc.)
+â”‚   â”œâ”€â”€ postcss.config.js              # PostCSS plugins
+â”‚   â”œâ”€â”€ .env.example                   # Frontend environment template
+â”‚   â””â”€â”€ package.json                   # Frontend dependencies and run scripts
+â”‚
+â”œâ”€â”€ src/                               # Core Application & Business Logic
+â”‚   â”œâ”€â”€ components/                    # React Component Library
+â”‚   â”‚   â”œâ”€â”€ AdminUserDirectory.tsx     # Admin user and role management interface
+â”‚   â”‚   â”œâ”€â”€ Calculator.tsx             # Sticky desktop quote card & MobileDrawer
+â”‚   â”‚   â”œâ”€â”€ Carousel.tsx               # Touch-friendly horizontal destination cards
+â”‚   â”‚   â”œâ”€â”€ CatalogModals.tsx          # Destination, hotel, and vehicle catalog modals
+â”‚   â”‚   â”œâ”€â”€ CheckoutModal.tsx          # 4-stage progressive checkout sheet
+â”‚   â”‚   â”œâ”€â”€ HeroQuickStart.tsx         # 1-tap curated presets & DWC metrics strip
+â”‚   â”‚   â”œâ”€â”€ HeroVideoBackdrop.tsx      # Video hero background with fallback
+â”‚   â”‚   â”œâ”€â”€ MapOverlay.tsx             # Interactive Sri Lanka expedition route map
+â”‚   â”‚   â”œâ”€â”€ PortalModal.tsx            # Multi-role authentication & portal switcher
+â”‚   â”‚   â”œâ”€â”€ PreArrivalConciergeCard.tsx# Arrival flight manifest & WhatsApp verification
+â”‚   â”‚   â”œâ”€â”€ ProfileView.tsx            # Self-service customer & partner profile editor
+â”‚   â”‚   â”œâ”€â”€ PublicPages.tsx            # Static legal, FAQ, and story modals
+â”‚   â”‚   â”œâ”€â”€ RichEntityDetailModal.tsx  # Deep-dive destination & package detail view
+â”‚   â”‚   â”œâ”€â”€ TourControlBar.tsx         # Day-by-day expedition schedule builder
+â”‚   â”‚   â””â”€â”€ WholeTourVehicleModal.tsx  # Whole-tour dedicated vehicle picker
+â”‚   â”œâ”€â”€ context/
+â”‚   â”‚   â””â”€â”€ AuthContext.tsx            # Global auth state & demo user switching
+â”‚   â”œâ”€â”€ data/
+â”‚   â”‚   â””â”€â”€ catalog.ts                 # Authoritative catalog, hotels, vehicles & route matrix
+â”‚   â”œâ”€â”€ hooks/
+â”‚   â”‚   â””â”€â”€ usePerf.ts                 # Performance tracing & benchmark hook
+â”‚   â”œâ”€â”€ lib/
+â”‚   â”‚   â””â”€â”€ pricing.ts                 # Single authoritative mathematical pricing engine
+â”‚   â”œâ”€â”€ services/
+â”‚   â”‚   â”œâ”€â”€ dbService.ts               # Supabase client + LocalStorage simulation fallback
+â”‚   â”‚   â””â”€â”€ emailService.ts            # Resend / SendGrid / Console email dispatcher
+â”‚   â”œâ”€â”€ types/
+â”‚   â”‚   â””â”€â”€ tour.ts                    # TypeScript domain interfaces & data contracts
+â”‚   â””â”€â”€ App.tsx                        # Root LuxuryTourApp state and stage controller
+â”‚
+â”œâ”€â”€ docs/                              # Technical architecture, design & audit reports
+â”œâ”€â”€ .env.example                       # Root environment variable template
+â”œâ”€â”€ package.json                       # Monorepo root workspace commands
+â”œâ”€â”€ supabase_schema.sql                # Complete Supabase PostgreSQL schema (11 tables + RLS)
+â””â”€â”€ tsconfig.json                      # Monorepo TypeScript configuration
 ```
 
 ---
 
-## 📋 Prerequisites
+## ðŸ“‹ Prerequisites
 
 Ensure your machine has the following installed:
 
-- **Node.js** (v18.17.0 or higher) — [Download Node.js](https://nodejs.org/)
+- **Node.js** (v18.17.0 or higher) â€” [Download Node.js](https://nodejs.org/)
 - **npm** (v9.0.0 or higher)
-- *(Optional)* **Supabase Account** — for cloud database storage ([supabase.com](https://supabase.com))
-- *(Optional)* **Stripe Account & Stripe CLI** — for live card processing ([stripe.com](https://stripe.com))
-- *(Optional)* **Resend / SendGrid API Key** — for live transactional email delivery
+- *(Optional)* **Supabase Account** â€” for cloud database storage ([supabase.com](https://supabase.com))
+- *(Optional)* **Stripe Account & Stripe CLI** â€” for live card processing ([stripe.com](https://stripe.com))
+- *(Optional)* **Resend / SendGrid API Key** â€” for live transactional email delivery
 
 > [!NOTE]
 > **Zero External Dependency Mode**: You can run and test the complete platform locally **without** setting up Supabase, Stripe, or SendGrid accounts! The application automatically falls back to an in-memory/LocalStorage database, console payment sandbox, and dev console email logging.
 
 ---
 
-## 🚀 Local Quickstart
+## ðŸš€ Local Quickstart
 
 ### 1. Install Dependencies
 
@@ -282,14 +282,14 @@ npm run dev
 ```
 
 Open your browser and navigate to:
-👉 **`http://localhost:3000`**
+ðŸ‘‰ **`http://localhost:3000`**
 
 Verify API health at:
-👉 **`http://localhost:3000/api/health`**
+ðŸ‘‰ **`http://localhost:3000/api/health`**
 
 ---
 
-## 🗄 Database Setup (Supabase & Local Fallback)
+## ðŸ—„ Database Setup (Supabase & Local Fallback)
 
 ### Mode A: Automatic Local Fallback (Default)
 
@@ -316,7 +316,7 @@ To persist data to a real Supabase cloud project:
 
 ---
 
-## 💳 Payment Gateways Setup (Stripe & PayHere)
+## ðŸ’³ Payment Gateways Setup (Stripe & PayHere)
 
 The platform supports both **Stripe Checkout** (international cards) and **PayHere** (Sri Lanka Central Bank-approved gateway supporting LKR, Genie, and local bank transfers).
 
@@ -345,7 +345,7 @@ PayHere sandbox mode is pre-configured with the default test merchant ID `121111
 
 ---
 
-## 📧 Transactional Email Setup
+## ðŸ“§ Transactional Email Setup
 
 TripToLanka uses a modular email service (`src/services/emailService.ts`) supporting **Resend**, **SendGrid**, and a development console fallback:
 
@@ -355,7 +355,7 @@ TripToLanka uses a modular email service (`src/services/emailService.ts`) suppor
 
 ---
 
-## 🔑 Seeded Demo Accounts (5-Role RBAC)
+## ðŸ”‘ Seeded Demo Accounts (5-Role RBAC)
 
 The application comes pre-loaded with 5 demo accounts. You can sign in using these credentials or use the **1-Click Quick-Fill Demo Switcher** inside the Sign In / Portal modal:
 
@@ -367,11 +367,11 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
 | **HOTEL_OWNER** | `gm@grandudawalawe.lk` | `TripToLanka@2026` | Hotel partner portal: Grand Udawalawe room manifests, arrival times, dietary alerts, blackout dates |
 | **VEHICLE_OWNER** | `dispatch@safarijeeps.lk` | `TripToLanka@2026` | Transport fleet portal: Safari Jeep fleet manifests, chauffeur assignments, plate tracking |
 
-> 💡 **Quick Switcher**: Click the **User / Portal** icon in the navigation bar to open the authentication modal, then click any role badge to auto-fill the login credentials.
+> ðŸ’¡ **Quick Switcher**: Click the **User / Portal** icon in the navigation bar to open the authentication modal, then click any role badge to auto-fill the login credentials.
 
 ---
 
-## 📡 API & Service Layer Reference
+## ðŸ“¡ API & Service Layer Reference
 
 ### Next.js API Routes (`frontend/pages/api/`)
 
@@ -411,7 +411,7 @@ The application comes pre-loaded with 5 demo accounts. You can sign in using the
 
 ---
 
-## 💰 Business Logic & Pricing Rules
+## ðŸ’° Business Logic & Pricing Rules
 
 All tour financial calculations are governed by the single authoritative engine in [`src/lib/pricing.ts`](src/lib/pricing.ts):
 
@@ -447,7 +447,7 @@ $$\text{Day Subtotal} = \text{Transport Cost} + \text{Hotel Room Cost} + \text{M
 
 ---
 
-## 🛠 Troubleshooting & FAQ
+## ðŸ›  Troubleshooting & FAQ
 
 #### 1. Why does `npm run dev` fail to start?
 Make sure you ran `npm --prefix frontend install` first to install the Next.js dependencies.
@@ -470,6 +470,6 @@ Navigate to `http://localhost:3000/verify/PLN-2026-8842` (or click "Verify Vouch
 
 ---
 
-## 📄 License
+## ðŸ“„ License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License â€” see the [LICENSE](LICENSE) file for details.
