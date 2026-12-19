@@ -42,10 +42,8 @@ export function PublicHeader() {
       {/* Floating Pill Navbar (UWS-inspired, 100% Genesis tokens) */}
       <div className="sticky top-3 z-40 w-full px-4 sm:px-6 pointer-events-none">
         <header
-          className={`pointer-events-auto max-w-7xl mx-auto rounded-pill border transition-all duration-200 ${
-            scrolled
-              ? "bg-surface/95 backdrop-blur-md border-controls shadow-lg"
-              : "bg-surface/85 backdrop-blur-md border-subtle shadow-sm"
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-pill glass-nav transition-all duration-200 ${
+            scrolled ? "shadow-xl" : ""
           }`}
         >
           <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-4">

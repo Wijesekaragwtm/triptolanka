@@ -4,6 +4,7 @@ export interface CuratedPackage {
   days: number;
   nights: number;
   category: "HERITAGE" | "WILDLIFE" | "COASTAL" | "CLASSIC";
+  imageUrl: string;
   description: string;
   destinations: { id: string; name: string; routeOrderIndex: number; lat: number; lng: number }[];
   highlights: string[];
@@ -16,6 +17,7 @@ export const CURATED_PACKAGES: CuratedPackage[] = [
     days: 7,
     nights: 6,
     category: "HERITAGE",
+    imageUrl: "/images/destinations/ella.jpg",
     description:
       "Ascend the iconic Sigiriya Rock Citadel, explore the Sacred Temple of the Tooth in Kandy, and wind through misty Nuwara Eliya tea hills.",
     destinations: [
@@ -37,6 +39,7 @@ export const CURATED_PACKAGES: CuratedPackage[] = [
     days: 10,
     nights: 9,
     category: "WILDLIFE",
+    imageUrl: "/images/destinations/yala.jpg",
     description:
       "Venture deep into Yala National Park for leopard tracking, ride the scenic mountain train, and unwind inside historic Galle Fort by the Indian Ocean.",
     destinations: [
@@ -60,6 +63,7 @@ export const CURATED_PACKAGES: CuratedPackage[] = [
     days: 5,
     nights: 4,
     category: "CLASSIC",
+    imageUrl: "/images/destinations/sigiriya.jpg",
     description:
       "The quintessential first-timer circuit connecting ancient royal kingdoms, cultural capitals, and pristine mountain valleys.",
     destinations: [

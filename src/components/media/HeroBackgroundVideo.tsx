@@ -6,6 +6,7 @@ import { Play, Pause } from "lucide-react";
 interface HeroBackgroundVideoProps {
   videoSrc?: string;
   posterSrc?: string;
+  imageSrc?: string;
   className?: string;
   children?: React.ReactNode;
 }
@@ -13,6 +14,7 @@ interface HeroBackgroundVideoProps {
 export function HeroBackgroundVideo({
   videoSrc,
   posterSrc,
+  imageSrc,
   className = "",
   children,
 }: HeroBackgroundVideoProps) {
@@ -68,6 +70,15 @@ export function HeroBackgroundVideo({
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
+      {/* Full-bleed Hero Photography Layer */}
+      {imageSrc && (
+        <div
+          className="absolute inset-0 bg-cover bg-center scale-105 transition-transform duration-1000"
+          style={{ backgroundImage: `url('${imageSrc}')` }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Background Video Layer */}
       {videoSrc && canPlayVideo && (
         <video
@@ -89,7 +100,7 @@ export function HeroBackgroundVideo({
 
       {/* Decorative Genesis Canvas Gradient Overlays for Readability */}
       <div
-        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-canvas/90 via-canvas/75 to-canvas"
+        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-canvas/55 via-canvas/35 to-canvas"
         aria-hidden="true"
       />
 

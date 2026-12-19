@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { WhatsAppConciergeFloat } from "@/components/layout/WhatsAppConciergeFloat";
@@ -20,6 +21,14 @@ import { PLACES_DATA, PlaceDetail } from "@/data/places";
 export { PLACES_DATA };
 export type { PlaceDetail };
 
+const PLACE_HERO_IMAGES: Record<string, string> = {
+  sigiriya: "/images/destinations/sigiriya.jpg",
+  kandy: "/images/destinations/kandy.jpg",
+  "nuwara-eliya": "/images/destinations/ella.jpg",
+  yala: "/images/destinations/yala.jpg",
+  galle: "/images/destinations/galle.jpg",
+};
+
 export function PlaceDetailView({ slug }: { slug: string }) {
   const store = useBuilderStore();
 
@@ -31,7 +40,7 @@ export function PlaceDetailView({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas dark-atmosphere text-primary-ink flex flex-col justify-between transition-colors">
       <PublicHeader />
 
       <main className="max-w-5xl mx-auto w-full px-6 py-10 space-y-8 flex-1">
@@ -45,24 +54,38 @@ export function PlaceDetailView({ slug }: { slug: string }) {
           <span className="text-primary-ink font-medium">{place.name}</span>
         </div>
 
-        {/* Hero Header */}
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-pill bg-surface border border-subtle text-xs font-medium text-brand-link">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{place.region}</span>
+        {/* Hero Header with Photography */}
+        <div className="relative rounded-card overflow-hidden border border-subtle min-h-[280px] sm:min-h-[340px] flex items-end">
+          <Image
+            src={PLACE_HERO_IMAGES[slug] || "/images/destinations/sigiriya.jpg"}
+            alt={place.name}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 1024px"
+            className="object-cover"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/70 to-transparent"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 p-6 sm:p-8 space-y-3 max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-pill glass-pill text-xs font-medium text-brand-link">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{place.region}</span>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-primary-ink">
+              {place.name}
+            </h1>
+
+            <p className="text-sm sm:text-base text-secondary-ink leading-relaxed">
+              {place.overview}
+            </p>
           </div>
-
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-primary-ink">
-            {place.name}
-          </h1>
-
-          <p className="text-sm sm:text-lg text-secondary-ink max-w-3xl leading-relaxed">
-            {place.overview}
-          </p>
         </div>
 
         {/* Key Logistics Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 rounded-card bg-surface border border-subtle text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 rounded-card glass-card text-xs">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-panel bg-surface-alt border border-subtle flex items-center justify-center text-brand-link">
               <MapPin className="w-5 h-5" />

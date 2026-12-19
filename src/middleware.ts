@@ -100,6 +100,7 @@ export function isPublicRoute(path: string): boolean {
     path.startsWith("/places") ||
     path.startsWith("/r/") ||
     path.startsWith("/media/") ||
+    path.startsWith("/images/") ||
     path.startsWith("/about") ||
     path.startsWith("/contact") ||
     path.startsWith("/policies") ||
@@ -426,6 +427,6 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|images/).*)",
   ],
 };

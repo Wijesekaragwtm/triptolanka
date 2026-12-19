@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { WhatsAppConciergeFloat } from "@/components/layout/WhatsAppConciergeFloat";
@@ -27,25 +28,37 @@ export const metadata: Metadata = {
 
 const FEATURED_SLUGS = ["sigiriya", "kandy", "nuwara-eliya", "yala", "galle"] as const;
 
+const PLACE_IMAGES: Record<string, string> = {
+  sigiriya: "/images/destinations/sigiriya.jpg",
+  kandy: "/images/destinations/kandy.jpg",
+  "nuwara-eliya": "/images/destinations/ella.jpg",
+  yala: "/images/destinations/yala.jpg",
+  galle: "/images/destinations/galle.jpg",
+};
+
 export default function HomePage() {
   const featuredPlaces = FEATURED_SLUGS.map((slug) => PLACES_DATA[slug]).filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas dark-atmosphere text-primary-ink flex flex-col justify-between transition-colors">
       <PublicHeader />
 
       <main className="flex-1">
-        {/* 1. Editorial Full-Bleed Hero with Ambient Video + Interactive Dot Grid */}
+        {/* 1. Full-Bleed Sri Lanka Hero with Liquid Glass Editorial Panel */}
         <HeroBackgroundVideo
+          imageSrc="/images/hero-sri-lanka.jpg"
           className="w-full relative border-b border-subtle"
         >
-          <div className="hidden lg:block absolute inset-0 pointer-events-none opacity-45" aria-hidden="true">
+          <div
+            className="hidden lg:block absolute inset-0 pointer-events-none opacity-30"
+            aria-hidden="true"
+          >
             <DotGrid />
           </div>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-6 py-14 sm:py-20 lg:py-24">
-            <div className="max-w-3xl mx-auto rounded-card bg-surface/85 backdrop-blur-md border border-subtle p-7 sm:p-10 shadow-lg text-center space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-surface-alt border border-subtle text-xs font-medium text-brand-link">
+          <div className="relative z-10 max-w-7xl mx-auto px-6 py-16 sm:py-24 lg:py-28">
+            <div className="max-w-3xl mx-auto rounded-card glass-panel p-7 sm:p-11 text-center space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill glass-pill text-xs font-medium text-brand-link">
                 <Award className="w-3.5 h-3.5" />
                 <span>SLTDA Licensed Destination Management Company</span>
               </div>
@@ -62,18 +75,18 @@ export default function HomePage() {
                 vetted boutique stays, and park permits in minutes.
               </p>
 
-              {/* Primary + Secondary CTAs (only 1 filled primary CTA in this section per Genesis) */}
+              {/* Primary + Secondary CTAs */}
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
                   href="/plan"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-pill bg-brand-primary hover:bg-brand-hover text-white text-sm font-medium transition-all hover:-translate-y-0.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-pill bg-brand-primary hover:bg-brand-hover text-white text-sm font-medium transition-all hover:-translate-y-0.5 shadow-md focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 >
                   <span>Build Custom Tour</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/packages"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-pill bg-surface text-primary-ink border border-controls hover:bg-surface-alt text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-pill glass-pill text-primary-ink hover:bg-surface text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 >
                   <span>Explore Signature Journeys</span>
                 </Link>
@@ -83,7 +96,7 @@ export default function HomePage() {
         </HeroBackgroundVideo>
 
         {/* 2. Verified Trust & Operational Standards Strip */}
-        <section className="w-full border-b border-subtle bg-surface">
+        <section className="w-full border-b border-subtle bg-surface/80 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-secondary-ink">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-brand-link" />
@@ -106,7 +119,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 3. Signature Circuits Preview */}
+        {/* 3. Signature Circuits Preview with Photography + Liquid Glass Cards */}
         <section className="max-w-7xl mx-auto px-6 py-16 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
@@ -134,66 +147,83 @@ export default function HomePage() {
             {CURATED_PACKAGES.map((pkg) => (
               <article
                 key={pkg.id}
-                className="rounded-card bg-surface border border-subtle p-6 flex flex-col justify-between gap-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                className="group rounded-card glass-card overflow-hidden flex flex-col justify-between"
               >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="px-2.5 py-1 rounded-pill bg-surface-alt border border-subtle text-brand-link font-medium">
-                      {pkg.category}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-secondary-ink font-medium">
-                      <Clock className="w-3.5 h-3.5" />
-                      {pkg.days} Days / {pkg.nights} Nights
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h3 className="font-display text-xl font-bold text-primary-ink">
-                      {pkg.title}
-                    </h3>
-                    <p className="text-sm text-secondary-ink leading-relaxed">
-                      {pkg.description}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {pkg.destinations.map((dest) => (
-                      <span
-                        key={dest.id}
-                        className="px-2 py-0.5 rounded-tag bg-surface-alt text-[11px] text-secondary-ink border border-subtle"
-                      >
-                        {dest.name}
+                <div>
+                  <div className="relative h-52 w-full overflow-hidden">
+                    <Image
+                      src={pkg.imageUrl}
+                      alt={pkg.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 text-xs">
+                      <span className="px-2.5 py-1 rounded-pill glass-pill text-primary-ink font-medium">
+                        {pkg.category}
                       </span>
-                    ))}
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill glass-pill text-primary-ink font-medium">
+                        <Clock className="w-3.5 h-3.5 text-brand-link" />
+                        {pkg.days}D / {pkg.nights}N
+                      </span>
+                    </div>
                   </div>
 
-                  <ul className="space-y-1.5 pt-2 border-t border-subtle">
-                    {pkg.highlights.slice(0, 3).map((hl) => (
-                      <li
-                        key={hl}
-                        className="flex items-center gap-2 text-xs text-secondary-ink"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-status-success shrink-0" />
-                        <span>{hl}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="p-6 space-y-4">
+                    <div className="space-y-2">
+                      <h3 className="font-display text-xl font-bold text-primary-ink">
+                        {pkg.title}
+                      </h3>
+                      <p className="text-sm text-secondary-ink leading-relaxed">
+                        {pkg.description}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {pkg.destinations.map((dest) => (
+                        <span
+                          key={dest.id}
+                          className="px-2 py-0.5 rounded-tag bg-surface-alt text-[11px] text-secondary-ink border border-subtle"
+                        >
+                          {dest.name}
+                        </span>
+                      ))}
+                    </div>
+
+                    <ul className="space-y-1.5 pt-2 border-t border-subtle">
+                      {pkg.highlights.slice(0, 3).map((hl) => (
+                        <li
+                          key={hl}
+                          className="flex items-center gap-2 text-xs text-secondary-ink"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-status-success shrink-0" />
+                          <span>{hl}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
 
-                <Link
-                  href="/packages"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-btn border border-controls bg-surface hover:bg-surface-alt text-primary-ink text-xs font-medium transition-colors min-h-[44px]"
-                >
-                  <span>Inspect Pricing &amp; Customize</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                <div className="px-6 pb-6">
+                  <Link
+                    href="/packages"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-pill border border-controls bg-surface-alt hover:bg-surface text-primary-ink text-xs font-medium transition-colors min-h-[44px]"
+                  >
+                    <span>Inspect Pricing &amp; Customize</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </article>
             ))}
           </div>
         </section>
 
-        {/* 4. Destination Visual Guides */}
-        <section className="w-full border-y border-subtle bg-surface-alt/50 py-16">
+        {/* 4. Destination Visual Guides with Real Photography */}
+        <section className="w-full border-y border-subtle bg-surface-alt/40 py-16">
           <div className="max-w-7xl mx-auto px-6 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-2">
@@ -222,21 +252,32 @@ export default function HomePage() {
                 <Link
                   key={place.slug}
                   href={`/places/${place.slug}`}
-                  className="group rounded-card bg-surface border border-subtle p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-focus"
+                  className="group rounded-card glass-card overflow-hidden flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-brand-focus"
                 >
-                  <div className="space-y-2">
-                    <span className="inline-block text-[11px] font-medium text-brand-link">
-                      {place.region}
-                    </span>
-                    <h3 className="font-display text-base font-bold text-primary-ink group-hover:text-brand-link transition-colors">
-                      {place.name}
-                    </h3>
-                    <p className="text-xs text-secondary-ink line-clamp-3 leading-relaxed">
-                      {place.overview}
-                    </p>
+                  <div>
+                    <div className="relative h-36 w-full overflow-hidden">
+                      <Image
+                        src={PLACE_IMAGES[place.slug] || "/images/destinations/sigiriya.jpg"}
+                        alt={place.name}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-pill glass-pill text-[10px] font-medium text-primary-ink">
+                        {place.region}
+                      </span>
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <h3 className="font-display text-base font-bold text-primary-ink group-hover:text-brand-link transition-colors">
+                        {place.name}
+                      </h3>
+                      <p className="text-xs text-secondary-ink line-clamp-3 leading-relaxed">
+                        {place.overview}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="pt-3 border-t border-subtle flex items-center justify-between text-[11px] text-muted-ink">
+                  <div className="px-4 pb-4 pt-3 border-t border-subtle flex items-center justify-between text-[11px] text-muted-ink">
                     <span>
                       {place.drivingDistanceBiaKm} km &middot; ~{place.drivingHoursBia}h from BIA
                     </span>
@@ -251,7 +292,7 @@ export default function HomePage() {
         {/* 5. Three Operational Pillars */}
         <section className="max-w-7xl mx-auto px-6 py-16">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-card bg-surface border border-subtle space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+            <div className="p-6 rounded-card glass-card space-y-3">
               <div className="w-10 h-10 rounded-panel bg-surface-alt border border-subtle flex items-center justify-center text-brand-link">
                 <Compass className="w-5 h-5" />
               </div>
@@ -264,7 +305,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-card bg-surface border border-subtle space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+            <div className="p-6 rounded-card glass-card space-y-3">
               <div className="w-10 h-10 rounded-panel bg-surface-alt border border-subtle flex items-center justify-center text-brand-link">
                 <ShieldCheck className="w-5 h-5" />
               </div>
@@ -277,7 +318,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-card bg-surface border border-subtle space-y-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+            <div className="p-6 rounded-card glass-card space-y-3">
               <div className="w-10 h-10 rounded-panel bg-surface-alt border border-subtle flex items-center justify-center text-brand-link">
                 <MapPin className="w-5 h-5" />
               </div>

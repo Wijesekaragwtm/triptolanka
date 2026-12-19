@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useBuilderStore } from "@/lib/builder/store";
 import { calculateTourPricing } from "@/lib/pricing";
 import { Sparkles, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
@@ -64,7 +65,7 @@ export default function PackagesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas dark-atmosphere text-primary-ink flex flex-col justify-between transition-colors">
       <PublicHeader />
 
       <main className="max-w-7xl mx-auto w-full px-6 py-12 space-y-10 flex-1">
@@ -113,20 +114,35 @@ export default function PackagesPage() {
             return (
               <article
                 key={pkg.id}
-                className="rounded-card bg-surface border border-subtle overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                className="group rounded-card glass-card overflow-hidden flex flex-col justify-between"
               >
-                <div className="p-6 space-y-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium px-3 py-1 rounded-pill bg-surface-alt border border-subtle text-brand-link">
-                      {pkg.category}
-                    </span>
-                    <div className="flex items-center gap-1.5 text-secondary-ink font-medium">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>
-                        {pkg.days} Days / {pkg.nights} Nights
+                <div>
+                  <div className="relative h-52 w-full overflow-hidden">
+                    <Image
+                      src={pkg.imageUrl}
+                      alt={pkg.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs">
+                      <span className="font-medium px-3 py-1 rounded-pill glass-pill text-primary-ink">
+                        {pkg.category}
                       </span>
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-pill glass-pill text-primary-ink font-medium">
+                        <Clock className="w-3.5 h-3.5 text-brand-link" />
+                        <span>
+                          {pkg.days} Days / {pkg.nights} Nights
+                        </span>
+                      </div>
                     </div>
                   </div>
+
+                  <div className="p-6 space-y-4">
 
                   <div>
                     <h2 className="font-display text-xl font-bold text-primary-ink leading-snug">
@@ -164,7 +180,9 @@ export default function PackagesPage() {
                   </div>
                 </div>
 
-                <div className="p-6 border-t border-subtle bg-surface-alt/60 flex items-center justify-between gap-4">
+                </div>
+
+                <div className="p-6 border-t border-subtle bg-surface-alt/40 flex items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] text-muted-ink block uppercase font-medium">
                       Live Calculated (2 Pax)
@@ -178,7 +196,7 @@ export default function PackagesPage() {
                   <Link
                     href={`/plan?package=${pkg.id}`}
                     onClick={() => handleCustomize(pkg)}
-                    className="px-4 py-2.5 rounded-btn bg-brand-primary hover:bg-brand-hover text-white text-xs font-medium transition-colors flex items-center gap-1.5 min-h-[44px]"
+                    className="px-4 py-2.5 rounded-pill bg-brand-primary hover:bg-brand-hover text-white text-xs font-medium transition-colors flex items-center gap-1.5 min-h-[44px]"
                   >
                     <span>Customize</span>
                     <ArrowRight className="w-3.5 h-3.5" />

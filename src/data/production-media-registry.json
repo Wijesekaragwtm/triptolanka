@@ -6,15 +6,39 @@
     "label": "TripToLanka Official Brand Logo (MOCK LOGO)"
   },
   {
-    "id": "hero-video-fallback",
-    "url": "/media/hero-video.mp4",
+    "id": "hero-sri-lanka",
+    "url": "/images/hero-sri-lanka.jpg",
     "isSample": false,
-    "label": "Hero Background Video Asset"
+    "label": "Sri Lanka Misty Highlands & Tea Estates Hero Photograph"
   },
   {
-    "id": "sigiriya-primary-cdn",
-    "url": "/images/destinations/sigiriya.webp",
+    "id": "dest-sigiriya",
+    "url": "/images/destinations/sigiriya.jpg",
     "isSample": false,
-    "label": "Sigiriya Ancient Citadel Production Image"
+    "label": "Sigiriya Lion Rock Citadel Sunrise Photograph"
+  },
+  {
+    "id": "dest-kandy",
+    "url": "/images/destinations/kandy.jpg",
+    "isSample": false,
+    "label": "Kandy Temple of the Sacred Tooth Relic Twilight Photograph"
+  },
+  {
+    "id": "dest-ella",
+    "url": "/images/destinations/ella.jpg",
+    "isSample": false,
+    "label": "Ella Nine Arch Bridge Highland Train Photograph"
+  },
+  {
+    "id": "dest-yala",
+    "url": "/images/destinations/yala.jpg",
+    "isSample": false,
+    "label": "Yala National Park Wild Leopard Photograph"
+  },
+  {
+    "id": "dest-galle",
+    "url": "/images/destinations/galle.jpg",
+    "isSample": false,
+    "label": "Galle Dutch Fort Lighthouse Sunset Photograph"
   }
 ]

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
@@ -13,6 +14,7 @@ interface GalleryItem {
   id: string;
   name: string;
   slug: string;
+  imageUrl: string;
   category: "HERITAGE" | "WILDLIFE" | "HIGHLANDS" | "COASTAL";
   tagline: string;
   description: string;
@@ -27,6 +29,7 @@ const GALLERY_PLACES: GalleryItem[] = [
     id: "gal-sigiriya",
     name: "Sigiriya Rock Citadel",
     slug: "sigiriya",
+    imageUrl: "/images/destinations/sigiriya.jpg",
     category: "HERITAGE",
     tagline: "UNESCO 5th-century royal palace perched atop a 200m volcanic monolith",
     description:
@@ -43,6 +46,7 @@ const GALLERY_PLACES: GalleryItem[] = [
     id: "gal-kandy",
     name: "Kandy Royal Capital",
     slug: "kandy",
+    imageUrl: "/images/destinations/kandy.jpg",
     category: "HERITAGE",
     tagline: "Spiritual heart of Sri Lanka encircled by mist-clad mountain ridges",
     description:
@@ -60,6 +64,7 @@ const GALLERY_PLACES: GalleryItem[] = [
     id: "gal-nuwara-eliya",
     name: "Nuwara Eliya & Ella",
     slug: "nuwara-eliya",
+    imageUrl: "/images/destinations/ella.jpg",
     category: "HIGHLANDS",
     tagline: "Rolling emerald tea plantations, alpine waterfalls, and scenic railways",
     description:
@@ -83,6 +88,7 @@ const GALLERY_PLACES: GalleryItem[] = [
     id: "gal-yala",
     name: "Yala National Park",
     slug: "yala",
+    imageUrl: "/images/destinations/yala.jpg",
     category: "WILDLIFE",
     tagline: "World's highest density of wild leopards and coastal scrubland safaris",
     description:
@@ -105,6 +111,7 @@ const GALLERY_PLACES: GalleryItem[] = [
     id: "gal-galle",
     name: "Galle Dutch Fort",
     slug: "galle",
+    imageUrl: "/images/destinations/galle.jpg",
     category: "COASTAL",
     tagline: "Living 17th-century UNESCO maritime fortress on the Indian Ocean",
     description:
@@ -137,7 +144,7 @@ export default function GalleryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas dark-atmosphere text-primary-ink flex flex-col justify-between transition-colors">
       <PublicHeader />
 
       <main className="max-w-7xl mx-auto w-full px-6 py-12 space-y-10 flex-1">
@@ -195,17 +202,32 @@ export default function GalleryPage() {
             return (
               <article
                 key={place.id}
-                className="rounded-card bg-surface border border-subtle overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                className="group rounded-card glass-card overflow-hidden flex flex-col justify-between"
               >
-                <div className="p-6 space-y-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium px-3 py-1 rounded-pill bg-surface-alt border border-subtle text-brand-link">
-                      {place.category}
-                    </span>
-                    <span className="text-muted-ink text-[11px] font-medium">
-                      {place.bestSeason}
-                    </span>
+                <div>
+                  <div className="relative h-48 w-full overflow-hidden">
+                    <Image
+                      src={place.imageUrl}
+                      alt={place.name}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-canvas/80 via-transparent to-transparent"
+                      aria-hidden="true"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs">
+                      <span className="font-medium px-3 py-1 rounded-pill glass-pill text-primary-ink">
+                        {place.category}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-pill glass-pill text-primary-ink text-[11px] font-medium">
+                        {place.bestSeason}
+                      </span>
+                    </div>
                   </div>
+
+                  <div className="p-6 space-y-4">
 
                   <div>
                     <h2 className="font-display text-2xl font-bold text-primary-ink leading-snug">
@@ -235,7 +257,9 @@ export default function GalleryPage() {
                   </div>
                 </div>
 
-                <div className="p-6 border-t border-subtle bg-surface-alt/60 flex items-center justify-between gap-4">
+                </div>
+
+                <div className="p-6 border-t border-subtle bg-surface-alt/40 flex items-center justify-between gap-4">
                   <Link
                     href={`/places/${place.slug}`}
                     className="text-xs font-medium text-primary-ink hover:text-brand-link underline flex items-center gap-1 min-h-[44px]"
