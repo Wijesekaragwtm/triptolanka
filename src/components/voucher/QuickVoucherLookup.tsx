@@ -18,23 +18,25 @@ export function QuickVoucherLookup() {
   return (
     <form
       onSubmit={handleLookup}
-      className="flex items-center gap-2 max-w-md w-full bg-surface border border-muted/20 rounded-xl p-1.5 shadow-sm"
+      className="flex items-center gap-2 max-w-md w-full bg-surface border border-controls rounded-panel p-1.5 focus-within:ring-2 focus-within:ring-brand-focus transition-shadow"
     >
-      <div className="pl-2.5 text-muted">
-        <ShieldCheck className="w-4 h-4 text-ocean" />
+      <div className="pl-2.5 text-brand-link" aria-hidden="true">
+        <ShieldCheck className="w-4 h-4" />
       </div>
       <input
+        id="voucher-lookup-ref"
+        name="voucherRef"
         type="text"
         value={ref}
         onChange={(e) => setRef(e.target.value)}
-        placeholder="Enter Booking Reference (e.g. PEARL-2026-BIA9)"
+        placeholder="Enter Booking Reference (e.g. TL-2026-BIA9)"
         aria-label="Voucher Reference"
-        className="flex-1 bg-transparent border-none text-xs text-ink placeholder:text-muted focus:outline-none px-2 py-1"
+        className="flex-1 bg-transparent border-none text-sm md:text-xs font-mono text-primary-ink placeholder:text-muted-ink focus:outline-none px-2 py-1.5 min-h-[36px]"
       />
       <button
         type="submit"
         disabled={!ref.trim()}
-        className="px-3.5 py-1.5 rounded-lg bg-ocean text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-opacity flex items-center gap-1.5"
+        className="px-3.5 py-1.5 rounded-btn bg-brand-primary hover:bg-brand-hover text-white text-xs font-medium disabled:opacity-40 transition-colors flex items-center gap-1.5 min-h-[36px]"
       >
         <Search className="w-3.5 h-3.5" />
         <span>Verify</span>

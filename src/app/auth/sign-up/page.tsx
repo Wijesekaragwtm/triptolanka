@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { BRAND } from "@/config/brand";
 import {
   Compass,
   Building2,
@@ -105,7 +106,6 @@ export default function SignUpPage() {
         throw new Error(data.message || data.error || "Registration failed.");
       }
 
-      // Hard redirect to ensure edge middleware receives freshly minted cookie
       window.location.href = data.redirectUrl || "/account";
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Registration failed.");
@@ -114,20 +114,23 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-pearl text-ink flex flex-col justify-between p-4 sm:p-6 transition-colors selection:bg-gold selection:text-ink">
+    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between p-4 sm:p-6 transition-colors">
       {/* Top Header */}
-      <header className="max-w-4xl mx-auto w-full flex items-center justify-between py-4 border-b border-muted/15">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-full bg-ocean flex items-center justify-center text-pearl font-serif font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
-            P
-          </div>
-          <span className="font-serif text-xl tracking-wide font-normal">TripToLanka</span>
+      <header className="max-w-4xl mx-auto w-full flex items-center justify-between py-3 px-4 rounded-pill bg-surface border border-subtle shadow-sm">
+        <Link href="/" className="flex items-center gap-2.5 group px-1">
+          <span
+            className="w-3 h-3 rounded-pill bg-brand-primary ring-2 ring-brand-focus"
+            aria-hidden="true"
+          />
+          <span className="font-display text-lg font-bold tracking-tight text-primary-ink">
+            {BRAND.shortName}
+          </span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <ThemeToggle />
           <Link
             href="/auth/sign-in"
-            className="text-xs font-semibold text-ocean hover:underline"
+            className="text-xs font-medium text-brand-link hover:underline"
           >
             Already have an account? Sign in &rarr;
           </Link>
@@ -135,22 +138,23 @@ export default function SignUpPage() {
       </header>
 
       {/* Main Signup Form Container */}
-      <main className="max-w-2xl mx-auto w-full py-8 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-ocean/10 text-ocean text-xs font-semibold">
+      <main className="max-w-2xl mx-auto w-full py-10 space-y-6">
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-pill bg-surface border border-subtle text-brand-link text-xs font-medium">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>TripToLanka Marketplace Enrollment</span>
+            <span>{BRAND.shortName} Marketplace Enrollment</span>
           </div>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-ink">
-            Create Your TripToLanka Account
+          <h1 className="font-display text-3xl font-bold tracking-tight text-primary-ink">
+            Create Your {BRAND.shortName} Account
           </h1>
-          <p className="text-xs sm:text-sm text-muted max-w-md mx-auto">
-            Choose how you would like to participate in Sri Lanka&apos;s bespoke luxury tourism marketplace.
+          <p className="text-sm text-secondary-ink max-w-md mx-auto">
+            Choose how you would like to participate in Sri Lanka&apos;s bespoke luxury tourism
+            marketplace.
           </p>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs flex items-center gap-2 animate-fade-in">
+          <div className="p-3.5 rounded-panel bg-status-error-bg border border-status-error text-status-error-text text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -158,10 +162,10 @@ export default function SignUpPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Account Type Selector Grid (OSC-1) */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted">
+          <div className="space-y-2.5">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-ink block">
               1. Select Your Account Type
-            </label>
+            </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {ACCOUNT_OPTIONS.map((opt) => {
                 const isSelected = selectedType === opt.type;
@@ -171,33 +175,35 @@ export default function SignUpPage() {
                     key={opt.type}
                     type="button"
                     onClick={() => setSelectedType(opt.type)}
-                    className={`p-4 rounded-2xl border text-left transition-all relative space-y-1.5 ${
+                    className={`p-4 rounded-card border text-left transition-all relative space-y-2 ${
                       isSelected
-                        ? "border-ocean bg-ocean/10 shadow-sm ring-1 ring-ocean"
-                        : "border-muted/20 hover:border-muted/40 bg-surface"
+                        ? "border-brand-primary bg-surface ring-2 ring-brand-focus shadow-sm"
+                        : "border-subtle hover:border-controls bg-surface"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                            isSelected ? "bg-ocean text-pearl" : "bg-pearl text-muted"
+                          className={`w-7 h-7 rounded-panel flex items-center justify-center ${
+                            isSelected
+                              ? "bg-brand-primary text-white"
+                              : "bg-surface-alt text-brand-link"
                           }`}
                         >
                           <Icon className="w-4 h-4" />
                         </div>
-                        <span className="font-serif font-bold text-sm text-ink">
+                        <span className="font-display font-bold text-sm text-primary-ink">
                           {opt.title}
                         </span>
                       </div>
                       {isSelected && (
-                        <div className="w-4 h-4 rounded-full bg-ocean text-pearl flex items-center justify-center">
+                        <div className="w-4 h-4 rounded-pill bg-brand-primary text-white flex items-center justify-center">
                           <Check className="w-3 h-3" />
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-muted leading-relaxed">{opt.subtitle}</p>
-                    <span className="inline-block text-[10px] font-semibold text-ocean px-2 py-0.5 rounded-full bg-pearl border border-muted/15">
+                    <p className="text-xs text-secondary-ink leading-relaxed">{opt.subtitle}</p>
+                    <span className="inline-block text-[11px] font-medium text-brand-link px-2.5 py-0.5 rounded-pill bg-surface-alt border border-subtle">
                       {opt.badge}
                     </span>
                   </button>
@@ -207,99 +213,120 @@ export default function SignUpPage() {
           </div>
 
           {/* Account Details Form */}
-          <div className="p-6 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-4">
-            <label className="text-xs font-bold uppercase tracking-wider text-muted block">
+          <div className="p-6 rounded-card bg-surface border border-subtle space-y-4">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-ink block">
               2. Your Contact &amp; Security Credentials
-            </label>
+            </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-ink flex items-center gap-1">
-                  <User className="w-3 h-3 text-muted" />
-                  Full Legal Name
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-name"
+                  className="text-xs font-medium text-primary-ink flex items-center gap-1"
+                >
+                  <User className="w-3 h-3 text-muted-ink" />
+                  <span>Full Legal Name</span>
                 </label>
                 <input
+                  id="signup-name"
+                  name="name"
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Kasun Silva"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-muted/20 bg-pearl text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ocean"
+                  className="w-full px-3.5 py-2.5 rounded-input border border-controls bg-canvas text-base md:text-sm text-primary-ink placeholder:text-muted-ink focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-ink flex items-center gap-1">
-                  <Mail className="w-3 h-3 text-muted" />
-                  Email Address
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-email"
+                  className="text-xs font-medium text-primary-ink flex items-center gap-1"
+                >
+                  <Mail className="w-3 h-3 text-muted-ink" />
+                  <span>Email Address</span>
                 </label>
                 <input
+                  id="signup-email"
+                  name="email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kasun@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-muted/20 bg-pearl text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ocean"
+                  className="w-full px-3.5 py-2.5 rounded-input border border-controls bg-canvas text-base md:text-sm text-primary-ink placeholder:text-muted-ink focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-ink flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-muted" />
-                  WhatsApp Mobile Number
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-phone"
+                  className="text-xs font-medium text-primary-ink flex items-center gap-1"
+                >
+                  <Phone className="w-3 h-3 text-muted-ink" />
+                  <span>WhatsApp Mobile Number</span>
                 </label>
                 <input
+                  id="signup-phone"
+                  name="phone"
                   type="tel"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+94 77 123 4567"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-muted/20 bg-pearl text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ocean"
+                  className="w-full px-3.5 py-2.5 rounded-input border border-controls bg-canvas text-base md:text-sm text-primary-ink placeholder:text-muted-ink focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 />
-                <span className="text-[10px] text-muted block">
+                <span className="text-[11px] text-secondary-ink block">
                   Used for verified chauffeur pickup updates and OTP codes.
                 </span>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-ink flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-muted" />
-                  Password (8+ characters)
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="signup-password"
+                  className="text-xs font-medium text-primary-ink flex items-center gap-1"
+                >
+                  <Lock className="w-3 h-3 text-muted-ink" />
+                  <span>Password (8+ characters)</span>
                 </label>
                 <input
+                  id="signup-password"
+                  name="password"
                   type="password"
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-muted/20 bg-pearl text-xs sm:text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ocean"
+                  className="w-full px-3.5 py-2.5 rounded-input border border-controls bg-canvas text-base md:text-sm text-primary-ink placeholder:text-muted-ink focus:outline-none focus:ring-2 focus:ring-brand-focus min-h-[44px]"
                 />
               </div>
             </div>
 
             {/* Terms & Privacy */}
             <div className="pt-2">
-              <label className="flex items-start gap-2.5 cursor-pointer text-xs text-muted leading-snug">
+              <label className="flex items-start gap-2.5 cursor-pointer text-xs text-secondary-ink leading-snug">
                 <input
                   type="checkbox"
                   required
                   checked={termsAccepted}
                   onChange={(e) => setTermsAccepted(e.target.checked)}
-                  className="w-4 h-4 rounded text-ocean border-muted/30 mt-0.5 focus:ring-ocean"
+                  className="w-4 h-4 rounded text-brand-link border-controls mt-0.5 focus:ring-brand-focus"
                 />
                 <span>
                   I agree to the{" "}
-                  <Link href="/policies" className="text-ocean underline" target="_blank">
+                  <Link href="/policies" className="text-brand-link underline" target="_blank">
                     Terms of Service, Cancellation Tiers
                   </Link>{" "}
                   and{" "}
-                  <Link href="/policies" className="text-ocean underline" target="_blank">
+                  <Link href="/policies" className="text-brand-link underline" target="_blank">
                     Privacy Policy
                   </Link>
-                  . Partner and Creator accounts start in Pending Approval pending license verification.
+                  . Partner and Creator accounts start in Pending Approval pending license
+                  verification.
                 </span>
               </label>
             </div>
@@ -308,7 +335,7 @@ export default function SignUpPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 px-6 rounded-2xl bg-ocean text-pearl font-serif font-bold text-sm sm:text-base hover:opacity-95 transition-all shadow-md flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-ocean focus:ring-offset-2 disabled:opacity-50"
+            className="w-full py-3.5 px-6 rounded-btn bg-brand-primary hover:bg-brand-hover text-white font-medium text-sm sm:text-base transition-colors flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-brand-focus disabled:opacity-50 min-h-[44px]"
           >
             {isLoading ? (
               <span>Creating your account...</span>
@@ -323,8 +350,11 @@ export default function SignUpPage() {
       </main>
 
       {/* Footer */}
-      <footer className="max-w-4xl mx-auto w-full py-4 text-center text-xs text-muted border-t border-muted/15">
-        <span>TripToLanka Sri Lanka DMC ERP &copy; 2026. Zero tolerance for unauthorized role escalation.</span>
+      <footer className="max-w-4xl mx-auto w-full py-4 text-center text-xs text-muted-ink border-t border-subtle">
+        <span>
+          {BRAND.displayName} Sri Lanka DMC ERP &copy; 2026. Zero tolerance for unauthorized role
+          escalation.
+        </span>
       </footer>
     </div>
   );

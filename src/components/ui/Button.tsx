@@ -33,11 +33,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantClasses = {
       primary:
-        "bg-brand-primary text-white hover:bg-brand-hover focus-visible:ring-brand-link focus-visible:ring-offset-canvas shadow-sm hover:-translate-y-[1px] hover:shadow-[0_4px_12px_rgba(99,102,241,0.35)] motion-reduce:transform-none motion-reduce:shadow-none",
+        "bg-brand-primary text-white hover:bg-brand-hover focus-visible:ring-brand-link focus-visible:ring-offset-canvas shadow-sm hover:-translate-y-[1px] hover:shadow-md motion-reduce:transform-none motion-reduce:shadow-none",
       secondary:
-        "bg-transparent text-primary-ink border border-border-controls hover:bg-surface-alt focus-visible:ring-border-controls focus-visible:ring-offset-canvas hover:-translate-y-[1px] motion-reduce:transform-none",
+        "bg-transparent text-primary-ink border border-controls hover:bg-surface-alt focus-visible:ring-brand-focus focus-visible:ring-offset-canvas hover:-translate-y-[1px] motion-reduce:transform-none",
       ghost:
-        "bg-transparent text-primary-ink hover:bg-surface-alt focus-visible:ring-border-controls focus-visible:ring-offset-canvas",
+        "bg-transparent text-primary-ink hover:bg-surface-alt focus-visible:ring-brand-focus focus-visible:ring-offset-canvas",
       destructive:
         "bg-status-error-bg text-status-error-text border border-status-error/30 hover:bg-status-error hover:text-white focus-visible:ring-status-error focus-visible:ring-offset-canvas",
     };

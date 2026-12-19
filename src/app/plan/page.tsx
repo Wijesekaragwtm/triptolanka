@@ -11,8 +11,9 @@ import { calculateTourPricing, autoAllocateRooms } from "@/lib/pricing";
 import { convertCurrency, formatMoney } from "@/lib/money";
 import { generateTouristTripJsonLd } from "@/lib/seo/metadata";
 import { encodeDraftPayload } from "@/lib/route-engine/draft-codec";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { StatusChip } from "@/components/ui/StatusChip";
+import { BuilderHeader } from "@/components/features/builder/BuilderHeader";
+import { BuilderSummaryRail } from "@/components/features/builder/BuilderSummaryRail";
 import { getDynamicVehicles } from "@/lib/vehicles/store";
 import { DynamicVehicle } from "@/lib/vehicles/types";
 import { getHotelsForDestination } from "@/lib/hotels/store";
@@ -20,9 +21,7 @@ import {
   Users,
   ChevronRight,
   ChevronLeft,
-  Share2,
   AlertTriangle,
-  Check,
   Building2,
   Car,
   CheckCircle2,
@@ -245,87 +244,28 @@ export default function JourneyPlanBuilderPage() {
   };
 
   return (
-    <div className="min-h-screen bg-pearl text-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(tripJsonLd) }}
       />
 
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-muted/20 px-6 py-3 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-3.5 h-3.5 rounded-full bg-ocean border border-gold" />
-          <span className="font-serif font-bold text-lg text-ink">TRIPTOLANKA</span>
-        </Link>
+      <BuilderHeader
+        currentStep={currentStep}
+        onSelectStep={setCurrentStep}
+        activeCurrency={activeCurrency}
+        currencies={Object.keys(DISPLAY_CURRENCIES)}
+        onCurrencyChange={(c) => store.setCurrency(c)}
+        hasStops={hasStops}
+        convertedTotal={convertedTotal}
+        decimals={fx.decimals}
+        shareCopied={shareCopied}
+        onShareDraft={handleShareDraft}
+      />
 
-        {/* Step Indicator */}
-        <nav aria-label="Journey builder steps" className="hidden md:flex items-center gap-2 text-xs font-semibold text-muted">
-          {[
-            { step: 1, label: "Travelers" },
-            { step: 2, label: "Places" },
-            { step: 3, label: "Experiences" },
-            { step: 4, label: "Stay & Ride" },
-            { step: 5, label: "Review" },
-          ].map((item) => (
-            <button
-              key={item.step}
-              onClick={() => setCurrentStep(item.step)}
-              className={`px-3 py-1 rounded-full transition-all ${
-                currentStep === item.step
-                  ? "bg-ocean text-white shadow-sm"
-                  : currentStep > item.step
-                  ? "bg-gold/20 text-ink"
-                  : "hover:bg-pearl"
-              }`}
-            >
-              {item.step}. {item.label}
-            </button>
-          ))}
-        </nav>
-
-        {/* Live Authoritative Price Chip & Multi-Currency Switcher */}
-        <div className="flex items-center gap-3">
-          <label htmlFor="builder-currency-select" className="sr-only">
-            Display Currency
-          </label>
-          <select
-            id="builder-currency-select"
-            aria-label="Display Currency"
-            value={activeCurrency}
-            onChange={(e) => store.setCurrency(e.target.value)}
-            className="px-2.5 py-1 rounded-xl border border-muted/30 bg-surface text-xs font-semibold text-ink"
-          >
-            {Object.keys(DISPLAY_CURRENCIES).map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-
-          <div className="text-right">
-            <span className="text-[10px] text-muted uppercase font-bold block">Estimated Total</span>
-            <span className="font-serif font-bold text-base text-ocean">
-              {hasStops
-                ? formatMoney(convertedTotal, activeCurrency, "en-US", fx.decimals)
-                : "Add places to see price"}
-            </span>
-          </div>
-
-          <ThemeToggle />
-
-          <button
-            type="button"
-            aria-label="Copy shareable draft link"
-            onClick={handleShareDraft}
-            className="p-2 rounded-full border border-muted/20 text-muted hover:text-ink hover:bg-surface"
-          >
-            {shareCopied ? <Check className="w-4 h-4 text-success" /> : <Share2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Builder Step Workspace */}
-      <main className="flex-1 max-w-5xl mx-auto w-full p-4 sm:p-6 space-y-6">
+      {/* Main Builder Step Workspace + Sticky Live Summary Rail */}
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 items-start">
+        <div className="space-y-6 min-w-0">
         {/* Step 1: Travelers */}
         {currentStep === 1 && (
           <div className="p-8 rounded-3xl bg-surface border border-muted/15 shadow-sm space-y-6">
@@ -1209,7 +1149,7 @@ export default function JourneyPlanBuilderPage() {
             <button
               type="button"
               onClick={() => setCurrentStep(currentStep - 1)}
-              className="px-5 py-2.5 rounded-full bg-surface border border-muted/30 text-ink font-medium text-sm flex items-center gap-1.5 hover:bg-pearl"
+              className="px-5 py-2.5 rounded-btn bg-surface border border-controls text-primary-ink font-medium text-sm flex items-center gap-1.5 hover:bg-surface-alt transition-colors min-h-[44px]"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back</span>
@@ -1223,7 +1163,7 @@ export default function JourneyPlanBuilderPage() {
               type="button"
               disabled={!isHydrated}
               onClick={() => setCurrentStep(currentStep + 1)}
-              className="px-6 py-2.5 rounded-full bg-ocean text-white font-medium text-sm flex items-center gap-1.5 hover:opacity-90 shadow-sm disabled:opacity-50"
+              className="px-6 py-2.5 rounded-btn bg-brand-primary hover:bg-brand-hover text-white font-medium text-sm flex items-center gap-1.5 transition-colors disabled:opacity-50 min-h-[44px]"
             >
               <span>{isHydrated ? "Continue" : "Initializing Route Engine..."}</span>
               <ChevronRight className="w-4 h-4" />
@@ -1231,10 +1171,10 @@ export default function JourneyPlanBuilderPage() {
           ) : (
             <Link
               href="/checkout"
-              className={`px-8 py-3 rounded-full font-medium text-sm flex items-center gap-2 shadow-md transition-all ${
+              className={`px-8 py-3 rounded-btn font-medium text-sm flex items-center gap-2 transition-colors min-h-[44px] ${
                 hasBlockers
-                  ? "bg-muted/40 text-muted cursor-not-allowed pointer-events-none"
-                  : "bg-ocean text-white hover:opacity-95"
+                  ? "bg-surface-alt text-muted-ink border border-subtle cursor-not-allowed pointer-events-none"
+                  : "bg-brand-primary hover:bg-brand-hover text-white"
               }`}
             >
               <span>Proceed to Checkout</span>
@@ -1242,9 +1182,23 @@ export default function JourneyPlanBuilderPage() {
             </Link>
           )}
         </div>
+        </div>
+
+        <BuilderSummaryRail
+          adults={store.adults}
+          childrenCount={store.children}
+          infants={store.infants}
+          startDate={store.startDate}
+          stops={calculatedStops}
+          activeCurrency={activeCurrency}
+          convertedTotal={convertedTotal}
+          decimals={fx.decimals}
+          finalTourTotalUsd={pricingEstimate.finalTourTotal}
+          hasBlockers={hasBlockers}
+        />
       </main>
 
-      <footer className="border-t border-muted/20 p-4 text-center text-xs text-muted">
+      <footer className="border-t border-subtle p-4 text-center text-xs text-muted-ink bg-surface">
         TripToLanka Journey Builder &copy; 2026. Sri Lanka DMC Engine.
       </footer>
     </div>

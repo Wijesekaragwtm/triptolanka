@@ -1,15 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LogIn, Menu, X, Compass, MapPin, Sparkles, ShieldCheck } from "lucide-react";
 import { PUBLIC_NAV_ITEMS } from "@/config/navigation";
+import { BRAND } from "@/config/brand";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
@@ -18,7 +29,7 @@ export function PublicHeader() {
       case "MapPin":
         return <MapPin className="w-4 h-4" />;
       case "Sparkles":
-        return <Sparkles className="w-4 h-4 text-gold" />;
+        return <Sparkles className="w-4 h-4" />;
       case "ShieldCheck":
         return <ShieldCheck className="w-4 h-4" />;
       default:
@@ -27,93 +38,126 @@ export function PublicHeader() {
   };
 
   return (
-    <header className="w-full max-w-5xl mx-auto py-4 px-6 sm:px-0 border-b border-muted/20 relative z-40">
-      <div className="flex items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-ocean rounded-lg">
-          <div className="w-4 h-4 rounded-full bg-ocean border-2 border-gold shadow-sm" />
-          <span className="font-serif text-2xl font-bold tracking-tight text-ink">
-            TRIPTOLANKA
-          </span>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6 text-xs sm:text-sm font-medium text-muted"
+    <>
+      {/* Floating Pill Navbar (UWS-inspired, 100% Genesis tokens) */}
+      <div className="sticky top-3 z-40 w-full px-4 sm:px-6 pointer-events-none">
+        <header
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-pill border transition-all duration-200 ${
+            scrolled
+              ? "bg-surface/95 backdrop-blur-md border-controls shadow-lg"
+              : "bg-surface/85 backdrop-blur-md border-subtle shadow-sm"
+          }`}
         >
-          {PUBLIC_NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
-            return (
+          <div className="h-14 px-4 sm:px-6 flex items-center justify-between gap-4">
+            {/* Left: Brand Logo */}
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand-focus rounded-pill px-2 py-1"
+            >
+              <span
+                className="w-3 h-3 rounded-pill bg-brand-primary ring-2 ring-brand-focus shrink-0"
+                aria-hidden="true"
+              />
+              <span className="font-display text-base sm:text-lg font-bold tracking-tight text-primary-ink">
+                {BRAND.shortName}
+              </span>
+            </Link>
+
+            {/* Center: Floating Pill Nav */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden md:flex items-center gap-1 p-1 rounded-pill bg-surface-alt border border-subtle text-xs font-medium"
+            >
+              {PUBLIC_NAV_ITEMS.map((item) => {
+                const isActive =
+                  pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className={`px-3.5 py-1.5 rounded-pill transition-all ${
+                      isActive
+                        ? "bg-brand-primary text-white shadow-sm"
+                        : "text-secondary-ink hover:text-primary-ink hover:bg-surface"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Right: ThemeToggle + Portals CTA */}
+            <div className="hidden md:flex items-center gap-2">
+              <ThemeToggle />
               <Link
-                key={item.id}
-                href={item.href}
-                className={`transition-colors py-1 ${
-                  isActive ? "text-ocean font-semibold border-b-2 border-ocean" : "hover:text-ocean"
-                }`}
+                href="/auth/sign-in"
+                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-pill bg-surface border border-controls text-primary-ink text-xs font-medium hover:bg-surface-alt transition-colors focus:outline-none focus:ring-2 focus:ring-brand-focus"
               >
-                {item.label}
+                <LogIn className="w-3.5 h-3.5 text-brand-link" />
+                <span>Sign In / Portals</span>
               </Link>
-            );
-          })}
+            </div>
 
-          <ThemeToggle />
-
-          <Link
-            href="/auth/sign-in"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface border border-muted/25 text-ink text-xs font-semibold hover:border-ocean transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-ocean"
-          >
-            <LogIn className="w-3.5 h-3.5 text-ocean" />
-            <span>Sign In / Portals</span>
-          </Link>
-        </nav>
-
-        {/* Mobile Actions: ThemeToggle + Hamburger */}
-        <div className="flex md:hidden items-center gap-2">
-          <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl border border-muted/25 bg-surface text-ink hover:border-ocean transition-colors focus:outline-none focus:ring-2 focus:ring-ocean min-w-[44px] min-h-[44px] flex items-center justify-center"
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5 text-ink" /> : <Menu className="w-5 h-5 text-ink" />}
-          </button>
-        </div>
+            {/* Mobile Actions: ThemeToggle + Hamburger */}
+            <div className="flex md:hidden items-center gap-2">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-pill border border-controls bg-surface text-primary-ink hover:bg-surface-alt transition-colors focus:outline-none focus:ring-2 focus:ring-brand-focus min-w-[44px] min-h-[44px] flex items-center justify-center"
+                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={mobileMenuOpen}
+              >
+                {mobileMenuOpen ? (
+                  <X className="w-5 h-5 text-primary-ink" />
+                ) : (
+                  <Menu className="w-5 h-5 text-primary-ink" />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer rendered outside backdrop-blur header so fixed inset-0 is viewport-relative */}
       {mobileMenuOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
-          className="md:hidden fixed inset-0 top-[65px] z-50 bg-surface/98 backdrop-blur-md border-b border-muted/20 p-6 flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200"
+          className="md:hidden fixed inset-0 top-[76px] z-50 bg-surface border-t border-subtle p-6 flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200"
         >
           <div className="space-y-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted">Navigation</div>
+            <div className="text-[11px] font-medium uppercase tracking-wider text-muted-ink">
+              Explore {BRAND.shortName}
+            </div>
             <nav className="flex flex-col space-y-2">
               {PUBLIC_NAV_ITEMS.map((item) => {
-                const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+                const isActive =
+                  pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition-all min-h-[44px] ${
+                    className={`flex items-center gap-3 px-4 py-3 rounded-card text-sm font-medium transition-colors min-h-[44px] ${
                       isActive
-                        ? "bg-ocean text-white font-semibold shadow-sm"
-                        : "text-ink hover:bg-pearl border border-muted/15"
+                        ? "bg-brand-primary text-white"
+                        : "text-primary-ink bg-surface-alt border border-subtle hover:border-controls"
                     }`}
                   >
-                    <span className={isActive ? "text-white" : "text-ocean"}>
+                    <span className={isActive ? "text-white" : "text-brand-link"}>
                       {getIcon(item.iconName)}
                     </span>
                     <div className="flex flex-col">
                       <span>{item.label}</span>
                       {item.description && (
-                        <span className={`text-[11px] ${isActive ? "text-white/80" : "text-muted"}`}>
+                        <span
+                          className={`text-xs ${
+                            isActive ? "text-white/80" : "text-secondary-ink"
+                          }`}
+                        >
                           {item.description}
                         </span>
                       )}
@@ -124,21 +168,18 @@ export function PublicHeader() {
             </nav>
           </div>
 
-          <div className="pt-6 border-t border-muted/20 space-y-3">
+          <div className="pt-6 border-t border-subtle space-y-3">
             <Link
               href="/auth/sign-in"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-ocean text-white font-semibold text-sm shadow-md min-h-[44px]"
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-pill bg-brand-primary hover:bg-brand-hover text-white text-sm font-medium transition-colors min-h-[44px]"
             >
               <LogIn className="w-4 h-4" />
-              <span>Sign In / Portals</span>
+              <span>Sign In / Partner Portals</span>
             </Link>
-            <p className="text-[11px] text-center text-muted">
-              TripToLanka (Pvt) Ltd · SLTDA Registered DMC
-            </p>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

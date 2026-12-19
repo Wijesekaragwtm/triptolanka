@@ -30,6 +30,7 @@ import {
 import { UserRole } from "@/lib/auth/session";
 import { getNavigationForRole } from "@/config/navigation";
 import { useSession } from "@/components/auth/SessionProvider";
+import { BRAND } from "@/config/brand";
 
 export interface NavItem {
   label: string;
@@ -56,7 +57,7 @@ export function renderNavIconByName(iconName: string): React.ReactNode {
     case "MapPin":
       return <MapPin className="w-4 h-4" />;
     case "Sparkles":
-      return <Sparkles className="w-4 h-4 text-gold" />;
+      return <Sparkles className="w-4 h-4" />;
     case "ShieldCheck":
       return <ShieldCheck className="w-4 h-4" />;
     case "Building2":
@@ -121,10 +122,10 @@ function ForbiddenNoticeBanner() {
   return (
     <div
       role="alert"
-      className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3 text-xs sm:text-sm animate-fade-in shadow-sm mb-4"
+      className="p-4 rounded-panel bg-status-warning-bg border border-status-warning text-status-warning-text flex items-center justify-between gap-3 text-xs sm:text-sm mb-4"
     >
       <div className="flex items-center gap-2.5">
-        <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+        <AlertCircle className="w-5 h-5 text-status-warning-text shrink-0" />
         <span className="font-medium">
           Access Restricted: You do not have permission to view that page. You have been redirected to your authorized portal.
         </span>
@@ -132,7 +133,7 @@ function ForbiddenNoticeBanner() {
       <button
         type="button"
         onClick={handleDismiss}
-        className="p-1.5 rounded-lg hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 min-w-[32px] min-h-[32px] flex items-center justify-center transition-colors"
+        className="p-1.5 rounded-btn hover:bg-surface text-status-warning-text min-w-[32px] min-h-[32px] flex items-center justify-center transition-colors"
         aria-label="Dismiss access notice"
       >
         <X className="w-4 h-4" />
@@ -194,19 +195,19 @@ export function DashboardShell({
   const hasMoreItems = navItems.length > 4;
 
   return (
-    <div className="min-h-screen bg-pearl text-ink flex flex-col lg:flex-row transition-colors">
+    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col lg:flex-row transition-colors">
       {/* Mobile Top Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 bg-surface border-b border-muted/20 sticky top-0 z-40">
+      <div className="lg:hidden flex items-center justify-between p-4 bg-surface border-b border-subtle sticky top-0 z-40">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-3.5 h-3.5 rounded-full bg-ocean border border-gold" />
-          <span className="font-serif font-bold text-lg text-ink">TRIPTOLANKA</span>
+          <span className="w-3 h-3 rounded-pill bg-brand-primary ring-2 ring-brand-focus" aria-hidden="true" />
+          <span className="font-display font-bold text-lg text-primary-ink">{BRAND.shortName}</span>
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl border border-muted/20 text-ink bg-pearl min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="p-2 rounded-btn border border-controls text-primary-ink bg-surface-alt min-w-[44px] min-h-[44px] flex items-center justify-center"
             aria-label="Toggle navigation drawer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -216,16 +217,16 @@ export function DashboardShell({
 
       {/* Desktop Sidebar & Mobile Drawer */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 bottom-0 z-40 w-64 bg-surface border-r border-muted/20 flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 overflow-y-auto ${
+        className={`fixed lg:sticky top-0 left-0 bottom-0 z-40 w-64 bg-surface border-r border-subtle flex flex-col justify-between transition-transform duration-200 lg:translate-x-0 overflow-y-auto ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="p-6 space-y-6">
           <div className="flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-4 h-4 rounded-full bg-ocean border-2 border-gold shadow-sm" />
-              <span className="font-serif text-xl font-bold tracking-tight text-ink">
-                TRIPTOLANKA
+              <span className="w-3.5 h-3.5 rounded-pill bg-brand-primary ring-2 ring-brand-focus" aria-hidden="true" />
+              <span className="font-display text-lg font-bold tracking-tight text-primary-ink">
+                {BRAND.shortName}
               </span>
             </Link>
             <div className="hidden lg:block">
@@ -233,12 +234,14 @@ export function DashboardShell({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-pearl border border-muted/15 space-y-1">
-            <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block">
+          <div className="p-3.5 rounded-panel bg-surface-alt border border-subtle space-y-1">
+            <span className="text-[11px] font-medium text-muted-ink uppercase tracking-wider block">
               Logged in as
             </span>
-            <div className="font-bold text-sm text-ink truncate">{effectiveUserName}</div>
-            {effectiveUserEmail && <div className="text-[10px] text-muted truncate">{effectiveUserEmail}</div>}
+            <div className="font-medium text-sm text-primary-ink truncate">{effectiveUserName}</div>
+            {effectiveUserEmail && (
+              <div className="text-[11px] text-secondary-ink truncate">{effectiveUserEmail}</div>
+            )}
             <StatusChip
               label={roleLabelMap[effectiveRole] || effectiveRole}
               variant="info"
@@ -255,24 +258,24 @@ export function DashboardShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all min-h-[44px] ${
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-btn text-xs sm:text-sm font-medium transition-colors min-h-[44px] ${
                     active
-                      ? "bg-ocean text-white shadow-sm font-semibold"
-                      : "text-muted hover:text-ink hover:bg-pearl"
+                      ? "bg-brand-primary text-white"
+                      : "text-secondary-ink hover:text-primary-ink hover:bg-surface-alt"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className={active ? "text-white" : "text-ocean"}>
+                    <span className={active ? "text-white" : "text-brand-link"}>
                       {item.icon}
                     </span>
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
                     <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ${
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-pill font-medium ${
                         active
                           ? "bg-white/20 text-white"
-                          : "bg-gold/20 text-ink dark:text-gold"
+                          : "bg-surface border border-subtle text-brand-link"
                       }`}
                     >
                       {item.badge}
@@ -284,34 +287,34 @@ export function DashboardShell({
           </nav>
         </div>
 
-        <div className="p-6 border-t border-muted/15 space-y-3">
+        <div className="p-6 border-t border-subtle space-y-3">
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex items-center gap-2.5 text-xs text-muted hover:text-danger transition-colors w-full text-left py-2"
+            className="flex items-center gap-2.5 text-xs text-secondary-ink hover:text-status-error-text transition-colors w-full text-left py-2"
           >
             <LogOut className="w-4 h-4" />
             <span>Switch Role / Sign Out</span>
           </button>
-          <div className="text-[10px] text-muted/60">
-            TripToLanka DMC ERP v0.1.0 · Protected with Supabase RLS
+          <div className="text-[11px] text-muted-ink">
+            {BRAND.displayName} DMC ERP · Protected with Supabase RLS
           </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="p-6 sm:p-8 border-b border-muted/15 bg-surface/50 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <header className="p-6 sm:p-8 border-b border-subtle bg-surface/60 backdrop-blur-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs text-muted">
+            <div className="flex items-center gap-2 text-xs text-secondary-ink">
               <span>Portals</span>
-              <ChevronRight className="w-3 h-3 text-muted/50" />
+              <ChevronRight className="w-3 h-3 text-muted-ink" />
               <span>{roleLabelMap[effectiveRole] || effectiveRole}</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary-ink">
               {title}
             </h1>
-            {subtitle && <p className="text-xs sm:text-sm text-muted">{subtitle}</p>}
+            {subtitle && <p className="text-xs sm:text-sm text-secondary-ink">{subtitle}</p>}
           </div>
 
           {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
@@ -326,7 +329,7 @@ export function DashboardShell({
 
         {/* Mobile Bottom Tab Bar with "More" Sheet (PR-G3) */}
         <nav
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-muted/20 px-2 py-1.5 flex items-center justify-around shadow-lg"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-subtle px-2 py-1.5 flex items-center justify-around shadow-lg"
           aria-label="Mobile primary navigation"
         >
           {mobilePrimaryItems.map((item) => {
@@ -335,11 +338,13 @@ export function DashboardShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium transition-colors min-h-[44px] justify-center ${
-                  active ? "text-ocean font-bold" : "text-muted hover:text-ink"
+                className={`flex flex-col items-center gap-1 py-1 px-3 rounded-btn text-[10px] font-medium transition-colors min-h-[44px] justify-center ${
+                  active ? "text-brand-link font-bold" : "text-secondary-ink hover:text-primary-ink"
                 }`}
               >
-                <span className={active ? "text-ocean" : "text-muted"}>{item.icon}</span>
+                <span className={active ? "text-brand-link" : "text-secondary-ink"}>
+                  {item.icon}
+                </span>
                 <span className="truncate max-w-[70px]">{item.label}</span>
               </Link>
             );
@@ -349,10 +354,10 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setMoreSheetOpen(true)}
-              className="flex flex-col items-center gap-1 py-1 px-3 rounded-lg text-[10px] font-medium text-muted hover:text-ink min-h-[44px] justify-center"
+              className="flex flex-col items-center gap-1 py-1 px-3 rounded-btn text-[10px] font-medium text-secondary-ink hover:text-primary-ink min-h-[44px] justify-center"
               aria-label="Open more menu options"
             >
-              <MoreHorizontal className="w-4 h-4 text-muted" />
+              <MoreHorizontal className="w-4 h-4 text-secondary-ink" />
               <span>More</span>
             </button>
           )}
@@ -364,22 +369,26 @@ export function DashboardShell({
             role="dialog"
             aria-modal="true"
             aria-label="More navigation options"
-            className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-150"
+            className="lg:hidden fixed inset-0 z-50 bg-canvas/80 backdrop-blur-sm flex flex-col justify-end animate-in fade-in duration-150"
             onClick={() => setMoreSheetOpen(false)}
           >
             <div
-              className="bg-surface border-t border-muted/20 rounded-t-3xl p-6 space-y-4 max-h-[80vh] overflow-y-auto"
+              className="bg-surface border-t border-subtle rounded-t-card p-6 space-y-4 max-h-[80vh] overflow-y-auto shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-muted/20">
+              <div className="flex items-center justify-between pb-3 border-b border-subtle">
                 <div>
-                  <h3 className="font-serif font-bold text-lg text-ink">All Menu Options</h3>
-                  <p className="text-xs text-muted">Complete options for {roleLabelMap[effectiveRole]}</p>
+                  <h3 className="font-display font-bold text-lg text-primary-ink">
+                    All Menu Options
+                  </h3>
+                  <p className="text-xs text-secondary-ink">
+                    Complete options for {roleLabelMap[effectiveRole]}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMoreSheetOpen(false)}
-                  className="p-2 rounded-xl text-muted hover:text-ink bg-pearl min-w-[44px] min-h-[44px] flex items-center justify-center"
+                  className="p-2 rounded-btn text-secondary-ink hover:text-primary-ink bg-surface-alt border border-controls min-w-[44px] min-h-[44px] flex items-center justify-center"
                   aria-label="Close more menu"
                 >
                   <X className="w-5 h-5" />
@@ -394,20 +403,20 @@ export function DashboardShell({
                       key={item.href}
                       href={item.href}
                       onClick={() => setMoreSheetOpen(false)}
-                      className={`flex items-center justify-between p-3.5 rounded-2xl text-sm transition-all min-h-[44px] ${
+                      className={`flex items-center justify-between p-3.5 rounded-panel text-sm transition-colors min-h-[44px] ${
                         active
-                          ? "bg-ocean text-white font-semibold shadow-sm"
-                          : "bg-pearl border border-muted/15 text-ink hover:border-ocean"
+                          ? "bg-brand-primary text-white font-medium"
+                          : "bg-surface-alt border border-subtle text-primary-ink hover:border-controls"
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className={active ? "text-white" : "text-ocean"}>
+                        <span className={active ? "text-white" : "text-brand-link"}>
                           {item.icon}
                         </span>
                         <span>{item.label}</span>
                       </div>
                       {item.badge && (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gold/20 text-ink">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-pill bg-surface border border-subtle text-brand-link">
                           {item.badge}
                         </span>
                       )}

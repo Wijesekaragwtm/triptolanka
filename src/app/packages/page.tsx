@@ -6,6 +6,8 @@ import { useBuilderStore } from "@/lib/builder/store";
 import { calculateTourPricing } from "@/lib/pricing";
 import { Sparkles, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
+import { PublicFooter } from "@/components/layout/PublicFooter";
+import { WhatsAppConciergeFloat } from "@/components/layout/WhatsAppConciergeFloat";
 import { CURATED_PACKAGES, CuratedPackage } from "@/lib/packages/data";
 
 export default function PackagesPage() {
@@ -62,26 +64,26 @@ export default function PackagesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-pearl text-ink flex flex-col justify-between transition-colors">
+    <div className="min-h-screen bg-canvas text-primary-ink flex flex-col justify-between transition-colors">
       <PublicHeader />
 
-      <main className="max-w-6xl mx-auto w-full p-6 space-y-8 flex-1">
-        <div className="text-center max-w-2xl mx-auto space-y-3 pt-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-muted/20 text-xs font-semibold text-ocean">
-            <Sparkles className="w-3.5 h-3.5 text-gold" />
+      <main className="max-w-7xl mx-auto w-full px-6 py-12 space-y-10 flex-1">
+        <div className="text-center max-w-2xl mx-auto space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-pill bg-surface border border-subtle text-xs font-medium text-brand-link">
+            <Sparkles className="w-3.5 h-3.5" />
             <span>Master Crafted Sri Lanka Circuits</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-primary-ink">
             Curated Sri Lanka Journeys
           </h1>
-          <p className="text-sm sm:text-base text-muted">
-            Handcrafted luxury itineraries with dedicated chauffeur transport and handpicked
-            boutique stays. Modify any route or build from scratch.
+          <p className="text-sm sm:text-base text-secondary-ink leading-relaxed">
+            Handcrafted luxury itineraries with dedicated chauffeur transport and vetted boutique
+            stays. Modify any route or build from scratch.
           </p>
         </div>
 
         {/* Category Filters */}
-        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-muted/20 pb-4">
+        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-subtle pb-5">
           {[
             { id: "ALL", label: "All Circuits" },
             { id: "HERITAGE", label: "Cultural Heritage" },
@@ -92,10 +94,10 @@ export default function PackagesPage() {
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all min-h-[44px] ${
+              className={`px-4 py-2 rounded-pill text-xs font-medium transition-colors min-h-[44px] ${
                 selectedCategory === cat.id
-                  ? "bg-ocean text-white shadow-sm"
-                  : "bg-surface border border-muted/20 text-muted hover:text-ink"
+                  ? "bg-brand-primary text-white"
+                  : "bg-surface border border-controls text-secondary-ink hover:text-primary-ink hover:bg-surface-alt"
               }`}
             >
               {cat.label}
@@ -109,16 +111,16 @@ export default function PackagesPage() {
             const livePrice = packagePrices[pkg.id] || 0;
 
             return (
-              <div
+              <article
                 key={pkg.id}
-                className="rounded-3xl bg-surface border border-muted/20 overflow-hidden shadow-sm flex flex-col justify-between transition-all hover:shadow-md"
+                className="rounded-card bg-surface border border-subtle overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
               >
                 <div className="p-6 space-y-4">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold px-3 py-1 rounded-full bg-ocean/10 text-ocean">
+                    <span className="font-medium px-3 py-1 rounded-pill bg-surface-alt border border-subtle text-brand-link">
                       {pkg.category}
                     </span>
-                    <div className="flex items-center gap-1.5 text-muted">
+                    <div className="flex items-center gap-1.5 text-secondary-ink font-medium">
                       <Clock className="w-3.5 h-3.5" />
                       <span>
                         {pkg.days} Days / {pkg.nights} Nights
@@ -127,21 +129,34 @@ export default function PackagesPage() {
                   </div>
 
                   <div>
-                    <h2 className="font-serif text-xl font-bold text-ink leading-snug">
+                    <h2 className="font-display text-xl font-bold text-primary-ink leading-snug">
                       {pkg.title}
                     </h2>
-                    <p className="text-xs text-muted mt-2 leading-relaxed">{pkg.description}</p>
+                    <p className="text-sm text-secondary-ink mt-2 leading-relaxed">
+                      {pkg.description}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {pkg.destinations.map((dest) => (
+                      <span
+                        key={dest.id}
+                        className="px-2 py-0.5 rounded-tag bg-surface-alt text-[11px] text-secondary-ink border border-subtle"
+                      >
+                        {dest.name}
+                      </span>
+                    ))}
                   </div>
 
                   {/* Highlights */}
                   <div className="space-y-1.5 pt-2">
-                    <span className="text-[11px] font-bold text-muted uppercase tracking-wider block">
+                    <span className="text-[11px] font-medium text-muted-ink uppercase tracking-wider block">
                       Featured Highlights
                     </span>
-                    <ul className="space-y-1">
+                    <ul className="space-y-1.5">
                       {pkg.highlights.map((h, i) => (
-                        <li key={i} className="text-xs text-ink flex items-center gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                        <li key={i} className="text-xs text-primary-ink flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-status-success flex-shrink-0" />
                           <span>{h}</span>
                         </li>
                       ))}
@@ -149,12 +164,12 @@ export default function PackagesPage() {
                   </div>
                 </div>
 
-                <div className="p-6 border-t border-muted/15 bg-pearl/40 flex items-center justify-between">
+                <div className="p-6 border-t border-subtle bg-surface-alt/60 flex items-center justify-between gap-4">
                   <div>
-                    <span className="text-[10px] text-muted block uppercase font-semibold">
-                      Live Calculated Price (2 Pax)
+                    <span className="text-[11px] text-muted-ink block uppercase font-medium">
+                      Live Calculated (2 Pax)
                     </span>
-                    <span className="font-serif font-bold text-xl text-ocean">
+                    <span className="font-display font-bold text-xl text-primary-ink">
                       ${livePrice.toLocaleString()} USD
                     </span>
                   </div>
@@ -163,21 +178,20 @@ export default function PackagesPage() {
                   <Link
                     href={`/plan?package=${pkg.id}`}
                     onClick={() => handleCustomize(pkg)}
-                    className="px-4 py-2.5 rounded-full bg-ocean text-white text-xs font-semibold hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm min-h-[44px]"
+                    className="px-4 py-2.5 rounded-btn bg-brand-primary hover:bg-brand-hover text-white text-xs font-medium transition-colors flex items-center gap-1.5 min-h-[44px]"
                   >
                     <span>Customize</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       </main>
 
-      <footer className="border-t border-muted/20 p-6 text-center text-xs text-muted">
-        TripToLanka (Pvt) Ltd &copy; 2026. SLTDA Registered Destination Management Operator.
-      </footer>
+      <PublicFooter />
+      <WhatsAppConciergeFloat />
     </div>
   );
 }

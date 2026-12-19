@@ -95,7 +95,9 @@ export function DotGrid({ className = "", fpsCap = 30 }: DotGridProps) {
 
         ctx.clearRect(0, 0, width, height);
 
-        const isDark = document.documentElement.classList.contains("dark");
+        const isDark =
+          document.documentElement.classList.contains("dark") ||
+          document.documentElement.classList.contains("theme-dark");
         const baseColor = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(10, 10, 10, 0.08)";
         // Genesis Primary fill #5B5DE8 (Indigo)
         const activeColor = isDark ? "rgba(91, 93, 232, 0.65)" : "rgba(91, 93, 232, 0.50)";

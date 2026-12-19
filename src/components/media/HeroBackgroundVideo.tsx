@@ -11,7 +11,7 @@ interface HeroBackgroundVideoProps {
 }
 
 export function HeroBackgroundVideo({
-  videoSrc = "/media/hero-video.mp4",
+  videoSrc,
   posterSrc,
   className = "",
   children,
@@ -69,7 +69,7 @@ export function HeroBackgroundVideo({
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {/* Background Video Layer */}
-      {canPlayVideo && (
+      {videoSrc && canPlayVideo && (
         <video
           ref={videoRef}
           autoPlay
@@ -87,9 +87,9 @@ export function HeroBackgroundVideo({
         </video>
       )}
 
-      {/* Decorative Luxury Pearl Gradient Overlays for Readability */}
+      {/* Decorative Genesis Canvas Gradient Overlays for Readability */}
       <div
-        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-pearl/90 via-pearl/70 to-pearl dark:from-pearl/90 dark:via-pearl/80 dark:to-pearl"
+        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-canvas/90 via-canvas/75 to-canvas"
         aria-hidden="true"
       />
 
@@ -99,7 +99,7 @@ export function HeroBackgroundVideo({
           type="button"
           onClick={togglePlay}
           aria-label={isPlaying ? "Pause background video" : "Play background video"}
-          className="absolute bottom-4 right-4 z-20 p-2 rounded-full bg-surface/80 backdrop-blur-md border border-muted/20 text-ink/70 hover:text-ink shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-ocean"
+          className="absolute bottom-4 right-4 z-20 p-2 rounded-pill bg-surface/80 backdrop-blur-md border border-controls text-secondary-ink hover:text-primary-ink shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-focus"
         >
           {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
         </button>
