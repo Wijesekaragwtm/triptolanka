@@ -196,3 +196,15 @@ This document tracks technical and architectural decisions, dependency choices, 
     2. Static matrix artifact: `src/data/destination-distance-matrix.json`.
     3. Missing-pair fallback: Safe Euclidean haversine formula with a 1.35x road curvature factor.
   - **Boot Guard Rule:** Production runtime refuses `router.project-osrm.org` in `src/server/env.ts` unless explicitly overridden by `ALLOW_OSRM_DEMO_SERVER=true`.
+
+---
+
+### DEC-017: Security & Deprecation Dependency Upgrades (Next.js 15.5.31, ESLint 9, Lighthouse 13.9.1, Vite 7.3.8)
+- **Date:** 2026-12-19
+- **Status:** IMPLEMENTED & VERIFIED
+- **Context:** `npm audit` reported vulnerabilities across `next` (`<=15.5.28`), `lighthouse` (`12.3.0` transitive `basic-ftp`, `extract-zip`, `chromium-bidi`/`zod`), `vite` (`<=7.3.7`), `cross-spawn`, `glob`, `minimatch`, `ws`, and `semver`, alongside deprecation warnings for `eslint@8.57.1` and its transitive `@humanwhocodes/*` and `rimraf@3.0.2` packages.
+- **Decisions:**
+  1. Upgraded `next` and `eslint-config-next` to `15.5.31`, and `@typescript-eslint/eslint-plugin` / `@typescript-eslint/parser` to `8.76.0`.
+  2. Migrated ESLint from `8.57.1` (`.eslintrc.json` + `.eslintignore`) to `eslint@9.39.5` flat config (`eslint.config.mjs`) using `@eslint/eslintrc@3.3.7` (`FlatCompat`), eliminating `eslint@8`, `rimraf@3.0.2`, and `@humanwhocodes/*` deprecations.
+  3. Upgraded `lighthouse` to `13.9.1` (devDependency) and removed stale `glob`/`minimatch` overrides (which conflicted with `@eslint/eslintrc`'s CommonJS `minimatch` expectation) while pinning `vite@7.3.8` in `overrides` to patch `GHSA-p4f5-76q4-ffq7` without breaking `tsconfig.json` `"jsx": "preserve"` in Vitest.
+  4. `vitest@5.0.5` remains pinned; its `EBADENGINE` warning on Node `v25.9.0` occurs because Vite/Vitest `engines.node` lists LTS/even Node releases (`^22.12.0 || ^24.0.0 || >=26.0.0`).

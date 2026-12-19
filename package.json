@@ -38,7 +38,7 @@
     "date-fns": "4.1.0",
     "date-fns-tz": "3.2.0",
     "lucide-react": "0.475.0",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "3.0.1",
@@ -48,6 +48,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@eslint/eslintrc": "3.3.7",
     "@playwright/test": "1.64.1",
     "@tailwindcss/typography": "0.5.16",
     "@testing-library/react": "16.3.3",
@@ -55,13 +56,13 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@typescript-eslint/eslint-plugin": "8.23.0",
-    "@typescript-eslint/parser": "8.23.0",
+    "@typescript-eslint/eslint-plugin": "8.76.0",
+    "@typescript-eslint/parser": "8.76.0",
     "autoprefixer": "10.4.20",
-    "eslint": "8.57.1",
-    "eslint-config-next": "15.5.28",
+    "eslint": "9.39.5",
+    "eslint-config-next": "15.5.31",
     "eslint-config-prettier": "10.0.1",
-    "lighthouse": "^12.3.0",
+    "lighthouse": "13.9.1",
     "pg": "8.23.1",
     "pg-mem": "3.0.14",
     "postcss": "8.5.32",
@@ -78,8 +79,7 @@
     "@types/react-dom": "19.3.0",
     "postcss": "8.5.32",
     "postcss-selector-parser": "7.1.7",
-    "glob": "14.0.3",
-    "minimatch": "11.0.3"
+    "vite": "7.3.8"
   },
   "description": "TripToLanka - Sri Lanka DMC ERP and luxury tourism platform"
 }
