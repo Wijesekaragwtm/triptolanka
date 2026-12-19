@@ -102,6 +102,7 @@ export function isPublicRoute(path: string): boolean {
     path.startsWith("/media/") ||
     path.startsWith("/images/") ||
     path.startsWith("/about") ||
+    path.startsWith("/services") ||
     path.startsWith("/contact") ||
     path.startsWith("/policies") ||
     path.startsWith("/verify") ||

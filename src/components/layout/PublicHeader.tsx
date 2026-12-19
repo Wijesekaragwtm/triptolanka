@@ -1,17 +1,28 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-import { LogIn, Menu, X, Compass, MapPin, Sparkles, ShieldCheck } from "lucide-react";
+import {
+  LogIn,
+  Menu,
+  X,
+  Compass,
+  MapPin,
+  Sparkles,
+  ShieldCheck,
+  ChevronDown,
+} from "lucide-react";
 import { PUBLIC_NAV_ITEMS } from "@/config/navigation";
 import { BRAND } from "@/config/brand";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -21,6 +32,26 @@ export function PublicHeader() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  const primaryItems = PUBLIC_NAV_ITEMS.filter((item) => !item.inMoreMenu);
+  const moreItems = PUBLIC_NAV_ITEMS.filter((item) => item.inMoreMenu);
+
+  const isPathActive = (href: string, exact?: boolean) => {
+    if (exact || href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(href + "/");
+  };
+
+  const isMoreActive = moreItems.some((item) => isPathActive(item.href, item.exact));
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
@@ -39,7 +70,7 @@ export function PublicHeader() {
 
   return (
     <>
-      {/* Floating Pill Navbar (UWS-inspired, 100% Genesis tokens) */}
+      {/* Floating Liquid-Glass Pill Navbar */}
       <div className="sticky top-3 z-40 w-full px-4 sm:px-6 pointer-events-none">
         <header
           className={`pointer-events-auto max-w-7xl mx-auto rounded-pill glass-nav transition-all duration-200 ${
@@ -50,7 +81,7 @@ export function PublicHeader() {
             {/* Left: Brand Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand-focus rounded-pill px-2 py-1"
+              className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand-focus rounded-pill px-2 py-1 shrink-0"
             >
               <span
                 className="w-3 h-3 rounded-pill bg-brand-primary ring-2 ring-brand-focus shrink-0"
@@ -61,19 +92,18 @@ export function PublicHeader() {
               </span>
             </Link>
 
-            {/* Center: Floating Pill Nav */}
+            {/* Center: Standard Floating Pill Nav (Home, About, Tours, Plan Tour, Services, Contact, More) */}
             <nav
               aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-1 p-1 rounded-pill bg-surface-alt border border-subtle text-xs font-medium"
+              className="hidden lg:flex items-center gap-0.5 p-1 rounded-pill bg-surface-alt/80 border border-subtle text-xs font-medium"
             >
-              {PUBLIC_NAV_ITEMS.map((item) => {
-                const isActive =
-                  pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+              {primaryItems.map((item) => {
+                const isActive = isPathActive(item.href, item.exact);
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
-                    className={`px-3.5 py-1.5 rounded-pill transition-all ${
+                    className={`px-3 py-1.5 rounded-pill transition-all whitespace-nowrap ${
                       isActive
                         ? "bg-brand-primary text-white shadow-sm"
                         : "text-secondary-ink hover:text-primary-ink hover:bg-surface"
@@ -83,22 +113,86 @@ export function PublicHeader() {
                   </Link>
                 );
               })}
+
+              {/* More Dropdown */}
+              {moreItems.length > 0 && (
+                <div className="relative" ref={moreRef}>
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((prev) => !prev)}
+                    aria-expanded={moreOpen}
+                    aria-haspopup="menu"
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-pill transition-all whitespace-nowrap ${
+                      isMoreActive || moreOpen
+                        ? "bg-surface text-primary-ink border border-subtle"
+                        : "text-secondary-ink hover:text-primary-ink hover:bg-surface"
+                    }`}
+                  >
+                    <span>More</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        moreOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {moreOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 w-60 rounded-card glass-panel p-2 space-y-1 shadow-xl z-50"
+                    >
+                      {moreItems.map((item) => {
+                        const isActive = isPathActive(item.href, item.exact);
+                        return (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setMoreOpen(false)}
+                            className={`flex items-start gap-2.5 p-2.5 rounded-panel transition-colors ${
+                              isActive
+                                ? "bg-brand-primary text-white"
+                                : "hover:bg-surface-alt text-primary-ink"
+                            }`}
+                          >
+                            <span className={`mt-0.5 ${isActive ? "text-white" : "text-brand-link"}`}>
+                              {getIcon(item.iconName)}
+                            </span>
+                            <div>
+                              <div className="text-xs font-medium">{item.label}</div>
+                              {item.description && (
+                                <div
+                                  className={`text-[11px] leading-snug ${
+                                    isActive ? "text-white/80" : "text-secondary-ink"
+                                  }`}
+                                >
+                                  {item.description}
+                                </div>
+                              )}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </nav>
 
             {/* Right: ThemeToggle + Portals CTA */}
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
               <ThemeToggle />
               <Link
                 href="/auth/sign-in"
-                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-pill bg-surface border border-controls text-primary-ink text-xs font-medium hover:bg-surface-alt transition-colors focus:outline-none focus:ring-2 focus:ring-brand-focus"
+                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-pill glass-pill text-primary-ink text-xs font-medium hover:bg-surface transition-colors focus:outline-none focus:ring-2 focus:ring-brand-focus"
               >
                 <LogIn className="w-3.5 h-3.5 text-brand-link" />
-                <span>Sign In / Portals</span>
+                <span>Sign In</span>
               </Link>
             </div>
 
-            {/* Mobile Actions: ThemeToggle + Hamburger */}
-            <div className="flex md:hidden items-center gap-2">
+            {/* Mobile/Tablet Actions: ThemeToggle + Hamburger */}
+            <div className="flex lg:hidden items-center gap-2">
               <ThemeToggle />
               <button
                 type="button"
@@ -124,7 +218,7 @@ export function PublicHeader() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
-          className="md:hidden fixed inset-0 top-[76px] z-50 bg-surface border-t border-subtle p-6 flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200"
+          className="lg:hidden fixed inset-0 top-[76px] z-50 bg-surface border-t border-subtle p-6 flex flex-col justify-between overflow-y-auto animate-in fade-in duration-200"
         >
           <div className="space-y-4">
             <div className="text-[11px] font-medium uppercase tracking-wider text-muted-ink">
@@ -132,8 +226,7 @@ export function PublicHeader() {
             </div>
             <nav className="flex flex-col space-y-2">
               {PUBLIC_NAV_ITEMS.map((item) => {
-                const isActive =
-                  pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+                const isActive = isPathActive(item.href, item.exact);
                 return (
                   <Link
                     key={item.id}

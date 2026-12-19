@@ -20,6 +20,7 @@ export interface NavItemConfig {
   requiredRole?: UserRole[];
   exact?: boolean;
   adminOnly?: boolean;
+  inMoreMenu?: boolean;
 }
 
 /**
@@ -27,25 +28,55 @@ export interface NavItemConfig {
  */
 export const PUBLIC_NAV_ITEMS: NavItemConfig[] = [
   {
-    id: "curated-journeys",
-    label: "Curated Journeys",
+    id: "home",
+    label: "Home",
+    href: "/",
+    iconName: "Compass",
+    description: "TripToLanka Sri Lanka journeys & overview",
+    exact: true,
+  },
+  {
+    id: "about",
+    label: "About",
+    href: "/about",
+    iconName: "ShieldCheck",
+    description: "Our SLTDA-licensed DMC story & standards",
+  },
+  {
+    id: "tours",
+    label: "Tours",
     href: "/packages",
     iconName: "Compass",
     description: "Handcrafted Sri Lanka signature circuits",
   },
   {
-    id: "route-builder",
-    label: "Route Builder",
+    id: "plan-tour",
+    label: "Plan Tour",
     href: "/plan",
     iconName: "MapPin",
     description: "Custom multi-stop chauffeur itinerary architect",
+  },
+  {
+    id: "services",
+    label: "Services",
+    href: "/services",
+    iconName: "Sparkles",
+    description: "Chauffeur fleet, stays, railway & concierge",
+  },
+  {
+    id: "contact",
+    label: "Contact",
+    href: "/contact",
+    iconName: "ShieldCheck",
+    description: "24/7 island concierge & booking support",
   },
   {
     id: "gallery",
     label: "Gallery",
     href: "/gallery",
     iconName: "Sparkles",
-    description: "Visual library of Sri Lanka destinations and moments",
+    description: "Visual library of Sri Lanka destinations",
+    inMoreMenu: true,
   },
   {
     id: "policies",
@@ -53,6 +84,7 @@ export const PUBLIC_NAV_ITEMS: NavItemConfig[] = [
     href: "/policies",
     iconName: "ShieldCheck",
     description: "Cancellation, refunds, and operator compliance",
+    inMoreMenu: true,
   },
 ];
 
